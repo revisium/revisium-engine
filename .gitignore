@@ -15,13 +15,13 @@
 
 # coverage
 /coverage
-/.jest-cache
-/.claude-flow
 
 # debug
 npm-debug.log
-yarn-debug.log
-yarn-error.log
+pnpm-debug.log
 
-# generated Prisma client (tests only, not shipped)
-/src/__generated__
+# packed tarballs
+*.tgz
+
+# random chains that failed, written by test/random/main.ts
+/test/random/failures/

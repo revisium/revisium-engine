@@ -1,164 +1,55 @@
 {
   "name": "@revisium/engine",
   "version": "0.0.0",
-  "description": "Revisium version engine — core versioning logic for branches, revisions, tables, and rows",
-  "author": "Revisium",
-  "license": "Apache-2.0",
-  "packageManager": "pnpm@11.5.2",
+  "description": "Revisium engine: versioned, schema-checked JSON data in PostgreSQL, as an in-process TypeScript library.",
+  "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/revisium/revisium-engine"
+    "url": "git+https://github.com/revisium/revisium-engine.git"
   },
-  "main": "dist/src/index.js",
-  "types": "dist/src/index.d.ts",
-  "publishConfig": {
-    "access": "public"
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "@revisium/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "files": [
-    "dist/src",
-    "!dist/**/__tests__",
-    "prisma/sql",
-    "prisma/schema.prisma"
+    "dist"
   ],
   "scripts": {
-    "build": "nest build && tsc-alias -p tsconfig.build.json",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "start": "nest start",
-    "start:dev": "nest start --watch",
-    "start:debug": "nest start --debug --watch",
-    "start:prod": "npx prisma migrate deploy && npm run seed:prod && node --experimental-require-module dist/src/main",
-    "lint:ci": "eslint \"{src,prisma}/**/*.ts\" jest.setup.ts --max-warnings 0",
-    "lint:fix": "eslint \"{src,prisma}/**/*.ts\" jest.setup.ts --fix",
-    "tsc": "tsc --noEmit",
-    "test": "jest --maxWorkers=50% --passWithNoTests",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage --silent --maxWorkers=50% --passWithNoTests",
-    "test:ci": "jest --coverage --silent --runInBand --passWithNoTests",
-    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "prisma:generate": "pnpm exec prisma generate && pnpm run prisma:postgenerate",
-    "prisma:postgenerate": "echo \"export * from './client';\" > src/__generated__/client/index.ts",
-    "prisma:migrate:dev": "pnpm exec prisma migrate dev",
-    "prisma:migrate:deploy": "pnpm exec prisma migrate deploy",
-    "prisma:db:push": "pnpm exec prisma db push",
-    "seed": "ts-node prisma/seed/seed.ts",
-    "seed:prod": "node dist/prisma/seed/seed.js",
-    "docker:test-container-up": "docker compose -f docker/docker-compose-test.yml up -d --wait",
-    "docker:test-container-down": "docker compose -f docker/docker-compose-test.yml down",
-    "version:minor": "npm version minor --no-git-tag-version",
-    "version:patch": "npm version patch --no-git-tag-version"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node tools/copy-sql.mjs",
+    "tsc": "tsc -p tsconfig.json",
+    "fmt": "tools/style.sh fmt",
+    "fmt:check": "tools/style.sh fmt:check",
+    "lint": "tools/style.sh lint",
+    "lines": "tools/lines.sh",
+    "lines:test": "test/harness/lines.sh",
+    "clean": "tools/clean.sh",
+    "codemap": "tools/codemap.sh",
+    "test": "tsx tools/test.ts",
+    "bench:scale": "tsx --conditions=@revisium/source bench/scale.ts",
+    "consumer": "tsx --conditions=@revisium/source bench/consumer.ts",
+    "db": "docker compose up -d"
   },
   "dependencies": {
-    "@revisium/prisma-pg-json": "^1.5.0",
-    "@revisium/schema-toolkit": "^0.24.0",
-    "ajv": "^8.18.0",
-    "lru-cache": "^11.2.7",
-    "nanoid": "^3.3.11",
-    "object-hash": "^3.0.0",
-    "sharp": "^0.34.5"
-  },
-  "peerDependencies": {
-    "@nestjs/cache-manager": "^3.0.0",
-    "@nestjs/common": "^11.0.0",
-    "@nestjs/config": "^4.0.0",
-    "@nestjs/core": "^11.0.0",
-    "@nestjs/cqrs": "^11.0.0",
-    "@prisma/adapter-pg": "^7.0.0",
-    "@prisma/client": "^7.0.0",
-    "pg": "^8.0.0",
-    "reflect-metadata": "^0.2.0",
-    "rxjs": "^7.0.0"
+    "@revisium/formula": "1.0.0-alpha.1",
+    "@revisium/prisma-pg-json": "1.8.0",
+    "@types/pg": "^8.11.0",
+    "ajv": "^8.20.0",
+    "pg": "^8.13.0",
+    "sql-template-tag": "^5.2.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.3",
-    "@nestjs/cache-manager": "^3.1.0",
-    "@nestjs/cli": "^11.0.7",
-    "@nestjs/common": "^11.1.11",
-    "@nestjs/config": "^4.0.2",
-    "@nestjs/core": "^11.1.11",
-    "@nestjs/cqrs": "^11.0.3",
-    "@nestjs/platform-express": "^11.1.11",
-    "@nestjs/schematics": "^11.0.1",
-    "@nestjs/testing": "^11.1.11",
-    "@prisma/adapter-pg": "^7.4.0",
-    "@prisma/client": "^7.4.0",
-    "@swc/core": "^1.12.4",
-    "@swc/jest": "^0.2.38",
-    "@types/jest": "^29.5.14",
-    "@types/multer": "^2.1.0",
-    "@types/node": "^22.15.21",
-    "@types/object-hash": "^3.0.6",
-    "@types/pg": "^8.15.4",
-    "ajv-formats": "^3.0.1",
-    "cache-manager": "^7.2.8",
-    "dotenv": "^17.4.0",
-    "eslint": "^9.39.3",
-    "eslint-config-prettier": "^10.1.5",
-    "eslint-plugin-prettier": "^5.4.1",
-    "eslint-plugin-sonarjs": "^3.0.2",
-    "globals": "^16.5.0",
-    "jest": "^29.7.0",
-    "pg": "^8.16.3",
-    "prettier": "^3.8.1",
-    "prisma": "^7.4.0",
-    "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1",
-    "source-map-support": "^0.5.21",
-    "ts-node": "^10.9.2",
-    "tsc-alias": "^1.8.16",
-    "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.35.0"
-  },
-  "jest": {
-    "modulePaths": [
-      "<rootDir>"
-    ],
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "./",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)sx?$": [
-        "@swc/jest",
-        {
-          "jsc": {
-            "parser": {
-              "syntax": "typescript",
-              "decorators": true
-            },
-            "transform": {
-              "legacyDecorator": true,
-              "decoratorMetadata": true
-            },
-            "target": "es2021"
-          },
-          "module": {
-            "type": "commonjs"
-          }
-        }
-      ]
-    },
-    "collectCoverageFrom": [
-      "src/**/*.(t|j)s",
-      "!src/main.ts",
-      "!src/__generated__/**",
-      "!src/**/__tests__/**",
-      "!src/**/index.ts",
-      "!src/**/*.module.ts"
-    ],
-    "coverageReporters": [
-      "text-summary",
-      "lcov"
-    ],
-    "coverageDirectory": "coverage",
-    "testEnvironment": "node",
-    "cacheDirectory": "<rootDir>/.jest-cache",
-    "setupFiles": [
-      "<rootDir>/jest.setup.ts"
-    ],
-    "testTimeout": 30000
+    "@types/node": "22.20.8",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
   }
 }

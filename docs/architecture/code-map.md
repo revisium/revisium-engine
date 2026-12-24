@@ -1,0 +1,165 @@
+# Revisium engine — code map: the base
+
+The code map, for people who work on the engine. Users start with [OVERVIEW.md](../OVERVIEW.md) and
+[GUIDE.md](../GUIDE.md). The internal plugin contract is [plugins.md](plugins.md); every method and rule is in
+[API.md](../API.md).
+
+One package holds the base and its parts:
+- the versioning core: revisions, one Draft per branch, and `ended` on superseded versions;
+- JSON Schema per table, validated with ajv;
+- one eager migration per Draft, run as a background job, with the `patchMany`, `removeMany` and `recompute` jobs;
+- queries through `@revisium/prisma-pg-json`;
+- links as a plugin with the kinds `builtin:Link`, `builtin:LinkPair`, `builtin:TableRef` and `builtin:FieldRef`,
+  stored as row identities;
+- formulas with the kind `builtin:Formula` over `@revisium/formula`, also across rows through links and backlink
+  aggregates;
+- files, shipping `builtin:File`;
+- shared definitions (`$ref: "project:<name>"`) and system fields (`builtin:createdAt`, ...).
+
+A schema writes each use as `{ "$ref", "x-with" }`. The plugin keywords (`x-link`, `x-formula`, ...) exist only in the
+nodes those uses resolve to. All tables live in the PostgreSQL schema `revisium`.
+
+Code map pages: [the base](code-map.md), [how the base works](code-map-rules.md),
+[plugins, schema builder, audit, tests](code-map-plugins.md).
+
+## Layout of the base
+
+```
+src/engine/          the base: create(databaseUrl, plugins) -> Engine
+  api/                 the API (nothing below imports it)
+    create.ts          `create`: the pool, the parts, the job kinds registered, one worker; init and close
+    context.ts         the parts of an engine (`compose`: classes Schemas and Edges, the hooks in order built-ins → references →
+                       indexes → plugins, the write path) and a context at a point (`ctxOf`, `inTx`, `inDraft`)
+    project.ts         the handle of a project: one line per public method, each a feature's call; plugin `api` merged per handle
+    admin.ts           the root's own methods: projects (list, create with a seed, a handle) and their retention
+    requests.ts        every method of a handle asks the host's hook, then runs in its call's context
+    owners.ts          storage owned by plugins and modules: what `init` runs for each owner, the check before the first call
+  features/rows/write.ts the one write path of rows: prepare → validate → before → persist → after; `stage(ctx, parts)`
+                       returns the events, `verify(ctx, events)` runs `after`, `write` = both (callers choose only when to
+                       verify: batch, merge, replace, a bulk removal's later pass); job mode is its parameter (no locks, no
+                       deferral, `background` rows, dependants queued to the job); `replace` = the one place many rows are
+                       removed: all staged, then verified together (one event, `before`); its header names the raw writers
+  guards.ts            the guard table: one row per public operation → Draft states that refuse it (job, stale, migration),
+                       evaluated inside the transaction after the branch lock (`admitted`: lock, then admit)
+  admission.ts         use and refusal of indexes: a big table serves a query only when a ready index covers it
+  contract/            types only, a leaf every layer may import: types.ts (the public types and the one EngineError),
+                       store.ts (Point, Q, Stored, Put), plugin.ts (Plugin, Event, Ctx, Moved, Table, ReadEdge, the typed
+                       reads `Reads`), jobs.ts (Job, Kind, Plan, Pass, Row, Copy; KINDS: the one table of kind traits:
+                       lane, step kind, cancellable, guarded, listed), storage.ts (storage a plugin or module owns),
+                       facts.ts (the facts the base notes for the audit recorder), limits.ts (FIRST_N: the subjects a
+                       refusal names at most)
+  kit/                 pure functions, a leaf: data.ts (row data as object fields: get, set, map ('*'), graft, changed (array = one
+                       value, absent ≠ null), path helpers, `patch` = the one JSON Patch applier, RFC 6902/6901); tree.ts (the schema
+                       node tree: kids, nodes (a node = raw node + data path, pointer, owner ref, parent, edge, required), rewith, expanded,
+                       path format, fields(nodes, keyword); the resolver core `target`/`bind` (scopes local `#/$defs/`, `project:`,
+                       `builtin:`, kinds resolved from the plugins' code; `x-with`, `x-params`); node identity x-id/x-order, `identify`);
+                       stored.ts (x-sys projection, stored view, columns); page.ts (`pageOf`: one page `{ items, next? }` from
+                       limit + 1 rows, the default page size)
+  features/schema/catalog.ts the one classifier of catalog rows (table, `project:` or `builtin:` definition; `set:` reserved),
+                       `writeCatalog` (the one write of catalog rows); class Schemas (one Ajv, validators per resolved schema,
+                       trees per version, the built-ins); tables and definitions created, renamed, deleted; names, schema,
+                       definitions at a point
+  features/schema/indexes.ts declared indexes (`x-indexes`) and their hooks; the specs a table asks for, registered with its index
+                       job; `ensureIndex`; a table's indexes and their state
+  features/rows/authored.ts rows a client writes: `writeAuthored` (names encoded against the batch), expect, put, rename,
+                       remove, copy, batch
+  features/rows/many.ts patch, patchMany, removeMany (inline up to `BULK` rows, else a job of that kind)
+  features/read/rows.ts get, list, query, count, search in one snapshot; `shown`: rows as readers see them
+  features/read/find.ts `find`: every value of a definition across tables (places from the schema), paged, admitted by scanLimit
+  features/draft/commit.ts fork, commit (whole or partial), revert, the Draft's version, change sets and their publish or drop
+  features/migration/save.ts `job`: the one waited-job helper; a migration or document save (also dry), upgrade, import and apply
+  features/schema/ops.ts the ops front of a migration: op -> schema edit (`editSchema`), `plan` per table or definition
+  features/refs/       references for every plugin (a keyword with `edge: 'value'`, x-link; scalar or pair {table,row}; table and
+                       field references): edges.ts (class Edges: the edges of a schema tree, compiled once per tree; the one
+                       walker; field addresses; `repair`), encode.ts (names → uids `encodeNames`, uids → ids `readable` + version
+                       digest), integrity.ts (the hooks: lock → write → verify, removal policies restrict, clear, remove-item on
+                       the final set, reference node rules; referrers, counts, linksFrom; checkPartial; value index specs),
+                       convert.ts (per-field migration conversion), query.ts (`compileQuery`: link predicates and sort)
+  features/derive/     dependants.ts: read edges (a plugin's `reads`, cross-row formulas), dependants recomputed through the write
+                       path (a rename: name reads only); one probe (`PROBE`; over it the `recompute` job kind: a table; failed:
+                       its tables stale)
+  features/migration/job.ts the `migrate` and `upgrade` job kinds (fronts: features/schema/ops.ts, document.ts): schemas at G
+                       (the job's generation, below), cast by range, every table re-prepared; preview = dry job; its hooks
+                       refuse values a cast cannot take and a loss without consent
+  features/draft/revert.ts full revert by detach (refused while a job runs)
+  jobs/                the job mechanism, no feature imported: the kinds come from the composition root
+    worker.ts          class Worker: the loop, one step per transaction under the job's lease, lanes taking turns,
+                       the final synchronous commit, retries and failure, `hold` (init), stop
+    generation.ts      generation G above the Draft: start, passes (transform, derive, drain, the kind's own), replay, switch,
+                       sweep, clean
+    steps.ts           jobs without a generation: a step kind (retention), the index job
+    control.ts         enqueue (in the caller's transaction, keyed jobs coalesce), wait, cancel, the job list and info
+  store/               the only SQL on row versions
+    schema.sql         branch, rev, lineage, ver (+ note), visible(), sealed (the seal's mark per branch); branch.migrated (flag) +
+                       migrated_tables, branch.sets; stale (tables a failed recompute left stale); seq steps by 2^32; job, dirty +
+                       mark_dirty; touch (a Draft's version = sum of `k`: a row per writer; every 1,024th folds the rows it sees
+                       into one)
+    versions.ts        core SQL: point, lockDraft (fair: shared advisory lock first), fence, get/list/put/move, rowsAt, diff;
+                       the catalog of a point read once per transaction (`catalogs`, dropped at a catalog write)
+    reads.ts           typed reads for plugins at a point (ctx.store): by id, by uid, page, by value (cap), absent, names, lastNames,
+                       counts, ordered referrers page, everHeld, writtenMatching; the value index DDL
+    jobs.ts            the job table: queue, pick (lanes from KINDS), the worker's job statements, cancel/wait/info, a finished
+                       job's removal, the guard table's reads, `stale`, table names
+    leases.ts          leases of job attempts and index builders: rows with a holder and an expiry, renewed while the holder works
+    generation.ts      SQL of a job's generation: copy (pages), rows at G, estimate, fold/fold down/drop, the replay record
+                       (`dirty`, `later`), the bulk kind's match
+    query.ts           query: library where/orderBy over ver.data + reader condition, keyset (one sort part: a row comparison, an
+                       index bound, and the null group as its own statement); sort by a link driven from the target table;
+                       count (visibility inline, `upTo`); statistics DDL; admission's bounded count; bitmap scans off for a
+                       served query
+    indexes.ts         the one builder of indexes on row versions: declared entries, reference fields' indexes, `ensureIndex`
+    fragments.ts       the store's shared SQL fragments, each named once
+    package.ts         SQL of export and import: the revision exported; load, reconcile, encode, unstage, report at G
+    transform.ts       migration op -> jsonb SQL step ('*' = every array element / dictionary value; encode / decode a link
+                       field); a merge's replay of steps over stored or in-memory rows; a migration copy's change and loss
+                       conditions
+    locks.ts           writers' advisory locks: the branch key space, then each key in hash order; the project lock; file-key
+                       locks; every advisory lock class
+    search.ts          revision-wide search: one union statement over a values tsvector, admission by scanLimit
+    history.ts         history of a row or table along the lineage, changed fields; revisions of a branch; a merge's base
+                       revision and recorded points (`merged`); whether a diff reads forward
+    chunks.ts          a group of revisions walked in chunks: page (the CTE), advance (next chunk, second pass, done); the job
+                       chunk sizes and a pass's next page (`from`)
+    requests.ts        the request ledger: the running call's context, claim of a request id, the Draft version and touches
+    retention.ts       SQL of retention: the commit-side enqueue, policy in force, soft delete and restore of branches and
+                       projects, pins, cascade family, purge steps, the keep rule (one statement), the deciding step, the
+                       two-pass sweep
+    branches.ts        projects and branches: a project with its main, the branch list, fork, the commit statement, a partial
+                       commit's revision and Head, the Draft's migration (`migrated`, `migrated_tables`), the project of a
+                       branch, whether a Draft is edited; a job's switch of the Draft pointer, a full revert's pointer and cleanup
+    tx.ts              a transaction (a request's deciding one), the schema made anew by `init`, `analyze ver`; begin with the
+                       written-versions count, fresh statistics, plain begin/commit/rollback and the replay savepoint
+    partial.ts         partial commit and revert: the versions written at D, the next free revision number, publish/unpublish
+    changesets.ts      the sets of a Draft on its branch row
+  rows.ts              the row API: a JSON Patch planned against the table (refusals, values encoded once) and applied to
+                       stored rows (`change`); patch/patchMany/removeMany: features/rows/many.ts
+  document.ts          schema as a document: derives ops Draft schema -> document by x-id (an id-free node: the one at its place)
+  kinds.ts             the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a removal: staged
+                       chunks, then a verify pass)
+  partial.ts           partial commit / revert of a selection; `items` = the one selection resolver for partial, change sets
+                       and merge
+  diff.ts              compare: field-level points of the diff, paged in write order with at most 20 × limit candidates per
+                       call (a page may be short while `next` is present); field renames aligned by the log's shape steps;
+                       origins derived at read (formula, migration, removal, authored; unknown off a forward read)
+  merge.ts             merge / cherry-pick: plan and executor; admitted under the target lock; target-only rows checked against
+                       a merged schema
+  changesets.ts        change sets: `branch.sets` (name -> items by uid) while the Draft lives
+  export.ts            export: a revision as a package (manifest, catalog, row pieces in id order, files); lossy numbers refused
+  import.ts            import and apply: the `import` and `apply` job kinds: admission, catalog matching (uid, then name), load
+                       into G, reconcile (adoption, clashes, mirror plan), encode, unstage unchanged rows, transform target rows,
+                       derive, remove, report
+  retention.ts         retention: soft delete, restore, purge of branches and projects; pins; policies, the dry run and squash;
+                       the job kinds `purge`, `squash` and `seal` (steps: each step its own transaction, never failed);
+                       forgetRequests
+  definitions.ts       definitions over the resolver (kit/tree.ts `target`): inline view, bundle, catalog refs held, ref places
+                       for migration
+```
+
+Only `features/refs/` and `features/derive/` know that references exist, through the `edge` and `reads` a plugin
+declares. One keyword of a plugin is named in `src/engine`: `x-sys` (system fields), which the stored view and the query
+columns read (`kit/stored.ts`).
+
+## Limits
+
+There is no `rebuild` in the API: indexes are the only derived link data, and the operator tool `ensureIndex` builds
+one.

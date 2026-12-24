@@ -1,0 +1,8 @@
+# The local test database: PostgreSQL 17 with the settings the suite runs with (tools/test.ts: PG_URL).
+services:
+  pg:
+    image: postgres:17
+    container_name: revisium-engine-pg
+    environment: { POSTGRES_PASSWORD: engine, POSTGRES_DB: engine }
+    ports: ["5480:5432"]
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_wal_size=4GB"]

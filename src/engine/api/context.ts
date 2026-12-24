@@ -1,0 +1,131 @@
+// What every call of an engine stands on: its parts (the classes Schemas and Edges, the hooks, the write path) and a
+// context at a point. The hooks the write path calls, in this order: the built-ins check, references
+// (features/refs/integrity.ts), declared indexes, then the plugins in theirs.
+import pg from 'pg';
+import { EngineError, type Hook } from '../contract/types.ts';
+import { DEFINITION, version } from '../definitions.ts';
+import { admitted, type InDraft, type Guarded } from '../guards.ts';
+import { enqueue, type Work } from '../jobs/control.ts';
+import type { Ctx, CtxOf, Event, Plugin } from '../contract/plugin.ts';
+import type { Q, Scope } from '../contract/store.ts';
+import type { Outside, Own } from '../contract/storage.ts';
+import type { Recorder } from '../contract/facts.ts';
+import { reads } from '../store/reads.ts';
+import { alive } from '../store/retention.ts';
+import { SNAPSHOT, transaction } from '../store/tx.ts';
+import { CATALOG, getRow } from '../store/versions.ts';
+import { Schemas, kindOf, writeCatalog } from '../features/schema/catalog.ts';
+import { indexHooks, register, specsFor } from '../features/schema/indexes.ts';
+import { writePath } from '../features/rows/write.ts';
+import { Edges } from '../features/refs/edges.ts';
+import { counts, integrity, linksFrom, references, referrers } from '../features/refs/integrity.ts';
+import { derivation } from '../features/derive/dependants.ts';
+import { versionsOf } from '../features/read/rows.ts';
+import { distinct } from './owners.ts';
+
+// The parts of an engine over pool `db`; each feature takes the parts it uses. The recorder's storage (an audit module's,
+// contract/facts.ts) is owned like a plugin's.
+export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
+  const storages = [...plugins.flatMap((p) => p.storage ?? []), ...(rec ? [rec.storage] : [])];
+  distinct(storages);
+  const schemas = new Schemas(plugins);
+  const edges = new Edges(plugins);
+  const hooks: Plugin[] = [];
+  const path = writePath(hooks, (q, p, name) => schemas.table(q, p, name));
+  const derived = derivation(plugins, path.write, schemas);
+  // Declared indexes: the keyword's hooks; a schema written outside a job registers its indexes in that transaction.
+  const indexes = {
+    ...indexHooks,
+    async after(ctx: Ctx, e: Event) {
+      await indexHooks.after(ctx, e);
+      if (e.kind === 'schema' && kindOf(e.table) === 'table' && !ctx.job)
+        await register(
+          ctx.q,
+          ctx.p.branch,
+          (await getRow(ctx.q, ctx.p, CATALOG, e.table))!.uid,
+          specsFor(edges, e.schema),
+        );
+    },
+  };
+  // A built-in at another version than the code's: its rows are not prepared (put, merge, partial field, a job), `upgrade` first.
+  const current = {
+    keyword: DEFINITION,
+    async prepare(_: Ctx, e: Event) {
+      const old =
+        e.kind === 'rows' &&
+        e.nodes.find(
+          (n) =>
+            n.ptr === '' && n.owner! in schemas.shipped && version(n.schema) !== version(schemas.shipped[n.owner!]),
+        );
+      if (old)
+        throw new EngineError(
+          'upgrade_required',
+          `${e.table} uses ${old.owner} version ${version(old.schema)}; upgrade the branch first`,
+          [{ table: old.owner! }],
+        );
+    },
+  } as Plugin;
+  hooks.push(current, integrity(edges, path.write, derived), indexes as Plugin, ...plugins);
+
+  // A context at point `p`; inside a job, `p` is its generation.
+  const ctxOf: CtxOf = (q, p, job) => {
+    const ctx: Ctx = {
+      q,
+      p,
+      job,
+      store: reads(q, p),
+      tables: () => schemas.tables(q, p),
+      versions: async (name, uids) =>
+        versionsOf({ plugins, edges, ctxOf }, q, p, (await schemas.table(q, p, name)).nodes, uids),
+      write: async (name, rows, by) => {
+        await path.write(ctx, [{ name, rows }], { event: by ? { by } : {} });
+      },
+      setSchema: async (name, edit) => {
+        // the rest of the data (the log) is kept
+        const r = (await getRow(q, p, CATALOG, name, true))!;
+        await writeCatalog(q, p, [{ id: name, data: { ...r.data, schema: edit(r.data.schema) } }]);
+      },
+      enqueue: (j) => enqueue(q, p.branch, j),
+      lock: (keys, exclusive) => path.lock(ctx, keys, exclusive),
+      own: (s) => s.open(q, p),
+      refs: {
+        referrers: (t, id, after, limit) => referrers(edges, ctx, t, id, { after, limit }),
+        counts: (t, id, upTo) => counts(edges, ctx, t, id, upTo),
+        references: (t, field, after, limit) => references(edges, ctx, t, field, { after, limit }),
+        linksFrom: (t, id) => linksFrom(edges, ctx, t, id),
+        dependants: (name, changed) => derived.dependants(ctx, name, changed),
+        edges: () => edges.visible(ctx),
+      },
+    };
+    return ctx;
+  };
+
+  // A Draft change of `branch` of project `s` in transaction `c`, after the branch row is locked and the guard table admits `op`.
+  const inTx = async <T>(
+    c: pg.PoolClient,
+    s: Scope,
+    branch: string,
+    op: Guarded,
+    fn: (ctx: Ctx) => Promise<T>,
+    exclusive = false,
+  ) => fn(ctxOf(c, await admitted(c, s, branch, op, exclusive)));
+  // The same in a transaction of its own.
+  const inDraft: InDraft = (s, branch, op, fn, exclusive = false) =>
+    transaction(db, (c) => inTx(c, s, branch, op, fn, exclusive));
+
+  // An owner's SQL outside any point (contract/storage.ts), for a handle of project `s` while it is live (deleted:
+  // not_found): a read snapshot, or a write transaction.
+  const own =
+    (q: Q): Own =>
+    (s) =>
+      s.open(q);
+  const outside = (s: Scope): Outside => ({
+    query: (fn) => transaction(db, async (c) => fn(await alive(c, s.project).then(() => own(c))), SNAPSHOT),
+    call: (fn) => transaction(db, async (c) => fn(await alive(c, s.project).then(() => own(c)))),
+  });
+
+  return { db, plugins, storages, outside, hooks, schemas, edges, path, ctxOf, inTx, inDraft, rec };
+}
+export type Parts = ReturnType<typeof compose>;
+// What the API's handles share: the parts, the jobs' control (jobs/control.ts), the scan limit and the host's hook.
+export type Core = Parts & { work: Work; scanLimit: number; admit?: Hook };

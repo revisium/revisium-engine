@@ -1,0 +1,119 @@
+# Revisium engine — code map: plugins, schema builder, audit, tests
+
+The rest of the package around the base, for people who work on the engine.
+
+Code map pages: [the base](code-map.md), [how the base works](code-map-rules.md),
+[plugins, schema builder, audit, tests](code-map-plugins.md).
+
+## Layout
+
+```
+src/index.ts         the package's one entry point: re-exports only (see Package)
+src/plugins/links/links.ts
+                       x-link: the kinds builtin:Link, LinkPair, TableRef, FieldRef; declares the value edge; backlinks,
+                       backlinkCounts, linksFrom, references (LinksApi)
+src/plugins/formulas/formulas.ts
+                       x-formula: the kind builtin:Formula over @revisium/formula (compileRow); the engine gives types, links and
+                       referrers as host reads, read edges from legs, cycles across tables, the moves of a rename,
+                       checkPartial; notes
+src/plugins/files/files.ts
+                       x-file: pending on write, beforeCommit refusal, upload (on each handle; conflicts with the description and
+                       other projects' holds), restore on import (shared or pending); a held file's receipt from the ledger;
+                       ships builtin:File (versions 1 to 3)
+  store/               holds.ts (the plugin's only SQL: file-key holds by project, an import's staged holds, a purged
+                       project's holds released into `freed`, freed keys and forgetting them), schema.sql (its tables)
+src/plugins/system/system.ts
+                       x-sys: ships builtin:createdAt|updatedAt|id|version, filled in prepare, id follows rename (through the
+                       write path)
+src/schema/          the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids
+src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
+                       (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase
+  audit.ts             `audit({ level, keep })`: the op table, events and edits of a call, the handles' `audit` members
+  store/               journal.ts (events, edits, log, digests, erase), edits.ts (the writer join, editors, windows, the cut),
+                       reads.ts (the core tables it reads: dated rows, a row's versions), schema.sql (its tables, storage `audit`)
+src/plugins/authoring.ts
+                       the contract the shipped plugins and the audit module import (re-exports of the base)
+test/                the suite: DSL chains against a model, invariants, random chains, unit, special proofs
+```
+
+## Schema builder
+
+`src/schema/` is outside the base: scripts write schemas with chaining, and the result is always the plain document the
+engine stores. The engine never imports it, and it has no runtime dependencies.
+
+```ts
+import { s } from '@revisium/engine';
+const money = s.def('Money', { amount: s.number().min(0), currency: s.string().default('').param('currency') });
+const address = s.def('Address', { street: s.string(), city: s.string() });
+const products = s.table({
+  name: s.string().min(1).index(), qty: s.integer().default(0), price: money.with({ currency: s.enum(['EUR']) }),
+  total: s.number().formula('price.amount * qty'), supplier: s.link('suppliers', { nullable: true, onRemove: 'clear' }),
+  tags: s.array(s.string()), note: s.string().optional(), cover: s.file(), created: s.sys.createdAt(),
+  from: address, stops: s.array(address),   // a definition used directly: { "$ref": "project:Address" }
+}).search();
+type Product = s.Infer<typeof products>;   // total and created are readonly, note is optional
+await project.createDefinition('main', money);       // builder objects as they are: { name, schema } / { schema }
+await project.createDefinition('main', address);
+await project.createTable('main', 'products', products);
+const read = await project.schema({ branch: 'main', at: 'draft' }, 'products');
+await project.setSchema('main', 'products', s.edit(read, (t) => t.move('name', 'title').add('sku', s.string().default('')).remove('tags').change('qty', (f) => f.max(100))));
+```
+
+- Each method sets one keyword (`min` → `minLength`/`minItems`/`minimum` by type, `index` → an `x-indexes` entry) or
+  writes one use: `link` → `builtin:Link` (a list: `builtin:LinkPair`), `tableRef`, `fieldRef`, `formula` →
+  `builtin:Formula` (the chain before it is the `result` slot), `file` → `builtin:File`, `def.with` → `$ref: project:`
+  + `x-with`. A use takes only `title`, `description`, `optional`, `index`.
+- A definition used as a field, as array items or with a chained method is its `$ref` (`project:<name>`), never a copy
+  of its document; `def.with(args)` binds its parameters; a local one is `s.local(def)` with `.defs(def)`.
+- The engine's methods take the builder's objects as they are (`createTable`, `setSchema`: `{ schema }`;
+  `createDefinition`, `setDefinition`: `{ name, schema }`).
+- The builder never writes `x-id` or `x-order`: the engine assigns ids and takes the declaration order.
+- `s.edit(read, fn)` is pure: it changes a document as `schema()` or `definition()` read it (every untouched node, a
+  moved one and a changed one keep their `x-id`) and returns `{ name, schema, expect }` for `setSchema` /
+  `setDefinition`. The engine derives the migration and refuses the save (`conflict`) when the document changed since
+  the read.
+
+## Package
+
+`package.json` names the package `@revisium/engine`: ESM only, built by `tsc -p tsconfig.build.json` into `dist/`
+(no source maps), which is all the tarball ships besides the README and the license. It has one export, `.` →
+`dist/index.js` with its declarations, and a deep import (`@revisium/engine/plugins`, any file)
+fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/index.ts` only re-exports:
+- `create` (also the default export), the public types of `src/engine/contract/types.ts`, `EngineError`;
+- the plugins `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `filesPlugin`, `system`, their `LinksApi`,
+  `FilesApi`, `FilesAdmin`;
+- `Plugin` and `Recorder`, opaque types (their members are not public in 1.0); the rest of `src/plugins/authoring.ts`
+  (the helpers, the hook and store types, the recorder's facts) stays inside;
+- the schema builder `s`, its types as `SchemaTable`, `SchemaField`, `SchemaDef`, `SchemaUse`, `SchemaEditor`, and the
+  audit module (`audit`, its types; its `Revision` as `AuditRevision`).
+
+`bench/consumer.ts` asserts the exact list of runtime exports and that an import of each dropped name fails. Importing the root sets nothing up: plugins and the audit module
+stay plain values until `create` takes them; the base and the files plugin read their own `schema.sql` as they load.
+
+`store/schema.sql` ships beside `store/tx.js`, which reads it: the build copies each `schema.sql` into `dist/`
+(`tools/copy-sql.mjs`). Tests and benches import the root by the package name (a package imports itself) and get the
+sources, with no build, through the export condition `@revisium/source` (`customConditions` in `tsconfig.json`,
+`--conditions=@revisium/source` for node and tsx). Consumers never set it.
+
+## How a plugin attaches
+
+`create(url, [links, formulas, files])`. The base registers `keyword` with ajv. For each Draft change it calls `prepare`
+(change rows or schema before validation) → `before` (locks) → write → `after` (verify or follow up) in the same
+transaction. It calls `beforeCommit` before a commit (`init` runs a storage owner's `ddl` when it has no stamp:
+[plugins.md](plugins.md#owned-storage)), and merges `api` (`backlinks`,
+`upload`) into the engine. `create` is typed by its plugins, so those methods are in the handle's type only when the
+plugin is passed. Contract: [plugins.md](plugins.md).
+
+## Run
+
+```
+pnpm install --frozen-lockfile             the dependencies; Node.js 24 or later
+docker compose up -d                       PostgreSQL 17 on localhost:5480 (docker-compose.yml), the default PG_URL
+pnpm test                                  static checks, the suite and the consumer check (tools/test.ts)
+DATABASE_URL=postgres://… node --conditions=@revisium/source --import tsx --test test/chains/<file>.test.ts
+                                           one test file
+pnpm run build                             dist/: the compiled package and its declarations
+pnpm run consumer                          the packed package installed, typechecked and run by a clean consumer
+pnpm run lines                             line budgets per area (budgets.json); `pnpm run lines:test`: the suite's
+pnpm run bench:scale -- <mode> [N]         the scale bench; the other benches: bench/README.md
+```

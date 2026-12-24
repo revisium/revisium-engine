@@ -1,9 +1,15 @@
 {
-  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "paths": {
-      "src/*": ["src/*"]
-    }
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "rewriteRelativeImportExtensions": true,
+    "declaration": true,
+    "sourceMap": false,
+    "rootDir": "src",
+    "outDir": "dist"
   },
-  "exclude": ["node_modules", "test", "dist", "**/*.spec.ts", "jest.setup.ts", "src/__tests__", "prisma.config.ts"]
+  "include": ["src"]
 }

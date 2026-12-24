@@ -1,0 +1,206 @@
+// The API of project `s`: one line per method, each a feature's call. Every branch name, revision id and job id resolves
+// inside it (point, lockDraft, jobs/control.ts). Every method is guarded (api/requests.ts): `name` is the project the
+// host's hook sees; `admin`: the root's own methods (api/admin.ts). Plugins add public methods through `api`.
+import type {
+  ApplyOptions,
+  At,
+  Batch,
+  Built,
+  CommitOptions,
+  CompareOptions,
+  DefinitionArgs,
+  Expect,
+  FindOptions,
+  HistoryOptions,
+  HostOption,
+  JobsOptions,
+  MergeOptions,
+  Op,
+  Paging,
+  Path,
+  PutExpect,
+  Project,
+  Query,
+  Row,
+  RowSet,
+  SchemaPatch,
+  SaveOptions,
+  SearchOptions,
+  Select,
+  Wait,
+} from '../contract/types.ts';
+import type { Ctx } from '../contract/plugin.ts';
+import type { Scope } from '../contract/store.ts';
+import { VALUE_FIELDS, checked, type Count } from '../store/query.ts';
+import { snapshot } from '../store/tx.ts';
+import { revisionOf } from '../store/history.ts';
+import { compare, diff, historyAt, revisionsOf } from '../diff.ts';
+import { exported } from '../export.ts';
+import { merge } from '../merge.ts';
+import { retention } from '../retention.ts';
+import {
+  addToChangeSet,
+  branches,
+  changeSetsOf,
+  commit,
+  createChangeSet,
+  draft,
+  dropChangeSet,
+  fork,
+  publishChangeSet,
+  removeFromChangeSet,
+  revert,
+} from '../features/draft/commit.ts';
+import {
+  createDefinition,
+  createTable,
+  defId,
+  definitionAt,
+  definitionsAt,
+  deleteDefinition,
+  moveTable,
+  schemaAt,
+  tableOnly,
+  tablesAt,
+} from '../features/schema/catalog.ts';
+import { ensureIndex, indexesOf } from '../features/schema/indexes.ts';
+import { migrating, packaged, upgrade } from '../features/migration/save.ts';
+import { batch, copyRow, moveIn, one, writeRows } from '../features/rows/authored.ts';
+import { many } from '../features/rows/many.ts';
+import { count, get, list, query, searchAt } from '../features/read/rows.ts';
+import { findAt } from '../features/read/find.ts';
+import type { Core } from './context.ts';
+import { guard } from './requests.ts';
+import { pending } from '../store/requests.ts';
+
+export const DEFAULT: Scope = { project: 1 }; // init makes project `default` first
+
+// The document of a builder object or a read (`{ schema }`), or the document itself (types.ts `Built`).
+const documentOf = (x: object | Built): object => ('schema' in x ? (x.schema as object) : x);
+// A whole document saved (setSchema, setDefinition) as written, as a builder object or as read; `expect` from the options,
+// else the version a builder's edit was made from (`s.edit`).
+const expectOf = (x: object | Built) => ('schema' in x ? x.expect : undefined);
+const saveDocument = (core: Core, s: Scope, branch: string, name: string, x: object | Built, o: SaveOptions = {}) =>
+  migrating(core, s, branch, 'setSchema', { name, document: documentOf(x) }, { ...o, expect: o.expect ?? expectOf(x) });
+// (name, document, opts?) or ({ name, schema, expect? }, opts?) as [name, document, opts].
+function named<O>(a: DefinitionArgs<O>): [string, object | Built, O | undefined] {
+  if (typeof a[0] === 'string') return [a[0], a[1] as object, a[2]];
+  return [a[0].name, a[0], a[1] as O | undefined];
+}
+
+export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
+  const { db, work } = core;
+  const engine = {
+    branches: (o: { deleted?: boolean } = {}) => branches(db, s, o.deleted),
+    fork: (name: string, from: At) => fork(db, s, name, from),
+    commit: (branch: string, o?: CommitOptions) => commit(core, s, branch, o),
+    revert: (branch: string, o: { select?: Select[] } & Wait = {}) => revert(core, s, branch, o.select, o),
+    // Not into a branch with an unfinished job, nor from a Draft with one (its values may be stale): merge.ts.
+    merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, branch, from, o),
+    draft: (branch: string) => draft(db, s, branch),
+    diff: (from: At, to: At, o?: { summary?: boolean }) => diff(db, s, from, to, o),
+    compare: (from: At, to: At, o?: CompareOptions) => compare(core, s, from, to, o),
+    history: (at: At, name: string, o?: HistoryOptions) => historyAt(db, s, at, name, o),
+    revisions: (branch: string, o?: Paging) => revisionsOf(db, s, branch, o),
+    revision: (rev: string) => revisionOf(db, rev, s).then(({ project: _, ...r }) => r),
+
+    createTable: (branch: string, name: string, schema: object | Built) =>
+      createTable(core, s, branch, name, documentOf(schema)),
+    renameTable: (branch: string, name: string, to: string, o?: Expect) => moveTable(core, s, branch, name, to, o),
+    deleteTable: (branch: string, name: string, o?: Expect) => moveTable(core, s, branch, name, null, o),
+    tables: (at: At, o?: HostOption) => tablesAt(db, s, at, o),
+    schema: (at: At, name: string, o: { bundle?: boolean } = {}) => schemaAt(core, s, at, name, o),
+
+    // A migration is a job (features/migration/job.ts); a dry one is the same job, its rows dropped at the end.
+    migrate: (branch: string, ops: Op[], o?: SaveOptions) => migrating(core, s, branch, 'migrate', { ops }, o),
+    // Schema as a document (document.ts): ops derived from the Draft's schema; a save continues the Draft's migration.
+    setSchema: (branch: string, name: string, document: object | Built, o?: SaveOptions) =>
+      saveDocument(core, s, branch, tableOnly(name), document, o),
+    patchSchema: (branch: string, name: string, patch: SchemaPatch[], o?: SaveOptions) =>
+      migrating(core, s, branch, 'patchSchema', { name: tableOnly(name), patch }, o),
+    // A definition's document: the same saves on its catalog row (`project:<name>`; a built-in's is refused there).
+    setDefinition: (branch: string, ...a: DefinitionArgs<SaveOptions>) => {
+      const [name, document, o] = named(a);
+      return saveDocument(core, s, branch, defId(name), document, o);
+    },
+    patchDefinition: (branch: string, name: string, patch: SchemaPatch[], o?: SaveOptions) =>
+      migrating(core, s, branch, 'patchSchema', { name: defId(name), patch }, o),
+    jobs: (branch: string, o?: JobsOptions) => work.list(s, branch, o),
+    job: (id: string) => work.one(s, id),
+    waitJob: (id: string) => work.wait(s, id),
+    cancelJob: (id: string) => work.cancel(s, id),
+
+    createDefinition: (branch: string, ...a: DefinitionArgs<never>) => {
+      const [name, schema] = named(a);
+      return createDefinition(core, s, branch, name, documentOf(schema));
+    },
+    deleteDefinition: (branch: string, name: string, o?: Expect) => deleteDefinition(core, s, branch, name, o),
+    upgrade: (branch: string, o?: Wait) => upgrade(core, s, branch, o),
+    definition: (at: At, name: string) => definitionAt(core, s, at, name),
+    definitions: (at: At) => definitionsAt(core, s, at),
+
+    createChangeSet: (branch: string, name: string) => createChangeSet(core, s, branch, name),
+    addToChangeSet: (branch: string, name: string, select: Select[]) => addToChangeSet(core, s, branch, name, select),
+    removeFromChangeSet: (branch: string, name: string, select: Select[]) =>
+      removeFromChangeSet(core, s, branch, name, select),
+    changeSets: (branch: string) => changeSetsOf(db, s, branch),
+    publishChangeSet: (branch: string, name: string, o?: { message?: string }) =>
+      publishChangeSet(core, s, branch, name, o?.message),
+    dropChangeSet: (branch: string, name: string, o: { revert?: boolean } = {}) =>
+      dropChangeSet(core, s, branch, name, o.revert ?? false),
+
+    put: (branch: string, name: string, id: string, data: unknown, o: PutExpect = {}) =>
+      writeRows(core, s, branch, 'put', name, [{ id, data, ...o }]).then(one),
+    putMany: (branch: string, name: string, rows: (Row & PutExpect)[]) =>
+      writeRows(core, s, branch, 'putMany', name, rows),
+    rename: (branch: string, name: string, id: string, to: string, o?: Expect) =>
+      moveIn(core, s, branch, name, id, to, o),
+    remove: (branch: string, name: string, id: string, o?: Expect) => moveIn(core, s, branch, name, id, null, o),
+    // The row API (rows.ts): a JSON Patch = a put of the patched row; many rows by ids or a filter; a copy; a batch.
+    patch: (branch: string, name: string, id: string, patch: SchemaPatch[], o: Expect = {}) =>
+      many(core, s, branch, 'patch', name, { ids: [id] }, { patch }, o),
+    patchMany: (branch: string, name: string, rows: RowSet, patch: SchemaPatch[], o?: Wait) =>
+      many(core, s, branch, 'patchMany', name, checked(rows), { patch }, o),
+    removeMany: (branch: string, name: string, rows: RowSet, o?: Wait) =>
+      many(core, s, branch, 'removeMany', name, checked(rows), { remove: true }, o),
+    copy: (branch: string, name: string, id: string, to: string, o?: Expect) =>
+      copyRow(core, s, branch, name, id, to, o),
+    batch: (branch: string, changes: Batch) => batch(core, s, branch, changes),
+
+    // Reads show every reference by the id its row has at that point (features/read/rows.ts).
+    get: (at: At, name: string, id: string) => get(core, s, at, name, id),
+    list: (at: At, name: string, o?: Paging) => list(core, s, at, name, o),
+    query: (at: At, name: string, q: Query = {}) => query(core, s, at, name, checked(q)),
+    count: (at: At, name: string, o: Count & Pick<Query, 'where'> = {}) => count(core, s, at, name, checked(o)),
+    search: (at: At, text: string, o: SearchOptions = {}) => searchAt(core, s, at, text, o),
+    find: (at: At, definition: string, o?: FindOptions) =>
+      findAt(core, s, at, definition, o && checked(o, VALUE_FIELDS)),
+
+    // One committed revision as a folder (export.ts); a package into a Draft (import.ts), as a job.
+    export: (at: At, dir: string, o?: { filesUrl?: string }) => exported(core, s, projectName, at, dir, o),
+    import: (branch: string, dir: string, digest: string, o: Wait = {}) =>
+      packaged(core, s, branch, { dir, digest, exact: true }, o),
+    apply: (branch: string, dir: string, digest: string, { wait, ...o }: ApplyOptions = {}) =>
+      packaged(core, s, branch, { dir, digest, ...o }, { wait }),
+
+    ensureIndex: async (name: string, path: Path, kind: 'sort' | 'search' = 'sort') => {
+      await ensureIndex(core, s, name, path, kind);
+      return { done: true };
+    },
+    indexes: (at: At, name: string) => indexesOf(core, s, at, name),
+  };
+
+  // Plugins add public methods (e.g. a keyword's own queries) through `api`, once per handle: bound to its project.
+  const read = <T>(at: At, fn: (ctx: Ctx) => Promise<T>) => snapshot(db, s, at, (q, p) => fn(core.ctxOf(q, p)));
+  const write = <T extends object>(branch: string, fn: (ctx: Ctx) => Promise<T>, exclusive?: boolean) =>
+    core.inDraft(s, branch, 'plugin', async (ctx) => ({ ...(await fn(ctx)), ...pending() }), exclusive);
+  const base = { read, write, project: projectName, ...core.outside(s) };
+  // The recorder's `audit` member: its project one, on the root its engine one.
+  const audit = core.rec?.api(base);
+  const audited = audit ? { audit: 'projects' in admin ? audit.engine : audit.project } : {};
+  return guard(
+    Object.assign(engine, retention(db, work, s), ...core.plugins.map((p) => p.api?.(base) ?? {}), admin, audited), // the root's own win
+    { project: s.project, name: projectName, rec: core.rec },
+    core.admit,
+  ) as Project & typeof admin;
+}

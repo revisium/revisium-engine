@@ -1,0 +1,92 @@
+// The engine: one pool, its parts (api/context.ts) and one worker for all projects, the job kinds registered. The root
+// handle is also the handle of project `default`; `admit`: the host's hook, asked before every call of every handle
+// (api/requests.ts). Options of the worker: `workerUrl`, a connection string of its own (else it shares the pool);
+// `lease`, how long a job stays with a worker that stopped renewing it (its process died), in ms.
+import type { Engine, Hook } from '../contract/types.ts';
+import type { ApiOf, Plugin, RootOf } from '../contract/plugin.ts';
+import type { Kind } from '../contract/jobs.ts';
+import type { AuditOf, Recorder } from '../contract/facts.ts';
+import { derive } from '../features/derive/dependants.ts';
+import { migrate } from '../features/migration/job.ts';
+import { importer } from '../import.ts';
+import { bulk } from '../kinds.ts';
+import { purge, squash, seal } from '../retention.ts';
+import { Worker } from '../jobs/worker.ts';
+import { control } from '../jobs/control.ts';
+import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps, transaction } from '../store/tx.ts';
+import { compose } from './context.ts';
+import { firstUse, ownerKind, upgradeOwners } from './owners.ts';
+import { admin, newProject } from './admin.ts';
+import { DEFAULT, scoped } from './project.ts';
+
+const SCAN_LIMIT = 10_000; // a table is big above SCAN_LIMIT versions
+const LEASE = 10_000;
+
+// The handles carry the public methods of the plugins given (a list written in the call, or one kept `as const`) and the
+// `audit` member of the recorder given; the root also the plugins' root methods.
+type Typed<P extends readonly Plugin[], Rec> = Engine<
+  ApiOf<P> & AuditOf<Rec, 'project'>,
+  RootOf<P> & AuditOf<Rec, 'engine'>
+>;
+export default function create<const P extends readonly Plugin[] = [], Rec extends Recorder | undefined = undefined>(
+  databaseUrl: string,
+  plugins?: P,
+  o: { worker?: boolean; scanLimit?: number; admit?: Hook; workerUrl?: string; lease?: number; audit?: Rec } = {},
+): Typed<P, Rec> {
+  const db = pool(databaseUrl);
+  const jobs = o.workerUrl ? pool(o.workerUrl) : db;
+  const parts = compose(db, [...(plugins ?? [])], o.audit);
+  const kinds: Record<string, Kind> = {
+    migrate: migrate(parts),
+    patchMany: bulk(parts),
+    recompute: derive(parts.schemas),
+    purge: purge(parts.storages),
+    squash,
+    seal,
+    owner: ownerKind(parts.storages),
+  };
+  Object.assign(kinds, { upgrade: kinds.migrate, removeMany: kinds.patchMany });
+  kinds.import = kinds.apply = importer(parts, kinds.migrate);
+  const checked = firstUse(db, parts.storages);
+  const worker = new Worker(jobs, kinds, parts, o.worker ?? true, o.lease ?? LEASE, checked.ready, o.audit);
+  const work = control(db, worker, (fn) => transaction(db, fn), kinds);
+  // Every call: the stamps checked (once), then the host's hook.
+  const admit: Hook = async (call) => {
+    await checked.ready();
+    return o.admit?.(call) ?? true;
+  };
+  const core = { ...parts, work, scanLimit: o.scanLimit ?? SCAN_LIMIT, admit };
+  return Object.assign(scoped(core, DEFAULT, 'default', admin(core)), {
+    // The engine's tables made if missing, with project `default`, then each owner's (api/owners.ts); tables there in
+    // this engine's format are kept as they are; any other state is refused. Safe beside other engines on the database.
+    async init() {
+      await transaction(db, async (c) => {
+        await setupLock(c);
+        const found = await stamps(c);
+        if (!found) {
+          await createSchema(c);
+          await newProject(parts.schemas, c, 'default');
+        }
+        await upgradeOwners(c, parts.storages, found ?? new Map([[ENGINE, FORMAT]]));
+      });
+      checked.void(); // after the commit: the next use reads the stamps it wrote
+    },
+
+    // Tests only: every table dropped and made again. Every handle taken before is void: project ids start again. Held
+    // against this engine's own worker (a step's locks and the drop's deadlock); calls in flight and other engines on the
+    // database are the host's concern.
+    async reset() {
+      await worker.hold(async () => {
+        await dropSchema(db);
+        for (const s of parts.storages) s.reset?.();
+        await this.init();
+      });
+    },
+
+    async close() {
+      await worker.stop();
+      await db.end();
+      if (jobs !== db) await jobs.end();
+    },
+  }) as Typed<P, Rec>;
+}

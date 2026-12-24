@@ -1,0 +1,159 @@
+// Regression and feature tests (counted apart): coverage gaps, to the end of the file.
+// A recompute job that fails for good (a plugin breaks it on purpose): the Draft owes the recomputed table and every table
+// reading it, through others too; a commit is refused `stale` until the source is written again and the rerun switches.
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import create, { EngineError, type Plugin } from '@revisium/engine';
+import {
+  addToSet,
+  commit,
+  createSet,
+  head,
+  publishSet,
+  put,
+  putMany,
+  refused,
+  see,
+  settle,
+  table,
+} from '../dsl/actions.ts';
+import { session } from '../dsl/run.ts';
+import { formula, link, num, obj, str } from '../dsl/schema.ts';
+import { closeAll, DB, engine, PLUGINS, q, side, until, type Eng } from '../harness/db.ts';
+
+after(closeAll);
+let recomputeBroken = false;
+const breaker = {
+  keyword: 'x-breaker',
+  prepare: async (ctx: { job?: { kind: string } }) => {
+    if (recomputeBroken && ctx.job?.kind === 'recompute') throw new EngineError('internal' as any, 'broken on purpose');
+  },
+} as unknown as Plugin;
+const orders = Array.from({ length: 501 }, (_, i) => ({
+  id: `order-${String(i).padStart(3, '0')}`,
+  data: { customer: 'acme', price: 100, net: 0 },
+}));
+const owed = [{ table: 'invoices' }, { table: 'orders' }];
+
+void test('a failed recompute leaves its table and the readers of its readers stale; the source written again clears it', async () => {
+  await engine(DB, { worker: false }); // the database, made if missing; its worker off: only the breaking one runs jobs
+  const e: Eng = create(DB, [...PLUGINS, breaker]);
+  await e.init();
+  const s = await session({ engine: e, model: false, project: 'stale' });
+  await s.do(
+    table('customers', obj({ discount: num })),
+    table('orders', obj({ customer: link('customers'), price: num, net: formula('price - customer.discount') })),
+    table('invoices', obj({ order: link('orders'), due: formula('order.net * 2') })),
+    put('customers', 'acme', { discount: 0 }),
+    putMany('orders', orders),
+    put('invoices', 'first-invoice', { order: 'order-500', due: 0 }),
+    commit(),
+    createSet('discounts'),
+  );
+  recomputeBroken = true;
+  await s.do(
+    put('customers', 'acme', { discount: 10 }), // 501 dependants: a recompute job
+    settle(),
+    refused('stale', owed, commit()),
+    refused('stale', owed, commit({ select: [{ table: 'customers', id: 'acme' }] })),
+    addToSet('discounts', [{ table: 'customers', id: 'acme' }]),
+    refused('stale', owed, publishSet('discounts')),
+  );
+  recomputeBroken = false;
+  await s.do(
+    put('customers', 'acme', { discount: 10 }), // the rerun: the same source written again
+    settle(),
+    commit(),
+    see(head(), 'orders', 'order-500', { customer: 'acme', price: 100, net: 90 }),
+    see(head(), 'invoices', 'first-invoice', { order: 'order-500', due: 180 }),
+  );
+  await s.end();
+  await e.close();
+});
+
+// More rows written while a migration runs than its switch takes (200): replayed in chunks before the switch. One of
+// them cannot take the cast: its chunk goes back to the queue each time, and the switch's final drain fails the job; the
+// Draft stays as the writers left it.
+async function castRacedByWriters(name: string) {
+  const root = await engine();
+  await root.createProject(name, { tables: { books: obj({ title: str, isbn: str }) } });
+  const p = await root.project(name);
+  const books = (n: number, from = 0) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `book-${from + i}`,
+      data: { title: `Book ${i}`, isbn: `${from + i}` },
+    }));
+  for (let i = 0; i < 10_000; i += 2000) await p.putMany('main', 'books', books(2000, i));
+  await p.commit('main');
+  const { job } = await p.migrate('main', [{ table: 'books', op: 'cast', path: ['isbn'], to: 'number' }], {
+    wait: false,
+  });
+  const scan = async () => (await q('select state, cursor from job where id = $1', [job]))[0];
+  await until('the first page is scanned', async () => (await scan()).cursor > 'book-2');
+  const stepping = await holding(job!);
+  await p.putMany('main', 'books', books(300, 20_000)); // castable, more than the switch takes
+  await p.put('main', 'books', 'book-0-draft', { title: 'Catalogue', isbn: 'pending' }); // behind the scan
+  await stepping();
+  const failed: EngineError = await p.waitJob(job!).then(
+    () => assert.fail('the job ended done'),
+    (e) => e,
+  );
+  return { p, failed };
+}
+void test('a migration replays more rows written meanwhile than its switch takes; one that cannot cast fails it at the switch', async () => {
+  const { p, failed } = await castRacedByWriters('replayed-in-chunks');
+  assert.deepEqual(failed.subjects, [{ table: 'books', id: 'book-0-draft' }]);
+  const draftRead = (id: string) => p.get({ branch: 'main', at: 'draft' }, 'books', id).then((r) => r?.data);
+  assert.deepEqual(await draftRead('book-0-draft'), { title: 'Catalogue', isbn: 'pending' });
+  assert.deepEqual(await draftRead('book-20299'), { title: 'Book 299', isbn: '20299' });
+});
+// The same value fails the same cast `cast_failed` when it was written before the job, `invalid_data` when written
+// while it ran (the replay copies it unconverted and validation refuses it).
+void test('cast: a value written while a cast runs that cannot take it fails the job cast_failed', async () => {
+  assert.equal((await castRacedByWriters('replayed-cast-code')).failed.code, 'cast_failed');
+});
+// A side transaction holding the job's row: the job cannot step until the returned function lets go.
+async function holding(job: string) {
+  const c = await side().connect();
+  await c.query('begin');
+  await c.query('select from job where id = $1 for no key update', [job]);
+  return async () => {
+    await c.query('commit');
+    c.release();
+  };
+}
+
+// Stalled replays. Forged: the job's plan already counts 20 replays that left no fewer rows waiting. Then the switch
+// takes up to 5,000 rows under the fence: the 300 rows written meanwhile (over the 200 a converging job switches at) go
+// in at once, with no replay before the switch (it would record how many rows it left waiting).
+void test('after 20 stalled replays a migration switches with up to 5,000 rows waiting, replaying them under the fence', async () => {
+  const root = await engine();
+  await root.createProject('stalled', { tables: { books: obj({ title: str, isbn: str }) } });
+  const p = await root.project('stalled');
+  const books = (n: number, from: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `book-${from + i}`,
+      data: { title: `Book ${i}`, isbn: `${from + i}` },
+    }));
+  for (let i = 0; i < 4000; i += 2000) await p.putMany('main', 'books', books(2000, i));
+  await p.commit('main');
+  const { job } = await p.migrate('main', [{ table: 'books', op: 'cast', path: ['isbn'], to: 'number' }], {
+    wait: false,
+  });
+  const row = async () => (await q('select cursor, plan from job where id = $1', [job]))[0];
+  await until('the first page is scanned', async () => (await row()).cursor > 'book-2');
+  const c = await side().connect();
+  await c.query('begin');
+  await c.query('select from job where id = $1 for no key update', [job]);
+  await p.putMany('main', 'books', books(300, 20_000));
+  await c.query(`update job set plan = (plan::jsonb || '{"drains": 20}')::json where id = $1`, [job]);
+  await c.query('commit');
+  c.release();
+  await p.waitJob(job!);
+  const { plan } = await row();
+  assert.deepEqual([plan.drains, plan.left], [20, undefined], 'no replay before the switch');
+  assert.deepEqual((await p.get({ branch: 'main', at: 'draft' }, 'books', 'book-20299'))?.data, {
+    title: 'Book 299',
+    isbn: 20299,
+  });
+});

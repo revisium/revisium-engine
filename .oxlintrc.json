@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_", "ignoreRestSiblings": true }
+    ],
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "prefer-const": ["error", { "destructuring": "all" }],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-explicit-any": "warn",
+    "no-shadow": "off",
+    "no-unused-expressions": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/unbound-method": "off",
+    "typescript/require-array-sort-compare": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/engine/**/*.ts"],
+      "rules": { "no-shadow": "error", "no-unused-expressions": "error", "typescript/no-meaningless-void-operator": "error" }
+    }
+  ]
+}

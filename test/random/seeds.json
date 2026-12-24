@@ -1,0 +1,1 @@
+{ "note": "fixed seeds run by npm test: [seed, chains]; a seed that was the only killer of a mutation is added here", "seeds": [[101, 50], [102, 50], [103, 50], [104, 50]] }

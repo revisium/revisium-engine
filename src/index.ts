@@ -42,4 +42,4 @@ export {
   type LogFilter,
   type Revision as AuditRevision,
   type Writer,
-} from './audit/audit.ts';
+} from './audit/index.ts';

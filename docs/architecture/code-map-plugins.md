@@ -56,10 +56,22 @@ src/schema/          the schema builder: s.string()... -> the JSON Schema docume
   types.ts             Json, Keys, Scalar
   shape.test.ts        unit tests of shape.ts
 src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
-                       (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase
-  audit.ts             `audit({ level, keep })`: the op table, events and edits of a call, the handles' `audit` members
-  store/               journal.ts (events, edits, log, digests, erase), edits.ts (the writer join, editors, windows, the cut),
-                       reads.ts (the core tables it reads: dated rows, a row's versions), schema.sql (its tables, storage `audit`)
+                       (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase;
+                       entry index.ts (re-exports only)
+  recorder.ts          `audit({ level, keep })`: the level held, what it takes, `record` (a call's records, the hourly cut)
+  records.ts           a call's events (its own by the op table, one per job phase and squash) and its edits
+  ops.ts               the op table: the level each op is recorded from and the detail its event keeps
+  levels.ts            the levels and a settable one
+  keep.ts              the windows a host may set, the fallback, one step of the cut
+  api.ts               AuditApi and its types: log, blame, history, editors, digests on a project handle
+  admin.ts             AuditAdmin: the root's member, log of any project, level, erase, windows, cut
+  storage.ts           the owned storage `audit`: its tables and the cut job
+  open.ts              the store a hook opens (`own(storage)`): the reads, writers, editors, log, digests, erase, windows
+  store/               journal.ts (the records a call keeps, its actor), log.ts (log and digests by project), edits.ts
+                       (the writer join, editors), cut.ts (the cut, the windows stored), actors.ts (erase),
+                       fragments.ts (an actor as `by`, an ISO time, a table's name), reads.ts (the core tables it
+                       reads: dated rows, a row's versions), schema.sql (its tables, storage `audit`)
+  records.test.ts      unit tests of records.ts
 src/plugins/authoring.ts
                        the contract the shipped plugins and the audit module import (re-exports of the base)
 test/                the suite: DSL chains against a model, invariants, random chains, unit, special proofs

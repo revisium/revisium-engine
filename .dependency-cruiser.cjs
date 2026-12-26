@@ -39,7 +39,7 @@ const pluginFormulas = '^src/plugins/formulas/formulas\\.ts$';
 const pluginFiles = '^src/plugins/files/';
 const pluginSystem = '^src/plugins/system/';
 const schemaBuilder = '^src/schema/';
-const audit = '^src/(audit/audit|audit/store/edits|audit/store/journal|audit/store/reads)\\.ts$';
+const audit = '^src/audit/';
 const rootFile = '^src/index\\.ts$';
 
 const outside = [authoring, pluginLinks, pluginFormulas, pluginFiles, pluginSystem, schemaBuilder, audit, rootFile];

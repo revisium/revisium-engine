@@ -50,9 +50,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # A pull request may only remove known violations: its imports pass against the base branch's list (the committed
-      # list while the base has none).
+      # list while the base has none). A pull request that moves files carries the label `moves-files`: the list is keyed
+      # by path, so it is checked against its own list, and its description shows the list shrinking.
       - name: Module gate against the base branch
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'moves-files')
         run: |
           git fetch --depth=1 origin "$GITHUB_BASE_REF"
           git show "FETCH_HEAD:.dependency-cruiser-known-violations.json" > "$RUNNER_TEMP/known.json" ||

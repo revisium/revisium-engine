@@ -46,7 +46,9 @@ Where things are documented:
 - Known violations: `.dependency-cruiser-known-violations.json`, dependency-cruiser's own baseline (`--ignore-known`).
   The list only shrinks: a change that fixes one runs `pnpm run check:structure:shrink` (`--baseline-mode shrink-only`),
   and in CI a pull request passes the gate against its base branch's list, so a new entry cannot hide a new import.
-  Never add an entry to make a new import pass.
+  Never add an entry to make a new import pass. The list is keyed by file path, so a pull request that moves files
+  carries the label `moves-files`: CI then checks it against its own list, and its description shows the count by rule
+  before and after. The list ends empty when the refactor is done, and then the file goes.
 - Lint limits: in `.oxlintrc.json` an override holds `max-lines` 200, `max-lines-per-function` 40, `max-params` 4,
   `complexity` 10 and `max-depth` 3 (blank lines and comments not counted); `*.test.ts` files have no function-length
   limit. The override's `files` list names the folders held to them; it starts empty. A module joins in the change

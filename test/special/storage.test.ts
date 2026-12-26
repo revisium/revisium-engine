@@ -295,6 +295,7 @@ function gatePasses(files: Record<string, string>): boolean {
 const GATE: [string, Record<string, string>, boolean][] = [
   ['own tables and the contract', { 'store/notes.ts': "c.query('select what from notes_seen, ver, job')" }, true],
   ['.query( outside store/', { 'notes.ts': "c.query('select 1')" }, false],
+  ['a typed .query( outside store/', { 'notes.ts': "c.query<{ id: number }>('select 1')" }, false],
   ["another owner's table", { 'store/notes.ts': "c.query('select m from marks_given')" }, false],
   ['a core table outside the contract', { 'store/notes.ts': "c.query('select draft from touch')" }, false],
   ['an upgrade step naming one', { 'store/upgrades.ts': "const up = { 1: 'alter table touch add x int' };" }, false],

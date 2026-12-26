@@ -22,8 +22,6 @@ import pg from 'pg';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TSX = join(ROOT, 'node_modules/.bin/tsx');
 const TSC = join(ROOT, 'node_modules/.bin/tsc');
-const DEPCRUISE = join(ROOT, 'node_modules/.bin/depcruise');
-const STRUCTURE = ['src', 'test', '--ignore-known', '--output-type', 'err']; // the same as `pnpm run check:structure`
 const CONDITIONS = '--conditions=@revisium/source';
 // The longest files first, so that lanes finish together (measured on a local run; unknown files go after these).
 const SLOW_FIRST = [
@@ -76,8 +74,9 @@ function sqlJobs(): Job[] {
 function staticJobs(): Job[] {
   return [
     { name: 'tsc', cmd: TSC, args: ['-p', 'tsconfig.json'], database: false },
-    // The module gate (.dependency-cruiser.cjs over tools/modules.json) and the probes that prove it refuses.
-    { name: 'structure', cmd: DEPCRUISE, args: [...STRUCTURE], database: false },
+    // The module gate (tools/structure.ts: .dependency-cruiser.cjs over tools/modules.json, the known violations held to
+    // the reference) and the probes that prove it refuses.
+    { name: 'structure', cmd: TSX, args: ['tools/structure.ts'], database: false },
     { name: 'structure probes', cmd: TSX, args: ['tools/structure-probes.ts'], database: false },
     ...sqlJobs(),
     { name: 'fmt:check', cmd: 'tools/style.sh', args: ['fmt:check'], database: false },

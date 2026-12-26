@@ -17,7 +17,9 @@ concurrency:
 
 env:
   PG_URL: postgres://postgres:engine@localhost:5480
-  TEST_LOGS: ${{ github.workspace }}/.test-logs
+  # The module gate holds the known violations to those at the merge base with this ref (tools/structure.ts): the
+  # pull request's base branch, or the commit a push started from.
+  STRUCTURE_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
 
 jobs:
   test:
@@ -26,15 +28,22 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the merge base the module gate compares with
+      # Logs outside the checkout: the consumer check installs under them and refuses a path inside the repository.
+      - name: Log folder
+        run: echo "TEST_LOGS=$RUNNER_TEMP/engine-test-logs" >> "$GITHUB_ENV" && mkdir -p "$RUNNER_TEMP/engine-test-logs"
       # A service container takes no server arguments, so the server is started here with its settings.
       - name: Start PostgreSQL 17
         run: |
           docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_PASSWORD=engine -e POSTGRES_DB=engine \
             postgres:17 postgres -c shared_buffers=1GB -c max_wal_size=4GB
+          ready=
           for _ in $(seq 1 60); do
-            docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'select 1' >/dev/null 2>&1 && break
+            if docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'select 1' >/dev/null 2>&1; then ready=1; break; fi
             sleep 1
           done
+          if [ -z "$ready" ]; then docker logs pg; echo 'PostgreSQL did not start in 60 s'; exit 1; fi
           docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'show shared_buffers; show max_wal_size'
       - uses: pnpm/action-setup@v4
         with:
@@ -47,13 +56,13 @@ jobs:
       - run: pnpm test
       - name: Server log
         if: failure()
-        run: mkdir -p .test-logs && docker logs pg > .test-logs/postgres.log 2>&1
+        run: docker logs pg > "$TEST_LOGS/postgres.log" 2>&1
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-node26
-          path: .test-logs
+          path: ${{ env.TEST_LOGS }}/**/*.log
           if-no-files-found: ignore
 
   consumer:
@@ -62,14 +71,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # Logs outside the checkout: the consumer check installs under them and refuses a path inside the repository.
+      - name: Log folder
+        run: echo "TEST_LOGS=$RUNNER_TEMP/engine-test-logs" >> "$GITHUB_ENV" && mkdir -p "$RUNNER_TEMP/engine-test-logs"
       - name: Start PostgreSQL 17
         run: |
           docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_PASSWORD=engine -e POSTGRES_DB=engine \
             postgres:17 postgres -c shared_buffers=1GB -c max_wal_size=4GB
+          ready=
           for _ in $(seq 1 60); do
-            docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'select 1' >/dev/null 2>&1 && break
+            if docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'select 1' >/dev/null 2>&1; then ready=1; break; fi
             sleep 1
           done
+          if [ -z "$ready" ]; then docker logs pg; echo 'PostgreSQL did not start in 60 s'; exit 1; fi
       - uses: pnpm/action-setup@v4
         with:
           version: 12.4.1
@@ -79,10 +93,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsx tools/test.ts --no-static --only consumer
+      - name: Server log
+        if: failure()
+        run: docker logs pg > "$TEST_LOGS/postgres.log" 2>&1
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-node24
-          path: .test-logs
+          path: ${{ env.TEST_LOGS }}/**/*.log
           if-no-files-found: ignore

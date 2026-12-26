@@ -27,7 +27,7 @@
     "fmt": "tools/style.sh fmt",
     "fmt:check": "tools/style.sh fmt:check",
     "lint": "tools/style.sh lint",
-    "check:structure": "depcruise src test --ignore-known --output-type err",
+    "check:structure": "tsx tools/structure.ts",
     "check:structure:probes": "tsx tools/structure-probes.ts",
     "lines": "tools/line-count.sh",
     "clean": "tools/clean.sh",

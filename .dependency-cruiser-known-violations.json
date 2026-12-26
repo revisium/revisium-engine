@@ -3,7 +3,6 @@
     "type": "dependency",
     "from": "src/engine/store/branches.ts",
     "to": "src/engine/store/retention.ts",
-    "unresolvedTo": "./retention.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -17,7 +16,6 @@
     "type": "dependency",
     "from": "src/engine/contract/facts.ts",
     "to": "src/engine/contract/plugin.ts",
-    "unresolvedTo": "./plugin.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -32,7 +30,6 @@
     "type": "dependency",
     "from": "src/engine/contract/facts.ts",
     "to": "src/engine/contract/storage.ts",
-    "unresolvedTo": "./storage.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -47,7 +44,6 @@
     "type": "dependency",
     "from": "src/engine/store/requests.ts",
     "to": "src/engine/store/changesets.ts",
-    "unresolvedTo": "./changesets.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -61,7 +57,6 @@
     "type": "dependency",
     "from": "src/engine/diff.ts",
     "to": "src/engine/merge.ts",
-    "unresolvedTo": "./merge.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -75,7 +70,6 @@
     "type": "dependency",
     "from": "src/engine/diff.ts",
     "to": "src/engine/store/history.ts",
-    "unresolvedTo": "./store/history.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -89,7 +83,6 @@
     "type": "dependency",
     "from": "src/engine/store/locks.ts",
     "to": "src/engine/store/fragments.ts",
-    "unresolvedTo": "./fragments.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -103,7 +96,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/contract/facts.ts",
-    "unresolvedTo": "../contract/facts.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -118,7 +110,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/fragments.ts",
-    "unresolvedTo": "./fragments.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -132,7 +123,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/jobs.ts",
-    "unresolvedTo": "./jobs.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -146,7 +136,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/requests.ts",
-    "unresolvedTo": "./requests.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -160,7 +149,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/versions.ts",
-    "unresolvedTo": "./versions.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -174,7 +162,6 @@
     "type": "dependency",
     "from": "src/engine/store/locks.ts",
     "to": "src/engine/store/fragments.ts",
-    "unresolvedTo": "./fragments.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -188,7 +175,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/contract/facts.ts",
-    "unresolvedTo": "../contract/facts.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -203,7 +189,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/fragments.ts",
-    "unresolvedTo": "./fragments.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -217,7 +202,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/jobs.ts",
-    "unresolvedTo": "./jobs.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -231,7 +215,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/requests.ts",
-    "unresolvedTo": "./requests.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -245,7 +228,6 @@
     "type": "dependency",
     "from": "src/engine/store/tx.ts",
     "to": "src/engine/store/versions.ts",
-    "unresolvedTo": "./versions.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -259,7 +241,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/generation.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../store/indexes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -273,7 +254,6 @@
     "type": "dependency",
     "from": "src/engine/store/generation.ts",
     "to": "src/engine/store/query.ts",
-    "unresolvedTo": "./query.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -287,7 +267,6 @@
     "type": "dependency",
     "from": "src/engine/features/schema/indexes.ts",
     "to": "src/engine/store/query.ts",
-    "unresolvedTo": "../../store/query.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -301,7 +280,6 @@
     "type": "dependency",
     "from": "src/engine/contract/jobs.ts",
     "to": "src/engine/contract/plugin.ts",
-    "unresolvedTo": "./plugin.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -316,7 +294,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/control.ts",
     "to": "src/engine/contract/plugin.ts",
-    "unresolvedTo": "../contract/plugin.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -331,7 +308,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/control.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../store/indexes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -345,7 +321,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/steps.ts",
     "to": "src/engine/jobs/generation.ts",
-    "unresolvedTo": "./generation.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -359,7 +334,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/steps.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../store/indexes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -373,7 +347,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/worker.ts",
     "to": "src/engine/jobs/generation.ts",
-    "unresolvedTo": "./generation.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -387,7 +360,6 @@
     "type": "dependency",
     "from": "src/engine/store/jobs.ts",
     "to": "src/engine/contract/plugin.ts",
-    "unresolvedTo": "../contract/plugin.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -402,7 +374,20 @@
     "type": "dependency",
     "from": "src/engine/kit/data.ts",
     "to": "src/engine/contract/types.ts",
-    "unresolvedTo": "../contract/types.ts",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "kit-imports-only-its-list"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/engine/kit/data.ts",
+    "to": "src/engine/contract/types.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -416,7 +401,6 @@
     "type": "dependency",
     "from": "src/engine/kit/page.ts",
     "to": "src/engine/contract/types.ts",
-    "unresolvedTo": "../contract/types.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -431,7 +415,6 @@
     "type": "dependency",
     "from": "src/engine/features/migration/save.ts",
     "to": "src/engine/import.ts",
-    "unresolvedTo": "../../import.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -445,7 +428,6 @@
     "type": "dependency",
     "from": "src/engine/features/refs/integrity.ts",
     "to": "src/engine/features/derive/dependants.ts",
-    "unresolvedTo": "../derive/dependants.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -459,7 +441,6 @@
     "type": "dependency",
     "from": "src/engine/features/refs/integrity.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../../store/indexes.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -474,7 +455,6 @@
     "type": "dependency",
     "from": "src/engine/features/refs/integrity.ts",
     "to": "src/engine/store/reads.ts",
-    "unresolvedTo": "../../store/reads.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -488,7 +468,6 @@
     "type": "dependency",
     "from": "src/engine/retention.ts",
     "to": "src/engine/features/draft/commit.ts",
-    "unresolvedTo": "./features/draft/commit.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -502,7 +481,6 @@
     "type": "dependency",
     "from": "src/engine/kinds.ts",
     "to": "src/engine/features/derive/dependants.ts",
-    "unresolvedTo": "./features/derive/dependants.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -516,7 +494,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/control.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../store/indexes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -530,7 +507,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/generation.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../store/indexes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -544,7 +520,6 @@
     "type": "dependency",
     "from": "src/engine/jobs/steps.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../store/indexes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -558,7 +533,6 @@
     "type": "dependency",
     "from": "src/engine/store/generation.ts",
     "to": "src/engine/store/query.ts",
-    "unresolvedTo": "./query.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -572,7 +546,6 @@
     "type": "dependency",
     "from": "test/chains/definitions.test.ts",
     "to": "src/schema/index.ts",
-    "unresolvedTo": "../../src/schema/index.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -586,7 +559,6 @@
     "type": "dependency",
     "from": "test/harness/recorder.ts",
     "to": "src/plugins/authoring.ts",
-    "unresolvedTo": "../../src/plugins/authoring.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -601,7 +573,6 @@
     "type": "dependency",
     "from": "test/special/audit.test.ts",
     "to": "src/plugins/authoring.ts",
-    "unresolvedTo": "../../src/plugins/authoring.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -616,7 +587,6 @@
     "type": "dependency",
     "from": "test/special/indexes.test.ts",
     "to": "src/engine/store/indexes.ts",
-    "unresolvedTo": "../../src/engine/store/indexes.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -630,7 +600,6 @@
     "type": "dependency",
     "from": "test/special/jobs.test.ts",
     "to": "src/plugins/authoring.ts",
-    "unresolvedTo": "../../src/plugins/authoring.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -645,7 +614,6 @@
     "type": "dependency",
     "from": "test/special/storage.test.ts",
     "to": "src/plugins/authoring.ts",
-    "unresolvedTo": "../../src/plugins/authoring.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -660,7 +628,6 @@
     "type": "dependency",
     "from": "test/unit/builder-types.test.ts",
     "to": "src/schema/index.ts",
-    "unresolvedTo": "../../src/schema/index.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -674,7 +641,6 @@
     "type": "dependency",
     "from": "test/unit/builder.test.ts",
     "to": "src/schema/index.ts",
-    "unresolvedTo": "../../src/schema/index.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -688,7 +654,6 @@
     "type": "dependency",
     "from": "test/unit/caches.test.ts",
     "to": "src/engine/features/schema/catalog.ts",
-    "unresolvedTo": "../../src/engine/features/schema/catalog.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -702,7 +667,6 @@
     "type": "dependency",
     "from": "test/unit/caches.test.ts",
     "to": "src/plugins/formulas/formulas.ts",
-    "unresolvedTo": "../../src/plugins/formulas/formulas.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -716,7 +680,6 @@
     "type": "dependency",
     "from": "test/unit/data.test.ts",
     "to": "src/engine/kit/data.ts",
-    "unresolvedTo": "../../src/engine/kit/data.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -730,7 +693,6 @@
     "type": "dependency",
     "from": "test/unit/tree.test.ts",
     "to": "src/engine/kit/tree.ts",
-    "unresolvedTo": "../../src/engine/kit/tree.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -744,7 +706,6 @@
     "type": "dependency",
     "from": "src/engine/features/schema/catalog.ts",
     "to": "src/engine/features/rows/write.ts",
-    "unresolvedTo": "../rows/write.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -759,7 +720,6 @@
     "type": "dependency",
     "from": "src/engine/contract/types.ts",
     "to": "src/engine/contract/limits.ts",
-    "unresolvedTo": "./limits.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -773,7 +733,6 @@
     "type": "dependency",
     "from": "src/engine/contract/facts.ts",
     "to": "src/engine/contract/plugin.ts",
-    "unresolvedTo": "./plugin.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -788,7 +747,6 @@
     "type": "dependency",
     "from": "src/engine/contract/facts.ts",
     "to": "src/engine/contract/storage.ts",
-    "unresolvedTo": "./storage.ts",
     "dependencyTypes": [
       "local",
       "type-only",
@@ -803,7 +761,6 @@
     "type": "dependency",
     "from": "src/engine/store/branches.ts",
     "to": "src/engine/store/retention.ts",
-    "unresolvedTo": "./retention.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -817,7 +774,6 @@
     "type": "dependency",
     "from": "src/engine/store/requests.ts",
     "to": "src/engine/store/changesets.ts",
-    "unresolvedTo": "./changesets.ts",
     "dependencyTypes": [
       "local",
       "import"

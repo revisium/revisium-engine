@@ -27,7 +27,7 @@
     "retention": {"group": "operations", "allow": ["db", "kit", "calls", "versions", "branches", "jobs", "generations", "merge", "types", "draft-guard", "plugin-host", "indexes"], "files": ["engine/retention.ts", "engine/store/retention.ts"]},
     "drafts": {"group": "operations", "allow": ["db", "kit", "calls", "versions", "branches", "jobs", "plugin-host", "draft-guard", "tables", "changes", "partial", "retention", "types", "generations", "indexes", "refs", "rows", "merge"], "files": ["engine/features/draft/commit.ts", "engine/features/draft/revert.ts"]},
     "packages": {"group": "operations", "allow": ["db", "kit", "schema-model", "calls", "versions", "branches", "jobs", "plugin-host", "draft-guard", "generations", "tables", "refs", "indexes", "reads", "rows", "migrations", "types"], "files": ["engine/export.ts", "engine/import.ts", "engine/store/package.ts"]},
-    "api": {"group": "api", "allow": ["*"], "files": ["engine/api/create.ts", "engine/api/context.ts", "engine/api/project.ts", "engine/api/admin.ts"]},
+    "api": {"group": "api", "allow": ["kit", "types", "schema-model", "db", "calls", "versions", "branches", "jobs", "plugin-host", "draft-guard", "generations", "tables", "refs", "indexes", "reads", "rows", "derive", "migrations", "changes", "partial", "merge", "retention", "drafts", "packages"], "files": ["engine/api/create.ts", "engine/api/context.ts", "engine/api/project.ts", "engine/api/admin.ts"]},
     "authoring": {"allow": ["kit", "schema-model", "plugin-host", "versions", "types", "calls", "db"], "files": ["plugins/authoring.ts"]},
     "plugin-links": {"allow": ["authoring", "types"], "files": ["plugins/links/links.ts"]},
     "plugin-formulas": {"allow": ["authoring", "types"], "files": ["plugins/formulas/formulas.ts"]},
@@ -35,6 +35,6 @@
     "plugin-system": {"allow": ["authoring", "types"], "files": ["plugins/system/system.ts"]},
     "schema-builder": {"allow": ["types"], "files": ["schema/index.ts"]},
     "audit": {"allow": ["authoring", "types"], "files": ["audit/audit.ts", "audit/store/edits.ts", "audit/store/journal.ts", "audit/store/reads.ts"]},
-    "root": {"allow": ["*"], "files": ["index.ts"]}
+    "root": {"allow": ["types", "api", "authoring", "plugin-links", "plugin-formulas", "plugin-files", "plugin-system", "schema-builder", "audit"], "files": ["index.ts"]}
   }
 }

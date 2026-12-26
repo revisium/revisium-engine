@@ -1,9 +1,10 @@
 // Usage: pnpm exec tsx tools/sql-gate.ts <src dir> [--tables <schema.sql>,…]
-// The SQL gate of one package: a `.query(` call outside its store/ folder, and, with --tables (the schema files of the
-// core and of every owner of tables), a known table of another owner named in its store/. For a package with its own
-// store/schema.sql, the SQL text of its store/ (.sql files, string and template literals of .ts files) may name only
-// its own tables and the core's storage contract (CONTRACT). A word match, no SQL parsing. Exit 1 on any finding.
-// The import graph is checked by the module gate (.dependency-cruiser.cjs, `pnpm run check:structure`).
+// The SQL gate of one package: a `.query(` call (typed or not) outside its store/ folder, and, with --tables (the
+// schema files of the core and of every owner of tables), a known table of another owner named in its store/. For a
+// package with its own store/schema.sql, the SQL text of its store/ (.sql files, string and template literals of .ts
+// files) may name only its own tables and the core's storage contract (CONTRACT). A word match, no SQL parsing. Exit 1
+// on any finding.
+// The import graph is checked by the module gate (tools/structure.ts, `pnpm run check:structure`).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import ts from 'typescript';
@@ -14,11 +15,21 @@ function sourceFiles(dir: string): string[] {
     .map((f) => join(f.parentPath, f.name));
 }
 
+// Calls of a `query` member (`.query(`, `.query<T>(`, `?.query(`) in a file outside store/.
 function querySites(src: string, file: string): number {
   if (file.startsWith('store/')) {
     return 0;
   }
-  return readFileSync(join(src, file), 'utf8').split('.query(').length - 1;
+  let n = 0;
+  const visit = (node: ts.Node) => {
+    const callee = ts.isCallExpression(node) ? node.expression : undefined;
+    if (callee && ts.isPropertyAccessExpression(callee) && callee.name.text === 'query') {
+      n += 1;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(file, readFileSync(join(src, file), 'utf8'), ts.ScriptTarget.Latest, true));
+  return n;
 }
 
 // The core tables an owner's SQL may read (docs/architecture/plugins.md, owned storage).

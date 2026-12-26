@@ -12,7 +12,7 @@ import type {
 } from '../../foundation/types/types.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import type { Point, Put, Q } from '../../foundation/db/index.ts';
-import type { CallInfo, Fact, Queue } from '../../versioning/calls/index.ts';
+import type { CallRecorder } from '../../versioning/calls/index.ts';
 import type { JobRef, Outside, Own, Storage } from './storage.ts';
 
 export type { JobRef };
@@ -165,13 +165,9 @@ export type RootOf<P extends readonly Plugin[]> = All<Each<P[number]>['root']>;
  * its members are not part of the public contract in 1.0 (the internal contract: docs/architecture/plugins.md). `A`, `R`:
  * the `audit` member it gives a project handle and the root (`AuditOf`).
  */
-export interface Recorder<A extends object = object, R extends object = object> {
+export interface Recorder<A extends object = object, R extends object = object> extends CallRecorder {
   // its tables, stamp, upkeep steps and `reset` (contract/storage.ts)
   storage: Storage;
-  // whether it takes facts of this kind (by its level now)
-  takes(kind: Fact['kind']): boolean;
-  // in the transaction, before its commit
-  record(q: Q, call: CallInfo, facts: Fact[], queue: Queue): Promise<void>;
   // the `audit` member of a project handle, and of the root (`engine`); `base` as a plugin's `api` gets it
   api(base: Parameters<NonNullable<Plugin['api']>>[0]): { project: A; engine: R };
 }

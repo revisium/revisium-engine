@@ -31,21 +31,13 @@ import { claimMigration } from '../migrations/job.ts';
 import { replay } from '../migrations/store/transform.ts';
 import { castFailed } from '../../runtime/generations/generation.ts';
 import { baseRev, mergedPoints, recordMerged } from './store/history.ts';
-import { setMigratedTables } from '../../versioning/branches/store/branches.ts';
+import { setMigratedTables, sourcePoint } from '../../versioning/branches/index.ts';
+import { CATALOG, changedRows, moveRow, rowsAt, taken, uidsById } from '../../versioning/versions/index.ts';
 import type { Event, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import type { WritePath } from '../../data/rows/write.ts';
 import type { Point, Q, Scope, Stored } from '../../foundation/db/index.ts';
 import { noted, pending } from '../../versioning/calls/index.ts';
-import {
-  CATALOG,
-  changedRows,
-  moveRow,
-  rowsAt,
-  sourcePoint,
-  taken,
-  uidsById,
-} from '../../versioning/versions/store/versions.ts';
 
 type V = { id: string; data: any } | null;
 type Changed = Awaited<ReturnType<typeof changedRows>>[number];
@@ -393,7 +385,7 @@ export async function merge(
           w.tbl === CATALOG
             ? { kind: 'table', table: w.ours!.id, to: w.to?.id ?? null }
             : { kind: 'row', table: name, id: w.ours!.id, to: w.to?.id ?? null },
-          () => moveRow(ctx.q, ctx.p, w.tbl, w.ours!.id, via),
+          () => moveRow(ctx.q, ctx.p, { tbl: w.tbl, id: w.ours!.id }, via),
         );
       const renamed = (w: Write) => w.ours && w.to && w.ours.id !== w.to.id;
       const removal = (w: Write) => w.ours && !w.to;
@@ -404,7 +396,7 @@ export async function merge(
         const waiting = ws.filter((w) => renamed(w) && frees(w));
         for (const w of waiting) await move(w, name(w.tbl), w.uid);
         for (const w of ws.filter((x) => renamed(x) && !frees(x))) await move(w, name(w.tbl));
-        for (const w of waiting) await moveRow(ctx.q, ctx.p, w.tbl, w.uid, w.to!.id);
+        for (const w of waiting) await moveRow(ctx.q, ctx.p, { tbl: w.tbl, id: w.uid }, w.to!.id);
       };
       const [cat, rows] = [writes.filter((w) => w.tbl === CATALOG), writes.filter((w) => w.tbl !== CATALOG)];
       await moves(cat, () => '');

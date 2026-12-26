@@ -10,7 +10,7 @@ import { readPage } from '../../foundation/kit/page.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import { columned, queryRows, walkIndexOrder, type Count } from './store/query.ts';
 import { search } from './store/search.ts';
-import { getRow, listRows, versionedRows } from '../../versioning/versions/store/versions.ts';
+import { getRow, listRows, versionedRows } from '../../versioning/versions/index.ts';
 import { listedByDefault, requireTables, type Schemas } from '../tables/catalog.ts';
 import { specsOfTable } from '../indexes/index.ts';
 import type { Edges } from '../refs/edges.ts';
@@ -78,7 +78,7 @@ export const get = (engine: Uses, s: Scope, at: At, name: string, id: string) =>
 export const list = (engine: Uses, s: Scope, at: At, name: string, o: Paging = {}) =>
   snapshot(engine.db, s, at, async (q, p) => {
     const t = await engine.schemas.table(q, p, name);
-    const read = (n: number) => listRows(q, p, t.uid, o.after, n);
+    const read = (n: number) => listRows(q, p, t.uid, { after: o.after, limit: n });
     const page = await readPage(o.limit, read, (r) => r.id);
     return { ...page, items: (await shown(engine, q, p, t.nodes, page.items)).map(pub) };
   });

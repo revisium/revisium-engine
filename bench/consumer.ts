@@ -255,6 +255,9 @@ const SHIPPED = [
   'dist/engine/foundation/db/store/schema.sql', // the base's DDL, read at run time
   'dist/engine/foundation/db/store/tables.sql',
   'dist/engine/foundation/db/store/schema.js',
+  'dist/engine/versioning/calls/store/tables.sql',
+  'dist/engine/versioning/versions/store/tables.sql',
+  'dist/engine/versioning/branches/store/tables.sql',
   'dist/plugins/authoring.js',
   'dist/plugins/formulas/formulas.js',
   'dist/plugins/files/store/schema.sql', // the files plugin's DDL, read at run time

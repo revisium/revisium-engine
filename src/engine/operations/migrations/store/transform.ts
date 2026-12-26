@@ -1,11 +1,14 @@
 // One migration op -> one step of a jsonb transform (generated SQL). Ops of one table chain into one pass over its rows.
 import { createHash } from 'node:crypto';
 import { EngineError, type LogOp, type Path } from '../../../foundation/types/types.ts';
-import { lit, seen } from '../../../versioning/versions/store/versions.ts';
+import { seen } from '../../../versioning/versions/index.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 
 // A strict JSON-number text: no spaces, NaN or Infinity, which ::numeric would accept.
 const NUMBER_TEXT = '^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]{1,3})?$';
+
+// A SQL string literal.
+const lit = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
 const arr = (p: Path) => `array[${p.map(lit).join(', ')}]::text[]`;
 const json = (v: unknown) => `${lit(JSON.stringify(v))}::jsonb`;

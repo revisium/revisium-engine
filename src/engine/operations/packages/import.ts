@@ -21,8 +21,8 @@ import type { Ctx, Enqueue } from '../../runtime/plugin-host/plugin.ts';
 import { UUID } from '../../data/reads/store/reads.ts';
 import { freshStatistics, type Q, type Stored } from '../../foundation/db/index.ts';
 import { from } from '../../runtime/generations/store/chunks.ts';
-import { CATALOG, moveRow, rowsAt } from '../../versioning/versions/store/versions.ts';
-import { draftEdited, projectOf } from '../../versioning/branches/store/branches.ts';
+import { CATALOG, moveRow, rowsAt } from '../../versioning/versions/index.ts';
+import { draftEdited, projectOf } from '../../versioning/branches/index.ts';
 import {
   AS_STORED,
   adopt,
@@ -218,9 +218,9 @@ export function importer(engine: Migrating, migrate: Kind): Kind {
       // renames first: a new entry may take the old name
       if (kindOf(x.l.name) === 'table')
         await engine.path.around(ctx, { kind: 'table', table: x.to!.id, to: x.l.name }, () =>
-          moveRow(q, ctx.p, CATALOG, x.to!.id, x.l.name),
+          moveRow(q, ctx.p, { tbl: CATALOG, id: x.to!.id }, x.l.name),
         );
-      else await moveRow(q, ctx.p, CATALOG, x.to!.id, x.l.name);
+      else await moveRow(q, ctx.p, { tbl: CATALOG, id: x.to!.id }, x.l.name);
     }
     for (const { l, to, by, uid } of matched) {
       const doc = by === 'name' ? aligned(l.schema, to!.data.schema) : l.schema;
@@ -416,9 +416,9 @@ export function importer(engine: Migrating, migrate: Kind): Kind {
     for (const name of job.plan.drop as string[]) {
       if (kindOf(name) === 'table')
         await engine.path.around(ctx, { kind: 'table', table: name, to: null }, () =>
-          moveRow(ctx.q, ctx.p, CATALOG, name, null),
+          moveRow(ctx.q, ctx.p, { tbl: CATALOG, id: name }, null),
         );
-      else await moveRow(ctx.q, ctx.p, CATALOG, name, null);
+      else await moveRow(ctx.q, ctx.p, { tbl: CATALOG, id: name }, null);
     }
     return null;
   }

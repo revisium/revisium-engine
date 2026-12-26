@@ -39,20 +39,20 @@ import { fields } from '../../foundation/schema-model/tree.ts';
 import { repair, type Edges } from '../../data/refs/edges.ts';
 import { readable } from '../../data/refs/encode.ts';
 import {
-  CATALOG,
-  MAX_UID,
+  type Candidate,
   candidates,
-  changeRanges,
+  CATALOG,
   changeCounts,
   changedPage,
+  changeRanges,
   diffRows,
+  MAX_UID,
   oneSided,
-  oneSidedRows,
-  rowsAt,
-  type Candidate,
   type OneSided,
+  oneSidedRows,
   type Range,
-} from '../../versioning/versions/store/versions.ts';
+  rowsAt,
+} from '../../versioning/versions/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
 
 type Uses = { db: pg.Pool; plugins: Plugin[]; schemas: Schemas; edges: Edges; ctxOf: CtxOf };
@@ -259,9 +259,9 @@ async function comparePoints(engine: Uses, q: Q, from: Point, to: Point, o: Comp
   const [ranges, sided] = [await changeRanges(q, from, to), await oneSided(q, from, to)];
   const skip = sided.map((t) => t.tbl);
   const batchAt = async (p: Position, size: number) => {
-    if (p.pass === ONE_SIDED) return oneSidedRows(q, sided, p.after, tbls, size);
+    if (p.pass === ONE_SIDED) return oneSidedRows(q, sided, { after: p.after, tbls, n: size });
     const range = ranges.find((r) => r.ancestor === p.ancestor);
-    return range ? candidates(q, from, to, range, p.pass, p.after, tbls, skip, size) : [];
+    return range ? candidates(q, { from, to }, range, { pass: p.pass, after: p.after, tbls, skip, n: size }) : [];
   };
   const budget = 20 * limit;
   const out: { key: string; at: Position }[] = [];

@@ -5,7 +5,7 @@ import { EngineError, type Select } from '../../foundation/types/types.ts';
 import type { Ctx, Table } from '../../runtime/plugin-host/plugin.ts';
 import { kindOf } from '../tables/catalog.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
-import { CATALOG } from '../../versioning/versions/store/versions.ts';
+import { CATALOG } from '../../versioning/versions/index.ts';
 import type { Put } from '../../foundation/db/index.ts';
 import { TABLES, fieldsOf, namedRefusal, type Edge, type Edges } from './edges.ts';
 

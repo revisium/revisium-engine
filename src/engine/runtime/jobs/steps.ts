@@ -2,7 +2,7 @@
 import pg from 'pg';
 import type { Job, Kind } from './jobs.ts';
 import { saveStep } from './store/jobs.ts';
-import { fence } from '../../versioning/versions/store/versions.ts';
+import { fence } from '../../versioning/branches/index.ts';
 import { SHORT } from '../generations/generation.ts';
 
 // A step kind: its first transaction only takes it out of `new` (a commit's queued run of the same key goes behind it),

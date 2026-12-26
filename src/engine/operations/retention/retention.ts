@@ -15,11 +15,10 @@ import { admit } from '../../runtime/draft-guard/guards.ts';
 import { enqueue, type Work as Control } from '../../runtime/jobs/control.ts';
 import type { Job, Kind } from '../../runtime/jobs/jobs.ts';
 import { dropJob } from '../../runtime/jobs/store/jobs.ts';
-import { branchInfo } from '../../versioning/branches/store/branches.ts';
+import { alive, branchInfo, fence } from '../../versioning/branches/index.ts';
 import { dropIndex, orphanIndex } from '../../data/indexes/index.ts';
 import {
   admitPurge,
-  alive,
   branchPolicy,
   deletedAncestors,
   dropVersions,
@@ -43,10 +42,9 @@ import {
   unpinRev,
   unsealed,
 } from './store/retention.ts';
-import { lockProject, point, SNAPSHOT, type Q, type Scope } from '../../foundation/db/index.ts';
-import { forgetRequests, transaction } from '../../versioning/calls/index.ts';
+import { lockProject, point, SNAPSHOT, transaction, type Q, type Scope } from '../../foundation/db/index.ts';
+import { forgetRequests, writeTransaction } from '../../versioning/calls/index.ts';
 import { advance, type Group } from '../../runtime/generations/store/chunks.ts';
-import { fence } from '../../versioning/versions/store/versions.ts';
 import type { Storage } from '../../runtime/plugin-host/storage.ts';
 
 type Work = Pick<Control, 'operation' | 'gone'>;
@@ -89,7 +87,7 @@ const retained = async (q: Q, x: { branch: number; policy: Retention; before: st
 // calls that name no branch are refused there too.
 export function retention(db: pg.Pool, work: Work, s: Scope) {
   const locked = <T>(fn: (q: Q) => Promise<T>) =>
-    transaction(db, async (c) => {
+    writeTransaction(db, async (c) => {
       await lockProject(c, s.project);
       await alive(c, s.project);
       return fn(c);
@@ -182,7 +180,7 @@ export function retention(db: pg.Pool, work: Work, s: Scope) {
     // protected. Dry: every revision with the reasons it stays (none: a squash with these arguments removes it).
     async squash(branch: string, o: SquashOptions = {}): Promise<Operation<Retained[] | SquashResult>> {
       if (o.dry) return { done: true, result: await read(async (q) => retained(q, await squashing(q, branch, o))) };
-      const id = await transaction(db, async (q) => {
+      const id = await writeTransaction(db, async (q) => {
         const x = await squashing(q, branch, o);
         const asked = o.policy || x.before; // a run not by the policy in force: it carries its own
         return enqueue(q, x.branch, {
@@ -219,14 +217,14 @@ export function projectRetention(db: pg.Pool, work: Work) {
   return {
     // Its handles and every name in it answer not_found; restore brings back the branches that were live then.
     deleteProject: (name: string) =>
-      transaction(db, async (q) => {
+      writeTransaction(db, async (q) => {
         if (name === 'default') throw new EngineError('invalid_state', 'project default cannot be deleted');
         const p = await project(q, name, false);
         await branches(q, p, 'deleteBranch');
         await softDeleteProject(q, p.id);
       }),
     restoreProject: (name: string) =>
-      transaction(db, async (q) => {
+      writeTransaction(db, async (q) => {
         const p = await project(q, name, true);
         await branches(q, p, 'restoreBranch');
         await softRestoreProject(q, p.id, p.deleted);
@@ -234,7 +232,7 @@ export function projectRetention(db: pg.Pool, work: Work) {
       }),
     // Final, as a job of its first branch: every branch, then its owners' records (contract/storage.ts), requests, itself.
     async purgeProject(name: string, o: Wait = {}) {
-      const id = await transaction(db, async (q) => {
+      const id = await writeTransaction(db, async (q) => {
         const p = await project(q, name, true);
         const { rows } = await purgedBranches(q, p.id);
         return admitPurge(

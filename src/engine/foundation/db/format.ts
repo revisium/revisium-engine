@@ -26,8 +26,9 @@ export async function stamps(q: Q): Promise<Map<string, number> | null> {
   return found;
 }
 
-export async function createSchema(q: Q): Promise<void> {
-  await createTables(q);
+// `owners`: the DDL of the modules that own tables, in a fixed order (api/create.ts).
+export async function createSchema(q: Q, owners: string[]): Promise<void> {
+  await createTables(q, owners);
   await stamp(q, ENGINE, FORMAT);
 }
 

@@ -4,7 +4,7 @@ import { plain } from '../kit/data.ts';
 import { nodes, type Node } from './tree.ts';
 
 // System fields (plugins/system): a node with `x-sys` shows a fact of the row version and is never stored; three of them
-// are columns of the version (store/versions.ts), `version` is computed on read. A projection-only parent (an object whose
+// are columns of the version (versions store/tokens.ts), `version` is computed on read. A projection-only parent (an object whose
 // every property is a system field or such a parent, not nullable) is never stored either: both are `projected` (node `n`
 // of tree `ns`: a node's own schema keeps its refs, its children are read from the tree).
 export const SYS = 'x-sys',

@@ -10,10 +10,10 @@ import type pg from 'pg';
 import { EngineError, type At } from '../../foundation/types/types.ts';
 import { BUILTIN, catalog, kindOf, type Schemas } from '../../data/tables/catalog.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
-import { listRows, lossy } from '../../versioning/versions/store/versions.ts';
+import { listRows, lossy } from '../../versioning/versions/index.ts';
 import { committed } from './store/package.ts';
 import { type Point, type Q, type Scope, freshStatistics, snapshot } from '../../foundation/db/index.ts';
-import { transaction } from '../../versioning/calls/index.ts';
+import { writeTransaction } from '../../versioning/calls/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import { readable } from '../../data/refs/encode.ts';
@@ -86,7 +86,11 @@ async function exportTo(engine: Uses, q: Q, p: Point, project: string, dir: stri
         { table: t.name, id: bad },
       ]);
     const pieces = [part(dir, { path: piecePath(t.name, 1), kind: 'rows', table: t.name, n: 1 })];
-    for (let after = null, rows; (rows = await listRows(q, p, t.uid, after, PAGE)).length; after = rows.at(-1)!.id) {
+    for (
+      let after = null, rows;
+      (rows = await listRows(q, p, t.uid, { after, limit: PAGE })).length;
+      after = rows.at(-1)!.id
+    ) {
       const lines = (await readable(engine.edges, engine.ctxOf(q, p), t.nodes, rows)).map((r) => ({
         uid: r.uid,
         id: r.id,
@@ -143,6 +147,6 @@ export async function exported(
 ) {
   if (!('rev' in at) && at.at === 'draft')
     throw new EngineError('unsupported', 'a Draft cannot be exported: commit first');
-  await transaction(engine.db, freshStatistics); // pages planned on a table a big write has just filled run 5-10x slower
+  await writeTransaction(engine.db, freshStatistics); // pages planned on a table a big write has just filled run 5-10x slower
   return snapshot(engine.db, s, at, (q, p) => exportTo(engine, q, p, project, dir, o));
 }

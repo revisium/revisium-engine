@@ -1,8 +1,7 @@
 // The SQL of partial commit and revert (../partial.ts): the versions written at the Draft number D, the next free
 // revision number, and the moves of selected ones.
 import sql from 'sql-template-tag';
-import { unmerged, wrote } from '../../../versioning/versions/store/versions.ts';
-import { INSERT_VERSION, continues, keptUpdated } from '../../../versioning/versions/store/fragments.ts';
+import { continues, INSERT_VERSION, keptUpdated, unmerged, wrote } from '../../../versioning/versions/index.ts';
 import { constant, type Point, type Q } from '../../../foundation/db/index.ts';
 
 const STEP = 4294967296; // = the increment of `seq`: every Draft number has this much room below it
@@ -26,7 +25,7 @@ export async function publish(
     await q.query(sql`
       ${INSERT_VERSION}
       select ${x.tbl}::uuid, ${x.uid}::uuid, ${r}::bigint, ${d.branch}::int, ${x.id}::text, ${data}, ${x.note}::jsonb, d.created,
-        ${keptUpdated(x.uid, x.id, data, d.branch, sql`d.updated`)}
+        ${keptUpdated({ uid: x.uid, id: x.id, data }, d.branch, sql`d.updated`)}
       from ver d
       where d.uid = ${x.uid} and d.branch = ${d.branch} and d.seq = ${d.rev}
     `);
@@ -39,7 +38,7 @@ export async function unpublish(q: Q, d: Point, gone: string[], fields: { uid: s
   for (const x of fields)
     await q.query(sql`
       update ver
-      set data = ${x.data}, note = ${x.note}, updated = ${keptUpdated(x.uid, sql`ver.id`, sql`${x.data}::jsonb`, d.branch, sql`ver.updated`)}
+      set data = ${x.data}, note = ${x.note}, updated = ${keptUpdated({ uid: x.uid, id: sql`ver.id`, data: sql`${x.data}::jsonb` }, d.branch, sql`ver.updated`)}
       where uid = ${x.uid} and branch = ${d.branch} and seq = ${d.rev}
     `);
 }

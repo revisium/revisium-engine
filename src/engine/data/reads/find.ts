@@ -9,7 +9,7 @@ import { refPaths, type At as Place } from '../../foundation/schema-model/defini
 import { FIRST_N, plain, seq } from '../../foundation/kit/data.ts';
 import { LIMIT, pageOf } from '../../foundation/kit/page.ts';
 import { matching, versionsUpTo } from './store/query.ts';
-import { getRow, listRows } from '../../versioning/versions/store/versions.ts';
+import { getRow, listRows } from '../../versioning/versions/index.ts';
 import { BUILTIN, DEF, requireTables, type Compiled } from '../tables/catalog.ts';
 import { shown, times, type Uses } from './rows.ts';
 
@@ -31,7 +31,7 @@ export const findAt = (engine: Uses, s: Scope, at: At, ref: string, o: FindOptio
         found.push(...rest.filter((f) => comparePaths(f.path, resumed[2]) > 0));
       }
       for (let last = resumed?.[1] ?? null, rows: Stored[] = []; found.length <= limit; last = rows.at(-1)!.id) {
-        rows = await listRows(q, p, u.table.uid, last, limit + 1);
+        rows = await listRows(q, p, u.table.uid, { after: last, limit: limit + 1 });
         if (!rows.length) break;
         found.push(...(await valuesOf(engine, q, p, u, rows, o.where)));
       }

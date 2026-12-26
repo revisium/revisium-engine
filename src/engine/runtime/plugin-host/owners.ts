@@ -4,6 +4,7 @@ import pg from 'pg';
 import { EngineError } from '../../foundation/types/types.ts';
 import type { Storage } from './storage.ts';
 import type { Kind } from '../jobs/jobs.ts';
+import { insertJob } from '../jobs/store/jobs.ts';
 import { type Q, ENGINE, FORMAT, SNAPSHOT, ownedStep, stamp, stamps, transaction } from '../../foundation/db/index.ts';
 
 const refused = (why: string) => new EngineError('unsupported', why);
@@ -54,6 +55,10 @@ export function firstUse(db: pg.Pool, storages: Storage[]) {
     void: () => (passed = false), // `init` and `reset`
   };
 }
+
+// An upkeep step is a keyed job of kind `owner`, so queueing it twice while it is new queues it once.
+export const queueOwnerStep = (q: Q, branch: number, owner: string, step: string) =>
+  insertJob(q, branch, { kind: 'owner', key: `${owner}-${step}`, args: { owner, step } });
 
 // Job kind `owner` (args `{ owner, step }`): an owner's upkeep step, one call per transaction until it is done. The step
 // of an owner this engine lacks fails and is retried like any step error (the first-use check refuses such an engine).

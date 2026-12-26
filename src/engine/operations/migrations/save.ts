@@ -9,10 +9,10 @@ import { admit, type InDraft, type Guarded } from '../../runtime/draft-guard/gua
 import { admitImport, type Args as Package } from '../packages/import.ts';
 import type { Ctx } from '../../runtime/plugin-host/plugin.ts';
 import { type Scope, snapshot } from '../../foundation/db/index.ts';
-import { transaction, untouched } from '../../versioning/calls/index.ts';
+import { writeTransaction, untouched } from '../../versioning/calls/index.ts';
 import { identify } from '../../foundation/schema-model/tree.ts';
 import { version } from '../../foundation/schema-model/definitions.ts';
-import { CATALOG, getRow } from '../../versioning/versions/store/versions.ts';
+import { CATALOG, getRow } from '../../versioning/versions/index.ts';
 import { writeCatalog, type Schemas } from '../../data/tables/catalog.ts';
 import { migrateJob, type Args } from './job.ts';
 import { buildingJobs } from '../../data/indexes/index.ts';
@@ -104,6 +104,6 @@ export async function upgrade(engine: Uses, s: Scope, branch: string, o: Wait = 
   const g = older.map(([id, doc]) => `${id}@${version(doc)}`).join(' ');
   if (older.length) return migrating(engine, s, branch, 'setSchema', { documents, g }, o, add);
   if (missing.length) await engine.inDraft(s, branch, 'createDefinition', add);
-  else await transaction(engine.db, async () => undefined); // nothing left: a request id is still stored, a retry is done
+  else await writeTransaction(engine.db, async () => undefined); // nothing left: a request id is still stored, a retry is done
   return { done: true };
 }

@@ -28,7 +28,8 @@
         "src/engine/foundation/db/**/*.ts",
         "src/engine/versioning/calls/**/*.ts",
         "src/engine/versioning/keys/**/*.ts",
-        "src/engine/data/indexes/**/*.ts"
+        "src/engine/data/indexes/**/*.ts",
+        "src/plugins/system/**/*.ts"
       ],
       "rules": {
         "max-lines": ["error", { "max": 200, "skipBlankLines": true, "skipComments": true }],

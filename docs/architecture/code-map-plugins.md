@@ -22,9 +22,13 @@ src/plugins/files/files.ts
                        ships builtin:File (versions 1 to 3)
   store/               holds.ts (the plugin's only SQL: file-key holds by project, an import's staged holds, a purged
                        project's holds released into `freed`, freed keys and forgetting them), schema.sql (its tables)
-src/plugins/system/system.ts
-                       x-sys: ships builtin:createdAt|updatedAt|id|version, filled in prepare, id follows rename (through the
-                       write path)
+src/plugins/system/   x-sys (API.md §14): shown on read, never stored; entry index.ts (re-exports only)
+  plugin.ts            the plugin: strips the fields in prepare, checks a saved schema in after, shows them in project
+  builtins.ts          builtin:createdAt|updatedAt|id|version, the documents it ships
+  fields.ts            the system fields of a node tree and the depth each is projected from; none inside array items
+  rows.ts              a write's data without them; a read's data with the row version's facts (its columns, `version`)
+  schema.ts            a saved schema's refusals: inside array items, a field turned into or from a system field
+  rows.test.ts         unit tests of rows.ts
 src/schema/          the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids
 src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
                        (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase

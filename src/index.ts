@@ -9,7 +9,7 @@ export * from './engine/foundation/types/types.ts';
 export { links, tableRefs, fieldRefs, type LinksApi } from './plugins/links/links.ts';
 export { formulas } from './plugins/formulas/formulas.ts';
 export { files, filesPlugin, type FilesAdmin, type FilesApi } from './plugins/files/files.ts';
-export { system } from './plugins/system/system.ts';
+export { system } from './plugins/system/index.ts';
 export type { Plugin } from './plugins/authoring.ts';
 
 // The schema builder: `s` writes the JSON Schema document a table or a definition takes; the types are what its methods

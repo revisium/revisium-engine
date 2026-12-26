@@ -120,7 +120,7 @@ create trigger mark_dirty after insert or delete or update of id, data, note on 
 -- predicate is on `tbl::text`, which no other index serves: the read cannot take (tbl, id, seq) over every project's catalog.
 create index ver_catalog on ver (branch, id, seq) where tbl::text = '00000000-0000-0000-0000-000000000000';
 
--- Physical indexes on row versions by name (store/indexes.ts): a spec of table `tbl`, ready once built; `job` builds it.
+-- Physical indexes on row versions by name (data/indexes): a spec of table `tbl`, ready once built; `job` builds it.
 create table idx (name text primary key, tbl uuid not null, spec jsonb not null, ready boolean not null default false, job bigint);
 
 -- Requests: a call's request id with the result of its deciding transaction, per project. Kept (no expiry); a job a

@@ -13,6 +13,7 @@ const schemaModel = '^src/engine/foundation/schema-model/';
 const db = '^src/engine/foundation/db/';
 const calls = '^src/engine/versioning/calls/';
 const versions = '^src/engine/versioning/versions/';
+const keys = '^src/engine/versioning/keys/';
 const branches = '^src/engine/versioning/branches/';
 const jobs = '^src/engine/runtime/jobs/';
 const pluginHost = '^src/engine/runtime/plugin-host/';
@@ -50,6 +51,7 @@ const modules = [
   db,
   calls,
   versions,
+  keys,
   branches,
   jobs,
   pluginHost,
@@ -100,7 +102,12 @@ module.exports = {
     error('not-resolved', {}, { couldNotResolve: true }),
     error('no-orphans', { orphan: true, path: '^src/' }, {}),
     error('in-no-module', { path: '^src/', pathNot: modules }, {}),
-    error('not-reachable-from-an-entry', { path: entries }, { path: '^src/', pathNot: entries, reachable: false }),
+    // A unit test beside its module's code is run by the suite, not reached from an entry.
+    error(
+      'not-reachable-from-an-entry',
+      { path: entries },
+      { path: '^src/', pathNot: [...entries, '\\.test\\.ts$'], reachable: false },
+    ),
     // Anything outside src/ (a suite, a bench, a helper a suite reaches) enters src/ only through the package entries.
     error('suites-use-the-public-entry', { pathNot: '^src/' }, { path: '^src/', pathNot: entries }),
     // The database packages only in a store/ folder; their types anywhere.
@@ -120,15 +127,16 @@ module.exports = {
     only('db', db, [types]),
     only('calls', calls, [db, types]),
     only('versions', versions, [db, calls, kit, types]),
+    only('keys', keys, [schemaModel, types]),
     only('branches', branches, [db, calls, versions, types]),
     only('jobs', jobs, [db, calls, branches, types, kit, versions]),
     only('plugin-host', pluginHost, [db, kit, schemaModel, calls, versions, branches, jobs, types]),
     only('draft-guard', draftGuard, [db, calls, branches, jobs, types, versions, pluginHost]),
     only('generations', generations, [db, kit, calls, versions, branches, jobs, pluginHost, types]),
     only('tables', tables, [db, kit, schemaModel, calls, versions, branches, pluginHost, types, draftGuard]),
-    only('refs', refs, [db, kit, schemaModel, versions, tables, pluginHost, types]),
-    only('indexes', indexes, [db, kit, schemaModel, versions, branches, jobs, pluginHost, tables, refs, types]),
-    only('reads', reads, [db, kit, schemaModel, versions, branches, pluginHost, tables, refs, indexes, types]),
+    only('refs', refs, [db, kit, schemaModel, versions, keys, tables, pluginHost, types]),
+    only('indexes', indexes, [db, kit, schemaModel, versions, keys, branches, jobs, pluginHost, tables, refs, types]),
+    only('reads', reads, [db, kit, schemaModel, versions, keys, branches, pluginHost, tables, refs, indexes, types]),
     only('rows', rows, [
       db,
       kit,

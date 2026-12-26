@@ -24,6 +24,7 @@ import {
   transaction,
 } from '../foundation/db/store/tx.ts';
 import { compose } from './context.ts';
+import { runIndexJob } from '../data/indexes/index.ts';
 import { admin, newProject } from './admin.ts';
 import { DEFAULT, scoped } from './project.ts';
 
@@ -56,7 +57,16 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
   Object.assign(kinds, { upgrade: kinds.migrate, removeMany: kinds.patchMany });
   kinds.import = kinds.apply = importer(parts, kinds.migrate);
   const checked = firstUse(db, parts.storages);
-  const worker = new Worker(jobs, kinds, parts, o.worker ?? true, o.lease ?? LEASE, checked.ready, o.audit);
+  const worker = new Worker(
+    jobs,
+    kinds,
+    runIndexJob,
+    parts,
+    o.worker ?? true,
+    o.lease ?? LEASE,
+    checked.ready,
+    o.audit,
+  );
   const work = control(db, worker, (fn) => transaction(db, fn), kinds);
   // Every call: the stamps checked (once), then the host's hook.
   const admit: Hook = async (call) => {

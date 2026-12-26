@@ -1,6 +1,6 @@
 // Integrity of references (edges.ts): referrers and counts at the point; the hooks (lock → write → verify by uid and
 // table; the reaction to a change of a target: remove: the removal policy, rename: only reads of names are recomputed;
-// the rules of a reference node in a schema); what a partial commit or revert leaves broken; the value index specs.
+// the rules of a reference node in a schema); what a partial commit or revert leaves broken.
 import {
   EngineError,
   type Backlink,
@@ -11,9 +11,8 @@ import {
 } from '../../foundation/types/types.ts';
 import { FIRST_N, seq, uniq } from '../../foundation/kit/data.ts';
 import type { Ctx, Event, Moved, Plugin, Table } from '../../runtime/plugin-host/plugin.ts';
-import { format, nodes, rewith } from '../../foundation/schema-model/tree.ts';
-import { valuePath } from '../reads/store/reads.ts';
-import type { Spec } from '../indexes/store/indexes.ts';
+import { format, rewith } from '../../foundation/schema-model/tree.ts';
+import { valuePath } from '../../versioning/keys/index.ts';
 import { CATALOG } from '../../versioning/versions/store/versions.ts';
 import { PROBE, type Derivation, type Write } from '../derive/dependants.ts';
 import { FIELDS, TABLES, fieldsOf, namedRefusal, repair, uidOf, type Edge, type Edges, type Target } from './edges.ts';
@@ -337,9 +336,3 @@ export function integrity(edges: Edges, write: Write, derived: Derivation) {
   }
   return { keyword: '', prepare, before, after, checkPartial } as Plugin;
 }
-
-// The value index of each reference field (store/indexes.ts).
-export const specs = (edges: Edges, schema: object): Spec[] =>
-  edges
-    .edgesOf(nodes(schema))
-    .map((f) => ({ kind: f.path.includes('[]') ? 'set' : 'ordered', fields: [{ path: f.path, type: 'text' }] }));

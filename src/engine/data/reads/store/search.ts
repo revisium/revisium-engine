@@ -4,7 +4,7 @@
 // together, and the matching versions (every branch and revision) are counted up to `limit`: over either is
 // `scan_refused`. One statement: a branch per table (its partial index applies), then the reader condition. Plain PostgreSQL: built-in tsvector and GIN.
 import { EngineError, type Hit } from '../../../foundation/types/types.ts';
-import { SEARCH, nameOf, states, tsv } from '../../indexes/store/indexes.ts';
+import { SEARCH, indexStates, searchExpressionOf, tablesWithReadyIndex } from '../../indexes/index.ts';
 import sql, { join, raw } from 'sql-template-tag';
 import { VERSION, visibleAt } from '../../../versioning/versions/store/fragments.ts';
 import type { Point, Q } from '../../../foundation/db/store.ts';
@@ -18,10 +18,10 @@ export async function search(
   take: number,
   limit: number,
 ) {
-  const ready = new Set(
-    (
-      await q.query(sql`select tbl::text from idx where name = any(${ts.map((t) => nameOf(t.uid, SEARCH))}) and ready`)
-    ).rows.map((r) => r.tbl),
+  const ready = await tablesWithReadyIndex(
+    q,
+    ts.map((t) => t.uid),
+    SEARCH,
   );
   // Per table without a ready index: its versions, counted up to limit + 1.
   const unindexed = ts
@@ -41,7 +41,7 @@ export async function search(
       named.push(
         ((name, [s]) => `${name} (${s.job ? `building (job ${s.job})` : 'declare { "kind": "search" } in x-indexes'})`)(
           ts.find((x) => x.uid === t.uid)!.name,
-          await states(q, t.uid, [SEARCH]),
+          await indexStates(q, t.uid, [SEARCH]),
         ),
       );
     throw new EngineError(
@@ -50,8 +50,8 @@ export async function search(
     );
   }
   if (!ts.length) return [];
-  // The search index's expression (store/indexes.ts `tsv`), literal so that the index matches.
-  const document = raw(tsv(SEARCH));
+  // The search entry's expression, literal so that its index matches.
+  const document = raw(searchExpressionOf(SEARCH));
   const matching = ts.map(
     (t) => sql`
       select ${t.name}::text as t, uid, seq, branch, ended, id, data, note, created, updated from ver

@@ -26,7 +26,6 @@ import {
   tableNames,
 } from './store/jobs.ts';
 import { calls, noted, pending } from '../../versioning/calls/store/requests.ts';
-import { building } from '../../data/indexes/store/indexes.ts';
 import { readPage } from '../../foundation/kit/page.ts';
 
 // A job of the branch, in the caller's transaction: it starts after that commits. A key that is still new is the same job.
@@ -65,19 +64,19 @@ export function control(db: pg.Pool, worker: Turns, tx: Tx, kinds: Record<string
     }
   }
   // A call's job (none: it finished in the call) as its operation: at once with `wait: false`, else once it has ended.
-  // `pending`: the other jobs the call started, and once a save has ended the builds of the tables it declared indexes
-  // on (`declared`: their uids, from its plan).
+  // `pending`: the other jobs the call started, and once a save has ended the jobs still building the indexes it
+  // declared (`pendingBuildJobs`, from its plan).
   async function operation(
     s: Scope,
     id: string | undefined,
     o: Wait,
-    declared?: (plan: Plan) => string[],
+    pendingBuildJobs?: (plan: Plan) => Promise<string[]>,
   ): Promise<Operation<any>> {
     const out = { ...(id ? { job: id } : {}), ...pending(id) };
     if (!id) return { ...out, done: true };
     if (o.wait === false) return { ...out, done: false };
     const plan = await ended(s, id);
-    const all = [...(out.pending ?? []), ...(declared ? await building(db, declared(plan)) : [])];
+    const all = [...(out.pending ?? []), ...(pendingBuildJobs ? await pendingBuildJobs(plan) : [])];
     const { result } = await one(s, id);
     return { ...out, ...(all.length && { pending: all }), done: true, ...(result === undefined ? {} : { result }) };
   }

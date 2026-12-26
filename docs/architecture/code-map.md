@@ -59,6 +59,10 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     calls/             requests.ts (every method of a handle asks the host's hook, then runs in its call's context);
                        facts.ts (the facts the base notes for the audit recorder)
       store/requests.ts the request ledger: the running call's context, claim of a request id, the Draft version and touches
+    keys/              the SQL expression of a field of row data, one source for an index and the reader it serves;
+                       pure, entry index.ts: expressions.ts (Key; `keyExpression`, `setExpression`, `searchExpression`,
+                       the text width); paths.ts (the row times and their keys; `keyAt`: the key of a query path typed by
+                       the schema; `valuePath`: the plugin path form); unit tests expressions.test.ts, paths.test.ts
     versions/store/    the only SQL on row versions
       versions.ts      core SQL: lockDraft (fair: shared advisory lock first), fence, get/list/put/move, rowsAt, diff
       fragments.ts     the store's shared SQL fragments, each named once
@@ -73,7 +77,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        cancellable, guarded, listed
       worker.ts        class Worker: the loop, one step per transaction under the job's lease, lanes taking turns,
                        the final synchronous commit, retries and failure, `hold` (init), stop
-      steps.ts         jobs without a generation: a step kind (retention), the index job
+      steps.ts         jobs without a generation: a step kind (retention); the index job is `runIndexJob`, given to
+                       the worker by the composition root
       control.ts       enqueue (in the caller's transaction, keyed jobs coalesce), wait, cancel, the job list and info
       store/jobs.ts    the job table: queue, pick (lanes from KINDS), the worker's job statements, cancel/wait/info, a finished
                        job's removal, the guard table's reads, `stale`, table names
@@ -101,12 +106,21 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        and field references): edges.ts (class Edges: the edges of a schema tree, compiled once per tree; the
                        one walker; field addresses; `repair`), encode.ts (names → uids `encodeNames`, uids → ids `readable` +
                        version digest), integrity.ts (the hooks: lock → write → verify, removal policies restrict, clear,
-                       remove-item on the final set, reference node rules; referrers, counts, linksFrom; checkPartial; value
-                       index specs), convert.ts (per-field migration conversion)
-    indexes/
-      indexes.ts       declared indexes (`x-indexes`) and their hooks; the specs a table asks for, registered with its index
-                       job; `ensureIndex`; a table's indexes and their state
-      store/indexes.ts the one builder of indexes on row versions: declared entries, reference fields' indexes, `ensureIndex`
+                       remove-item on the final set, reference node rules; referrers, counts, linksFrom; checkPartial),
+                       convert.ts (per-field migration conversion)
+    indexes/           declared indexes and the physical indexes on `ver`; entry index.ts (re-exports only)
+      entries.ts       Spec, Entry, the search spec; `x-indexes` entries read into specs against a table's node tree,
+                       with their refusals; the specs a table schema asks for (reference fields, then entries)
+      hooks.ts         the keyword's hooks: where it may sit, entries carried through a save's ops, the normal form
+      ddl.ts           the physical name of an index; index, statistics and drop DDL as text; the search expression
+      job.ts           `runIndexJob`: every unready index of its table built, the job ended under its row lock
+      ensure.ts        `ensureIndex`
+      listing.ts       `indexesOf`: a table's entries and implicit indexes with their states
+      store/registry.ts the statements on `idx`: registration with the table's `index` job, states, builds pending,
+                       orphans
+      store/physical.ts the physical index: the lease of its name, the build, the drop, the orphan drop
+      store/catalog.ts the catalog reads of `ensureIndex` and of a revert
+      ddl.test.ts, entries.test.ts unit tests of the pure parts
     reads/
       rows.ts          get, list, query, count, search in one snapshot; `shown`: rows as readers see them
       find.ts          `find`: every value of a definition across tables (places from the schema), paged, admitted by

@@ -1,17 +1,22 @@
 // Index builds: what a build waits for and what it leaves, read from the registry (`idx`), the job rows,
 // pg_index and the statistics of the physical index. A held snapshot keeps `create index concurrently` waiting.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { after, test } from 'node:test';
 import type { Admin, IndexInfo, Project } from '@revisium/engine';
-import { nameOf, type Spec } from '../../src/engine/data/indexes/store/indexes.ts';
 import { closeAll, DB, engine, q, side, SLACK, sleep, until } from '../harness/db.ts';
 import { link, num, obj, str } from '../dsl/schema.ts';
 
 after(closeAll);
 const draft = { branch: 'main', at: 'draft' } as const;
 const books = obj({ title: str, year: num, author: link('authors') });
-const yearSpec: Spec = { kind: 'ordered', fields: [{ path: 'year', type: 'number' }] };
+const yearSpec = { kind: 'ordered', fields: [{ path: 'year', type: 'number' }] };
+// The physical name of an index: a hash of its table uid and its spec (docs/architecture/storage.md).
+const nameOf = (uid: string, spec: object) =>
+  `ix_${createHash('md5')
+    .update(uid + JSON.stringify(spec))
+    .digest('hex')}`;
 const uidOf = async (table: string) =>
   (
     await q(
@@ -140,6 +145,25 @@ void test('a served query on a big table uses its own physical index; an entry o
     { op: 'replace', path: '/x-indexes', value: [{ fields: [['year']] }, { fields: [['author']] }] },
   ]);
   assert.equal(await physical(), indexes);
+});
+
+void test('a search on a table with a ready search index uses that physical index', async () => {
+  const p = await library('searched', await engine(DB, { scanLimit: 300 }), 3000);
+  await p.patchSchema('main', 'books', [{ op: 'add', path: '/x-indexes', value: [{ kind: 'search' }] }]);
+  await until('ready', async () => (await p.indexes(draft, 'books')).some((i) => 'kind' in i && i.state === 'ready'));
+  await q('analyze ver');
+  const [{ name }] = await q(`select name from idx where tbl = $1 and spec ->> 'kind' = 'search'`, [
+    await uidOf('books'),
+  ]);
+  const scans = async () =>
+    (await q('select idx_scan::int as n from pg_stat_user_indexes where indexrelname = $1', [name]))[0].n;
+  const before = await scans();
+  let hits: unknown[] = [];
+  await countersFlushedAfter(async () => {
+    hits = (await p.search(draft, '1234', { tables: ['books'] })).items;
+  });
+  assert.equal(hits.length, 1);
+  assert.ok((await scans()) > before, `the search did not use ${name}`);
 });
 
 void test('a build ends failed when its name is taken; the leftover of a killed build is dropped and built again', async () => {

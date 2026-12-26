@@ -39,7 +39,7 @@ export const WITH = 'x-with',
   PARAM = 'x-param',
   PARAMS = 'x-params', // a definition's parameters: { properties: { <name>: { "x-slot": true } }, required? }
   SLOT = 'x-slot';
-export const INDEXES = 'x-indexes'; // declared indexes (features/schema/indexes.ts)
+export const INDEXES = 'x-indexes'; // declared indexes (data/indexes)
 export const LOCAL = '#/$defs/';
 // The keywords of the dialect itself (each a validator ignores).
 export const DIALECT = [ID, ORDER, INDEXES, WITH, PARAM, PARAMS];

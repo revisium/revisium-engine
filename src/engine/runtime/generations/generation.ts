@@ -12,7 +12,6 @@ import type { Job, Kind, Pass, Row } from '../jobs/jobs.ts';
 import type { Put, Q } from '../../foundation/db/store.ts';
 import { freshStatistics, releaseSavepoint, rollbackToSavepoint, savepoint } from '../../foundation/db/store/tx.ts';
 import { sweptDone, saveJob } from '../jobs/store/jobs.ts';
-import { dropOrphans } from '../../data/indexes/store/indexes.ts';
 import { noted } from '../../versioning/calls/store/requests.ts';
 import { switchDraft } from '../../versioning/branches/store/branches.ts';
 import {
@@ -63,6 +62,8 @@ export type Path = {
     ): Promise<number>;
     write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<number>;
   };
+  // A revert's cleanup: the indexes of the tables it removed, dropped on pool `db` outside a transaction.
+  dropOrphanIndexes(db: pg.Pool, tables: string[]): Promise<void>;
 };
 // A step of a job in state new, run, sweep or clean, in the worker's transaction; a function returned runs after its commit.
 export type GenerationStep = (c: pg.PoolClient, j: Job) => Promise<(() => Promise<void>) | void>;
@@ -70,7 +71,7 @@ export type GenerationStep = (c: pg.PoolClient, j: Job) => Promise<(() => Promis
 // The steps of a job's generation, by its state.
 export function generation(
   db: pg.Pool,
-  { ctxOf, path, storages }: Path,
+  { ctxOf, path, storages, dropOrphanIndexes }: Path,
   kinds: Record<string, Kind>,
 ): Record<string, GenerationStep> {
   const at = (q: Q, j: Job) => ctxOf(q, { branch: j.branch, rev: j.seq! }, { id: j.id, kind: j.kind, args: j.args });
@@ -300,7 +301,7 @@ export function generation(
     if (lastPage && !orphans.length) return cleaned(c, job);
     if (lastPage) rows.walked = true;
     await saveJob(c, job);
-    if (lastPage) return () => dropOrphans(db, orphans);
+    if (lastPage) return () => dropOrphanIndexes(db, orphans);
   }
   async function cleaned(c: pg.PoolClient, job: Job) {
     await forgetDirty(c, job.id);

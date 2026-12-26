@@ -13,7 +13,7 @@ import {
 } from '../../foundation/types/types.ts';
 import type pg from 'pg';
 import { BUILTIN, catalog, expectVersion, kindOf, writeCatalog, type Schemas } from '../../data/tables/catalog.ts';
-import { register, specsFor } from '../../data/indexes/indexes.ts';
+import { registerIndexes, specsOfTable } from '../../data/indexes/index.ts';
 import { EMPTY, FIRST_N, patch } from '../../foundation/kit/data.ts';
 import { documentFront, documentsFront } from './document.ts';
 import { plan, type Front, type Target } from './ops.ts';
@@ -162,7 +162,7 @@ export async function declareTargets(
   const uids = new Set(targets.map((t) => t.uid));
   for (const t of await engine.schemas.tables(q, { branch: job.branch, rev: job.seq! }))
     if (uids.has(t.uid))
-      await transaction(engine.db, (c) => register(c, job.branch, t.uid, specsFor(engine.edges, t.schema)));
+      await transaction(engine.db, (c) => registerIndexes(c, job.branch, t.uid, specsOfTable(engine.edges, t.schema)));
 }
 
 // A migration as a job. Start: target schemas prepared by plugins, compiled, staged at G, then their schema events.

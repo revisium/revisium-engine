@@ -13,7 +13,7 @@ import { columned, queryRows, walkIndexOrder, type Count } from './store/query.t
 import { search } from './store/search.ts';
 import { getRow, listRows, versionedRows } from '../../versioning/versions/store/versions.ts';
 import { listedByDefault, requireTables, type Schemas } from '../tables/catalog.ts';
-import { specsFor } from '../indexes/indexes.ts';
+import { specsOfTable } from '../indexes/index.ts';
 import type { Edges } from '../refs/edges.ts';
 import { readable } from '../refs/encode.ts';
 import { compileQuery } from './query.ts';
@@ -49,7 +49,15 @@ const select = (engine: Uses, s: Scope, at: At, name: string, request: Query, co
     const t = await engine.schemas.table(q, p, name);
     const ask = await compileQuery(engine.edges, engine.ctxOf(q, p), t.nodes, request);
     columned(t.schema, ask.where); // its refusals come before scan admission
-    const implied = await served(q, t.uid, t.schema, specsFor(engine.edges, t.schema), ask, engine.scanLimit, !!count);
+    const implied = await served(
+      q,
+      t.uid,
+      t.schema,
+      specsOfTable(engine.edges, t.schema),
+      ask,
+      engine.scanLimit,
+      !!count,
+    );
     if (implied) await walkIndexOrder(q); // served: walk the index in its order, never fetch all matches to sort them
     const rows = await queryRows(q, p, t.uid, t.schema, ask, implied, count);
     return count ? (rows as number) : (await shown(engine, q, p, t.nodes, rows as Row[])).map(pub);

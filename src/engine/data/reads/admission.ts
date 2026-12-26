@@ -9,8 +9,10 @@ import sql, { join, raw, type Sql } from 'sql-template-tag';
 import { parseJsonPath } from '@revisium/prisma-pg-json';
 import { EngineError, type Query } from '../../foundation/types/types.ts';
 import { format } from '../../foundation/schema-model/tree.ts';
-import { key, states, type Key, type Spec } from '../indexes/store/indexes.ts';
-import { TIMES, keyAt, timeKey, versionsUpTo, type By } from './store/query.ts';
+import { TEXT_WIDTH, TIMES, keyAt, keyExpression, timeKey, type Key } from '../../versioning/keys/index.ts';
+import { indexStates, type Spec } from '../indexes/index.ts';
+import { constant } from '../../foundation/db/store/fragments.ts';
+import { versionsUpTo, type By } from './store/query.ts';
 import type { Q } from '../../foundation/db/store.ts';
 
 const BOUND: Record<string, string> = { gt: '>=', gte: '>=', lt: '<=', lte: '<=' }; // non-strict: the key is lossy
@@ -22,7 +24,7 @@ const refuse = (why = 'no single index serves the query'): never => {
 };
 const ops = (c: object) => Object.keys(c).filter((k) => k !== 'path');
 const image = (k: Key, v: unknown) =>
-  k.type === 'number' ? sql`${Number(v)}::float8` : sql`left(${String(v)}, 200) collate "C"`;
+  k.type === 'number' ? sql`${Number(v)}::float8` : sql`left(${String(v)}, ${constant(TEXT_WIDTH)}) collate "C"`;
 // An entry as `x-indexes` declares it: a time by its name, a data path as a list.
 const entryOf = (s: Spec) =>
   JSON.stringify({ fields: s.fields.map((f) => TIMES.find((t) => timeKey(t).path === f.path) ?? f.path.split('.')) });
@@ -105,7 +107,7 @@ export async function served(
       .every((p, i) => sig(s)[eq.length + i] === p);
   // every entry that serves it: a ready one, else the first one named with its state
   const found = specs.filter(serves);
-  const all = await states(q, tbl, found);
+  const all = await indexStates(q, tbl, found);
   const st = all.find((x) => x.state === 'ready') ?? all[0];
   if (st?.state !== 'ready')
     refuse(
@@ -113,8 +115,10 @@ export async function served(
     );
   return join(
     [
-      ...eq.map((c) => sql`${raw(key(at(c)))} = ${image(at(c), c.equals)}`),
-      ...range.flatMap((c) => ops(c).map((o) => sql`${raw(key(at(c)))} ${raw(BOUND[o])} ${image(at(c), c[o])}`)),
+      ...eq.map((c) => sql`${raw(keyExpression(at(c)))} = ${image(at(c), c.equals)}`),
+      ...range.flatMap((c) =>
+        ops(c).map((o) => sql`${raw(keyExpression(at(c)))} ${raw(BOUND[o])} ${image(at(c), c[o])}`),
+      ),
       sql`true`,
     ],
     ' and ',

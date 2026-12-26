@@ -46,7 +46,7 @@ export const FORMAT = 10;
 export const ENGINE = 'engine';
 
 // The engine's settings hold in each transaction (`set local`), never in a session: a transaction-mode pooler hands
-// every transaction to any server session. A statement outside a transaction names its schema (store/indexes.ts).
+// every transaction to any server session. A statement outside a transaction names its schema (data/indexes).
 const SETTINGS = sql`set local search_path = ${ident(SCHEMA)}; set local jit = off`;
 // A transaction begun (`mode`: its isolation and access) with the settings: one round trip, no parameters (several statements).
 const BEGIN = (mode = '') => sql`begin ${keyword(mode)}; ${SETTINGS}`;

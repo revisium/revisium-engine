@@ -3,13 +3,13 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { EngineError } from '../../foundation/types/types.ts';
-import type { Job, Kind } from './jobs.ts';
+import type { IndexJob, Job, Kind } from './jobs.ts';
 import { calls, type Running } from '../../versioning/calls/store/requests.ts';
 import { UNFINISHED, TRIES, claimJob, clearTries, failJob, pick, stateOf, takeJob, unflushed } from './store/jobs.ts';
 import { release, renew, type Lease } from './store/leases.ts';
 import { begin, commit, freshStatistics, recorded, rollback } from '../../foundation/db/store/tx.ts';
 import { generation, type GenerationStep, type Path } from '../generations/generation.ts';
-import { index, stepped } from './steps.ts';
+import { stepped } from './steps.ts';
 
 const IDLE = 250;
 const LOCK_TIMEOUT = '55P03';
@@ -30,6 +30,7 @@ export class Worker {
   constructor(
     private readonly db: pg.Pool,
     private readonly kinds: Record<string, Kind>,
+    private readonly runIndexJob: IndexJob,
     parts: Path,
     on: boolean,
     private readonly lease: number,
@@ -125,7 +126,7 @@ export class Worker {
 
   // A job's step by its kind: an index build (after the commit), a step kind's call, or its generation's state.
   private async stepOf(c: pg.PoolClient, job: Job, l: Lease) {
-    if (job.kind === 'index') return () => index(c, job, l);
+    if (job.kind === 'index') return () => this.runIndexJob(c, job, l);
     if (this.kinds[job.kind]?.step) return stepped(this.kinds[job.kind], c, job);
     return this.states[job.state](c, job);
   }

@@ -16,11 +16,12 @@ import { untouched } from '../../versioning/calls/store/requests.ts';
 import { CATALOG, getRow } from '../../versioning/versions/store/versions.ts';
 import { writeCatalog, type Schemas } from '../../data/tables/catalog.ts';
 import { migrateJob, type Args } from './job.ts';
+import { buildingJobs } from '../../data/indexes/index.ts';
 
 type Uses = { db: pg.Pool; schemas: Schemas; inDraft: InDraft; work: Work };
 
 // A job of `branch`, enqueued by `make` (which refuses what it can now) in a Draft transaction, as an operation: waited
-// for unless `wait: false` (`declared`: the tables of its plan whose builds go into `pending`).
+// for unless `wait: false` (`pendingBuildJobs`: the jobs building the indexes its plan declared, for `pending`).
 export async function job(
   { inDraft, work }: Pick<Uses, 'inDraft' | 'work'>,
   s: Scope,
@@ -28,7 +29,7 @@ export async function job(
   op: Guarded,
   make: (ctx: Ctx) => Promise<Parameters<Ctx['enqueue']>[0] | undefined>, // nothing: no job
   o: Wait = {},
-  declared?: (plan: Plan) => string[],
+  pendingBuildJobs?: (plan: Plan) => Promise<string[]>,
 ) {
   const enqueued = async (ctx: Ctx) => {
     const e = await make(ctx);
@@ -37,7 +38,7 @@ export async function job(
     return id;
   };
   const id = await inDraft(s, branch, op, enqueued, op === 'import'); // an import reserves the branch
-  return work.operation(s, id, o, declared);
+  return work.operation(s, id, o, pendingBuildJobs);
 }
 
 // A migration is a job (features/migration/job.ts). A dry one is the same job, its rows dropped at the end. The result of
@@ -57,8 +58,12 @@ export async function migrating(
     const e = await migrateJob(engine.schemas.refsOf, ctx, { ...args, cast: o.cast, loss, expect: o.expect });
     return e && { ...e, dry: !!o.dry };
   };
-  const declared = (plan: Plan) => plan.targets.map((t: { uid: string }) => t.uid);
-  const run = await job(engine, s, branch, o.dry ? (`${op}(dry)` as const) : op, make, o, declared);
+  const pendingBuildJobs = (plan: Plan) =>
+    buildingJobs(
+      engine.db,
+      plan.targets.map((t: { uid: string }) => t.uid),
+    );
+  const run = await job(engine, s, branch, o.dry ? (`${op}(dry)` as const) : op, make, o, pendingBuildJobs);
   return run.job ? run : { ...run, result: { schemas: {}, ops: [], changed: [], failing: [], loss: [] } };
 }
 
@@ -71,7 +76,11 @@ export const packaged = (engine: Uses, s: Scope, branch: string, args: Package, 
     'import',
     (ctx) => admitImport(ctx, args),
     o,
-    (plan) => [...plan.staged, ...plan.targets].map((t: { uid: string }) => t.uid),
+    (plan) =>
+      buildingJobs(
+        engine.db,
+        [...plan.staged, ...plan.targets].map((t: { uid: string }) => t.uid),
+      ),
   );
 
 // Built-ins of the Draft to the code's versions, in one write transaction: the missing ones are added (with the

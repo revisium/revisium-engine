@@ -1,8 +1,8 @@
 // Typed reads for plugins, bound to a transaction (or a read snapshot) and a point: plugins hold no SQL on row versions.
-// A field path is the plugin form ('a.b', 'a[]', 'a[].b'); its index (store/indexes.ts: a key, or a set) serves `byValue`
+// A field path is the plugin form ('a.b', 'a[]', 'a[].b'); its index (a key, or a set: versioning/keys) serves `byValue`
 // and `referrers`.
-import { EngineError, type Backlink } from '../../../foundation/types/types.ts';
-import { key, values as elementsOf } from '../../indexes/store/indexes.ts';
+import type { Backlink } from '../../../foundation/types/types.ts';
+import { keyExpression, setExpression, valuePath } from '../../../versioning/keys/index.ts';
 import sql, { empty, join, raw, type Sql } from 'sql-template-tag';
 import { rowsByUid } from '../../../versioning/versions/store/versions.ts';
 import { UP_TO_DRAFT, liveAt, uidAmong, visibleAt } from '../../../versioning/versions/store/fragments.ts';
@@ -16,18 +16,12 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 // The values among `xs` that are uuids (another value is never a row's uid).
 const uuidsOf = (xs: string[]) => xs.filter((x) => UUID.test(x));
 
-// Refuses a field path not of the plugin form; says whether it goes through an array.
-export function valuePath(path: string) {
-  if (!/^\w+(\[\])*(\.\w+(\[\])*)*$/.test(path)) throw new EngineError('unsupported', `link path: ${path}`);
-  return { array: path.includes('[]') };
-}
-
 // Version v is a row of table `uid` whose field `path` holds `value` (`many`: one of the values; an array field: in any
-// element: one index probe per value), written so its index matches (the key expression is literal, store/indexes.ts).
+// element: one index probe per value), written so its index matches (the key expression is literal, versioning/keys).
 function holds(uid: string, path: string, value: unknown, many = false) {
-  const k = raw(key({ path, type: 'text' })),
+  const k = raw(keyExpression({ path, type: 'text' })),
     inArray = valuePath(path).array,
-    elements = raw(elementsOf(path));
+    elements = raw(setExpression(path));
   const held = inArray
     ? many
       ? sql`${elements} @> any(array(select jsonb_build_array(x) from unnest(${value}::text[]) x))`
@@ -67,7 +61,7 @@ export const reads = (q: Q, p: Point): Reads => {
         from unnest(${values}::text[]) t(x),
         lateral (
           select v.uid, v.tbl, v.id, v.data, v.note, v.created from ver v
-          where v.tbl = ${tbl} and ${raw(key({ path, type: 'text' }))} = t.x and ${at}
+          where v.tbl = ${tbl} and ${raw(keyExpression({ path, type: 'text' }))} = t.x and ${at}
           order by v.id limit ${limit}
         ) v
       `),

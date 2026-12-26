@@ -167,6 +167,17 @@ Declared indexes (`x-indexes` and the value indexes of reference fields) are par
 branch and revision. An index job builds each with `create index concurrently` and marks it ready in `idx`
 ([queries.md](queries.md)).
 
+- **One builder per name.** A build holds the lease `index:<name>`, so two builders of one index take turns and the
+  second finds it ready. A builder waiting for the lease polls it: a statement that waited would hold a snapshot,
+  which `create index concurrently` waits for.
+- **Drops.** A revert that removes a table created in its Draft drops that table's indexes after its commit, each
+  under the same lease. A purge drops the indexes only its branches used after each step's commit, without the lease:
+  it is admitted only while no job of its branches is unfinished, index builds included (`job_pending`).
+- **A killed build** leaves an invalid index; the next build drops it first. A build that ends without a valid index
+  (another relation holds the name) is retried, then fails its job, and the index shows `failed`.
+- **Statistics.** A partial index gives the planner no statistics on its expressions, so a build also creates a
+  statistics object on each expression it compares; the next `analyze` fills it.
+
 ## One PostgreSQL schema
 
 - `init` creates the schema `revisium` and its tables when they are missing, and stamps `format` with the engine's

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { after, test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import create, {
   EngineError,
   type At,
@@ -31,13 +31,14 @@ const draft = { branch: 'main', at: 'draft' } as const;
 const ADD_PAGES: Op[] = [{ table: 'books', op: 'add', path: ['pages'], schema: num, default: 0 }];
 const opened: Engine[] = [];
 const held: pg.PoolClient[] = []; // a failed test's gate, let go before the engines close
-after(async () => {
-  for (const c of held)
+// Each test's engines and side connections closed when it ends (else every test's stay open until the file ends).
+afterEach(async () => {
+  for (const c of held.splice(0))
     await c.query('rollback').then(
       () => c.release(),
       () => undefined,
     );
-  for (const e of opened) await e.close();
+  for (const e of opened.splice(0)) await e.close();
   await closeAll();
 });
 

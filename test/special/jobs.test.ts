@@ -4,7 +4,7 @@
 // shows the state it committed before. Then: cancel of a running job and of a switched one; `upgrade` of two changed
 // built-ins is one operation.
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import create, { type Engine, type JobInfo, type Op, type Plugin } from '@revisium/engine';
 import type { Q, Storage } from '../../src/plugins/authoring.ts';
 import { closeAll, DB, engine, PLUGINS, q, side, until } from '../harness/db.ts';
@@ -18,9 +18,10 @@ const SCAN_GATE = 61_001,
   SWITCH_GATE = 61_002;
 const opened: Engine[] = [];
 const held: (() => Promise<void>)[] = []; // a failed test's gates, let go before the engines close
-after(async () => {
-  for (const release of held) await release().catch(() => undefined);
-  for (const e of opened) await e.close();
+// Each test's engines and side connections closed when it ends (else every test's stay open until the file ends).
+afterEach(async () => {
+  for (const release of held.splice(0)) await release().catch(() => undefined);
+  for (const e of opened.splice(0)) await e.close();
   await closeAll();
 });
 

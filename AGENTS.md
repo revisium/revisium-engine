@@ -67,6 +67,8 @@ Where things are documented:
 - Regression and feature tests go after the `// Regression and feature tests (counted apart)` marker.
 - Run the full suite (`pnpm test`) against a PostgreSQL 17 container before a merge; see the Run section of
   `docs/architecture/code-map-plugins.md`.
+- A test on a database of its own closes its engines and side pools when it ends (`afterEach`), not when its file
+  ends: an engine holds up to 10 connections. With 4 lanes the suite peaks near 40 connections of the server's 100.
 
 ## Commits and releases
 - Plain commit messages. No agent attribution, no `Co-Authored-By` for an agent, no "Generated with".

@@ -1,6 +1,7 @@
 // Regression and feature tests (counted apart): authorship, the whole file.
 // The base half of authorship: a commit's message is kept with its revision (at most 2,048 bytes), and a call's actor
 // is an id of 1–128 UTF-8 bytes, refused `invalid_data` otherwise, before the call runs.
+import { afterEach } from 'node:test';
 import { chain } from '../dsl/run.ts';
 import {
   addToSet,
@@ -47,6 +48,10 @@ import {
 import { num, obj, str } from '../dsl/schema.ts';
 import { auditChain } from '../harness/recorder.ts';
 import { moduleChain } from '../invariants/audit.ts';
+import { closeAll } from '../harness/db.ts';
+
+// Each chain's engines closed when it ends: most chains here have a database of their own.
+afterEach(closeAll);
 
 const longestMessage = 'é'.repeat(1024); // 2,048 UTF-8 bytes
 const longestActorId = 'é'.repeat(64); // 128 UTF-8 bytes

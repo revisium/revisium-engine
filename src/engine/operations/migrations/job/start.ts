@@ -1,19 +1,19 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { LogOp, Op } from '../../../foundation/types/types.ts';
+import type { LogEntry, LogOp, Op } from '../../../foundation/types/types.ts';
 import { EMPTY } from '../../../foundation/kit/data.ts';
 import { ID, nodes, type Node } from '../../../foundation/schema-model/tree.ts';
 import { projected } from '../../../foundation/schema-model/stored.ts';
-import type { Stored } from '../../../foundation/db/index.ts';
+import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { Job, Pass, Plan } from '../../../runtime/jobs/jobs.ts';
 import type { Ctx, Plugin } from '../../../runtime/plugin-host/plugin.ts';
-import { catalog, kindOf, type Schemas } from '../../../data/tables/catalog.ts';
+import { catalog, kindOf, writeCatalog, type Schemas } from '../../../data/tables/catalog.ts';
+import { catalogRowWithLog } from '../../../versioning/versions/index.ts';
 import type { Edges } from '../../../data/refs/edges.ts';
 import { convert } from '../../../data/refs/convert.ts';
 import type { WritePath } from '../../../data/rows/write.ts';
-import { frontOf } from '../front/front.ts';
+import { planChange } from '../front/front.ts';
 import type { Target } from '../front/plan.ts';
 import { schemaEvents } from './events.ts';
-import { logStep } from './log.ts';
 import { markers } from './markers.ts';
 import { emptyCounts } from './report.ts';
 
@@ -25,7 +25,7 @@ type Staging = { engine: Uses; ctx: Ctx; cat: Stored[]; targets: Target[]; befor
 
 export async function startMigration(engine: Uses, ctx: Ctx, job: Job): Promise<Plan> {
   const cat = (await catalog(ctx.q, ctx.p)).content;
-  const { ops, targets } = frontOf(job.args, engine.schemas.refsOf)(cat);
+  const { ops, targets } = planChange(cat, job.args, engine.schemas.refsOf);
   const was = await engine.schemas.tables(ctx.q, ctx.p);
   const staging: Staging = { engine, ctx, cat, targets, before: (t) => was.find((x) => x.uid === t.uid)?.nodes };
   await prepareSchemas(staging);
@@ -114,6 +114,16 @@ function resolveLenientElse(targets: Target[], trees: Tree[]): void {
       }
     }
   }
+}
+
+async function logStep(q: Q, p: Point, target: Target, entry: LogEntry): Promise<void> {
+  const r = await catalogRowWithLog(q, p, target.name);
+  const step = { ...entry, ops: entry.ops.map(withoutTargetName) };
+  await writeCatalog(q, p, [{ id: target.name, data: { schema: target.schema, log: [...(r?.data.log ?? []), step] } }]);
+}
+
+function withoutTargetName({ table: _, definition: __, ...o }: LogOp & { table?: string; definition?: string }): LogOp {
+  return o as LogOp;
 }
 
 function passesOf(targets: Target[]): Pass[] {

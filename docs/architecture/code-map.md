@@ -213,28 +213,28 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       draft-job.ts     `runDraftJob`: the one waited job of a Draft as an operation (a save, an import or apply)
       claim.ts         `claimMigration`: a merge takes the Draft's one migration
       front/           what a save changes, refused before any job
-        front.ts       the job's input (`Args`) and its front: ops, one document (whole or a patch) or several
+        front.ts       the job's input (`Args`) and `planChange`: ops, one document (whole or a patch) or several, checked
+                       when the save is enqueued and again when its job starts
         plan.ts        `plan`: per table or definition the target schema and the ops on its rows (a definition's ops placed
                        at every use)
         edit.ts        an op applied to a schema document (add, remove, move, cast)
         added-value.ts the value an added required field takes in existing rows
         document-ops.ts the ops between two documents by node identity, in an order the rows can take
-        document.ts    the document fronts
+        document.ts    `planDocuments`, `planDocument`
       job/             the `migrate` and `upgrade` job kinds
         enqueue.ts     the job to enqueue, refused now by the front; none when nothing changes
         kind.ts        `migrate`: copy, loss consent, cast refusal, the switch, the declare, the report
         start.ts       the start at G: schemas prepared and compiled, unstored adds dropped, conversions and markers,
-                       lenient `else` resolved, the step logged, the schema events
+                       lenient `else` resolved, the step appended to each target's log, the schema events
         markers.ts     the `derived` markers of a step
-        log.ts         a step appended to a catalog row's log
         events.ts      the schema events of a step's targets (`schemaEvents`, also an import's)
         declare.ts     the indexes of the targets registered after the sweep (`declareTargets`, also an import's)
         report.ts      the counters of a migration and its report
-      transform/       migration op -> jsonb SQL text ('*' = every array element / dictionary value; a recursion as a
+      store/transform/ migration op -> jsonb SQL text ('*' = every array element / dictionary value; a recursion as a
                        pg_temp function; encode / decode a link field)
-        jsonb.ts, steps.ts, recursion.ts, transform.ts (the lateral steps, uncastable and lost conditions), copy.ts (a
+        jsonb.ts, steps.ts, recursion.ts, transform.ts (the lateral steps, uncastable and lost conditions, a
                        migration copy's change and loss counts)
-      store/replay.ts  the steps replayed over stored or in-memory rows (a merge, a compare)
+      store/replay.ts  the steps replayed over stored or in-memory rows (a merge, a compare; `text`: data as JSON text)
       front/added-value.test.ts unit tests of the pure part
     changes/           what differs between two points; entry index.ts
       diff.ts          `diff` and its summary
@@ -243,11 +243,11 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         compare.ts     the page: candidates in index order, batch by batch
         walk.ts        the position in the walk: ranges, passes, the one-sided tables, the batch size
         reading.ts     what one compare reads once: catalogs, tables, direction; a table's steps between the points
-        entries.ts     the entries of a batch: table entries and row entries
+        entries.ts     the entries of a batch: table entries, and row entries with their points and notes, shown as
+                       each side's readers see it
         aligned.ts     rows of `from` brought into the `to` shape by the log's shape steps
         origins.ts     origins derived at read (formula, migration, removal, authored; unknown off a forward read)
-        rows.ts        a row entry with its points and notes, shown as each side's readers see it
-        change.ts, points.ts, exact.ts (lossless JSON numbers)
+        points.ts, exact.ts (lossless JSON numbers)
       history.ts       `historyAt`: the history of a row or table along the lineage
       revisions.ts     `revisions`, `revisionsOf`, `revisionOf`
       cursor.ts        the revision a history or revisions page continues before

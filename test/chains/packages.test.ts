@@ -319,3 +319,44 @@ void test('apply refused: a package row whose uid a row of another table holds; 
   );
   await s.end();
 });
+
+// Regression: an apply that makes a field a link to a table neither side has refuses it as a dangling reference, also when
+// the table holding the field has no rows.
+void test('apply refused: a link to a table neither the package nor the target has, on an empty table', async () => {
+  const s = await session();
+  await s.do(
+    project('source'),
+    table('people', obj({ name: str })),
+    table('orders', obj({ owner: link('people') })),
+    commit({ label: 'release' }),
+    exportTo(rev('release'), 'release-package'),
+    project('shop'),
+    table('orders', obj({ owner: str })),
+    commit(),
+  );
+  s.labels.set('no-people-package', withoutTable(s.label('release-package').e, 'no-people', 'people'));
+  await s.do(refused('dangling_ref', undefined, apply('no-people-package')), draftInfo('main', { changes: false }));
+  await s.end();
+});
+
+// A copy of a package without `table`'s catalog line and rows, sealed again.
+function withoutTable(pkg: { dir: string }, to: string, table: string) {
+  const dir = `${pkg.dir}-${to}`;
+  cpSync(pkg.dir, dir, { recursive: true });
+  const catalogPath = join(dir, 'catalog.ndjson');
+  const lines = readFileSync(catalogPath, 'utf8').split('\n');
+  writeFileSync(catalogPath, lines.filter((l) => !l || JSON.parse(l).name !== table).join('\n'));
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  manifest.parts = manifest.parts.filter((p: { table?: string }) => p.table !== table);
+  const digest = (bytes: Buffer | string) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+  for (const p of manifest.parts) {
+    const bytes = readFileSync(join(dir, p.path));
+    Object.assign(p, { size: bytes.length, digest: digest(bytes) });
+    if (p.kind === 'catalog') {
+      p.lines = bytes.toString().split('\n').filter(Boolean).length;
+    }
+  }
+  const text = JSON.stringify(manifest, null, 2);
+  writeFileSync(join(dir, 'manifest.json'), text);
+  return { e: { dir, digest: digest(text) }, m: undefined };
+}

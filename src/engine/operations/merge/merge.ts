@@ -205,7 +205,7 @@ async function plan(
           `schema: merge before the field stops being a formula, or resolve the table by theirs`,
         [{ table, path: m.path }],
       );
-    const out = await replay(q, ours, l, rows);
+    const out = await replay(q, ours, { ops: l, rows });
     for (const r of out) {
       replayed.set(r.k, r.data);
       if (r.bad) failed.push({ table, id: r.id! ?? now.get(r.k.slice(0, -1))!.id! });
@@ -264,7 +264,7 @@ async function plan(
     const replayBase = both.length > 0 && s.b?.length;
     if (replayBase) {
       const bases = Object.fromEntries(both.filter((c) => c.from_id).map((c) => [c.uid + 'b', c.from_data]));
-      for (const r of await replay(q, ours, logOps(s.b!), bases)) replayed.set(r.k, r.data);
+      for (const r of await replay(q, ours, { ops: logOps(s.b!), rows: bases })) replayed.set(r.k, r.data);
     }
     if (!s.o?.length) continue;
     const ownChange = (c: Changed) => c.tbl === tbl && c.to_id && !sourced.has(c.uid);

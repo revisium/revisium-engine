@@ -1,8 +1,9 @@
 import type { Op, SchemaPatch } from '../../../foundation/types/types.ts';
 import { patch } from '../../../foundation/kit/data.ts';
+import type { Stored } from '../../../foundation/db/index.ts';
 import { expectVersion } from '../../../data/tables/catalog.ts';
-import { documentFront, documentsFront } from './document.ts';
-import { plan, type Front, type RefsOf } from './plan.ts';
+import { planDocument, planDocuments } from './document.ts';
+import { plan, type Planned, type RefsOf } from './plan.ts';
 
 // `g`: an upgrade's step (its documents are built-ins); `defer`: the schema events come later (an apply).
 export type Args = {
@@ -18,25 +19,18 @@ export type Args = {
   defer?: boolean;
 };
 
-export function frontOf(a: Args, refsOf: RefsOf): Front {
+// Run when the save is enqueued and again when its job starts, against the Draft as it is then.
+export function planChange(cat: Stored[], a: Args, refsOf: RefsOf): Planned {
   if (a.documents) {
-    return documentsFront(a.documents, refsOf);
+    return planDocuments(cat, a.documents, refsOf);
   }
 
   if (a.name === undefined) {
-    const ops = a.ops!;
-    return (cat) => ({ ops, targets: plan(cat, ops, refsOf) });
+    return { ops: a.ops!, targets: plan(cat, a.ops!, refsOf) };
   }
 
-  return expectedDocumentFront(a, a.name, refsOf);
-}
-
-function expectedDocumentFront(a: Args, name: string, refsOf: RefsOf): Front {
-  const front = documentFront(name, documentEdit(a), refsOf);
-  return (cat) => {
-    expectVersion(cat, name, a.expect);
-    return front(cat);
-  };
+  expectVersion(cat, a.name, a.expect);
+  return planDocument(cat, a.name, documentEdit(a), refsOf);
 }
 
 function documentEdit(a: Args): (draft: object) => object {

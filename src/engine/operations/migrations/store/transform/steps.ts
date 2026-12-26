@@ -1,5 +1,5 @@
-import type { LogOp, Path } from '../../../foundation/types/types.ts';
-import { seen } from '../../../versioning/versions/index.ts';
+import type { LogOp, Path } from '../../../../foundation/types/types.ts';
+import { seen } from '../../../../versioning/versions/index.ts';
 import { NUMBER_TEXT, at, isType, json, pathArray, setAt, textAt } from './jsonb.ts';
 
 export type Call = { op: 'call'; path: Path; fn: string };
@@ -71,12 +71,9 @@ function flatStep(x: string, op: StepOp, rev: string): string {
     case 'cast':
       return castStep(x, op);
     case 'encode':
-      return swapReference(x, op.path, rev, {
-        column: 'w.uid::text',
-        match: `w.tbl = '${op.target}' and w.id = ${textAt(x, op.path)}`,
-      });
+      return swapReference(x, op.path, rev, encodeLookup(x, op));
     case 'decode':
-      return swapReference(x, op.path, rev, { column: 'w.id', match: `w.uid = (${textAt(x, op.path)})::uuid` });
+      return swapReference(x, op.path, rev, byUid(x, op.path));
     default:
       return x;
   }
@@ -111,6 +108,20 @@ function lenientElse(x: string, op: OpOf<'cast'>): string {
   }
 
   return `when ${isType(x, op.path, 'string')} then ${setAt(x, op.path, json(op.else))}`;
+}
+
+// A link to a table that has no uid at the generation looks its values up as uids, as a decode does: no row matches,
+// and the write path refuses the missing target (`dangling_ref`), also when the table has no rows.
+function encodeLookup(x: string, op: OpOf<'encode'>): Lookup {
+  if (!op.target) {
+    return byUid(x, op.path);
+  }
+
+  return { column: 'w.uid::text', match: `w.tbl = '${op.target}' and w.id = ${textAt(x, op.path)}` };
+}
+
+function byUid(x: string, p: Path): Lookup {
+  return { column: 'w.id', match: `w.uid = (${textAt(x, p)})::uuid` };
 }
 
 function swapReference(x: string, p: Path, rev: string, lookup: Lookup): string {

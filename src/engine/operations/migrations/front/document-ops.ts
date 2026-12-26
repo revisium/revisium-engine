@@ -63,7 +63,10 @@ function moves({ head, doc }: Pair, paths: Map<string, Path>): Change[] {
     const from = paths.get(idOf(n))!;
     const to = doc.get(idOf(n))!.path!;
     if (!same(from, to)) {
-      refuseSwap(n, { from, to }, { doc, paths });
+      if (heldByAnother(paths, doc, idOf(n), to)) {
+        throw swapRefused(from, to);
+      }
+
       out.push({ op: 'move', id: idOf(n), path: from, to });
       followMove(paths, from, to);
     }
@@ -72,14 +75,15 @@ function moves({ head, doc }: Pair, paths: Map<string, Path>): Change[] {
   return out;
 }
 
-function refuseSwap(n: Node, move: { from: Path; to: Path }, at: { doc: Placed; paths: Map<string, Path> }): void {
-  const held = [...at.paths].some(([o, p]) => o !== idOf(n) && at.doc.has(o) && same(p, move.to));
-  if (held) {
-    throw new EngineError(
-      'unsupported',
-      `${move.from.join('.')} moves onto ${move.to.join('.')}, which another field still holds: save the two moves apart`,
-    );
-  }
+function heldByAnother(paths: Map<string, Path>, doc: Placed, id: string, to: Path): boolean {
+  return [...paths].some(([o, p]) => o !== id && doc.has(o) && same(p, to));
+}
+
+function swapRefused(from: Path, to: Path): EngineError {
+  return new EngineError(
+    'unsupported',
+    `${from.join('.')} moves onto ${to.join('.')}, which another field still holds: save the two moves apart`,
+  );
 }
 
 function followMove(paths: Map<string, Path>, from: Path, to: Path): void {

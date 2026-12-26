@@ -2,7 +2,7 @@ import type { LogOp } from '../../../foundation/types/types.ts';
 import { underPattern } from '../../../foundation/kit/data.ts';
 import type { Node } from '../../../foundation/schema-model/tree.ts';
 import type { changedPage } from '../../../versioning/versions/index.ts';
-import { replayAsText } from '../../migrations/index.ts';
+import { replay } from '../../migrations/index.ts';
 import { logOps } from '../log.ts';
 import { exact } from './exact.ts';
 import { stepsOf, type Reading, type Table } from './reading.ts';
@@ -32,7 +32,9 @@ export async function alignedSides(reading: Reading, uid: string, rs: ChangedRow
   const shape = aligned ? l.filter((m) => SHAPE.includes(m.op)) : [];
   const old = rs.filter((r) => r.from_id).map((r) => r.uid);
   const through = async (ms: LogOp[]) =>
-    new Map((await replayAsText(reading.q, reading.from, ms, old)).map((r) => [r.k, exact(r.data)]));
+    new Map(
+      (await replay(reading.q, reading.from, { ops: ms, rows: old, text: true })).map((r) => [r.k, exact(r.data)]),
+    );
   const a = shape.length ? await through(shape) : new Map(rs.map((r) => [r.uid, exact(r.from_text)]));
   const b = new Map(rs.map((r) => [r.uid, exact(r.to_text)]));
   const migrates = reading.forward && l.length > shape.length;

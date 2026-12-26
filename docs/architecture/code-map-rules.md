@@ -77,7 +77,7 @@ and the sweep has nothing to do.
 target writes one version. Client writes are encoded once (`writeAuthored`, also `put`/`putMany` and a bulk value); rows
 from the store, merges, jobs and partial moves are never encoded. Reads project uids to the ids at the reader's point
 (one name lookup per page) and append a digest of the shown ids to `version`. A migration converts per field: a field
-becoming a link is encoded in SQL (`operations/migrations/transform/`), one losing it is decoded to the ids of that moment. A link
+becoming a link is encoded in SQL (`operations/migrations/store/transform/`), one losing it is decoded to the ids of that moment. A link
 filter is compiled to uids; a sort by a link walks the target table in id order and probes each target's referrers
 through the value index (a target with none costs one probe).
 

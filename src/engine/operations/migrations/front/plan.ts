@@ -11,7 +11,7 @@ import { editSchema } from './edit.ts';
 // `src[k]`: the input op row op k came from (-1 a reference conversion, `ops.length` a marker).
 export type Target = { name: string; uid: string; schema: object; ops: LogOp[]; rows: LogOp[]; src: number[] };
 
-export type Front = (cat: Stored[]) => { ops: Op[]; targets: Target[] };
+export type Planned = { ops: Op[]; targets: Target[] };
 
 export type RefsOf = (cat: Stored[]) => Refs;
 

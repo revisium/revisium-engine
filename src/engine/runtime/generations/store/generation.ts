@@ -31,7 +31,7 @@ export const later = (q: Q, job: string, p: Point, tbl: string, uids: string[] |
 
 // Draft rows of table `tbl` (as at D) chosen by `by` ($5…), written at G through `spec` (as they are without one), in one
 // statement. Returns the rows read, the last id, ids `spec` cannot take, counts.
-// Text, not an `sql` template (a named exception): the transform of `spec` (operations/migrations/transform/) is SQL text generated with its
+// Text, not an `sql` template (a named exception): the transform of `spec` (operations/migrations/store/transform/) is SQL text generated with its
 // literals, and refers to the statement's parameters by number ($1 the branch, $2 D, $3 the table, $4 G).
 export async function copy(q: Q, job: Gen, tbl: string, by: string, params: unknown[], spec?: Copy) {
   const { joins = '', out = 's.data', bad = [], count = [] } = spec ?? {},

@@ -1,28 +1,23 @@
 import type { LogOp } from '../../../foundation/types/types.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 import { seen } from '../../../versioning/versions/index.ts';
-import { transform } from '../transform/transform.ts';
+import { transform } from './transform/transform.ts';
 
 type Rows = string | string[] | Record<string, unknown>;
 
-type Replaying = { ops: LogOp[]; rows: Rows; text: boolean };
+export type Replaying = { ops: LogOp[]; rows: Rows; text?: boolean };
 
-export type Replayed = { k: string; id: string | null; data: any; bad: boolean; lost: boolean };
+// `data` is the row as JSON text when `text` is set (no JSON round trip: a number keeps its digits).
+export type Replayed<D = unknown> = { k: string; id: string | null; data: D; bad: boolean; lost: boolean };
 
 const IN_MEMORY =
   'select null::uuid as uid, x.key as k, null::text as id, x.value as data, false as pending from jsonb_each($3::jsonb) x';
 
-export function replay(q: Q, p: Point, ops: LogOp[], rows: Rows): Promise<Replayed[]> {
-  return replayed(q, p, { ops, rows, text: false });
-}
-
-export function replayAsText(q: Q, p: Point, ops: LogOp[], uids: string[]): Promise<Replayed[]> {
-  return replayed(q, p, { ops, rows: uids, text: true });
-}
-
 // Text, not an `sql` template (a named exception, as the generation's `copy`): the transform is SQL text generated with
 // its literals, and refers to the statement's parameters by number ($1 the branch, $2 the Draft).
-async function replayed(q: Q, p: Point, r: Replaying): Promise<Replayed[]> {
+export function replay(q: Q, p: Point, r: Replaying & { text: true }): Promise<Replayed<string>[]>;
+export function replay(q: Q, p: Point, r: Replaying): Promise<Replayed[]>;
+export async function replay(q: Q, p: Point, r: Replaying): Promise<Replayed<unknown>[]> {
   const { out, joins, bad, lost, fns } = transform(r.ops);
   for (const f of fns) {
     await q.query(f);

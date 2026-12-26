@@ -3,13 +3,12 @@ import { atNode, ordered } from '../../../foundation/schema-model/tree.ts';
 import { noted } from '../../../versioning/calls/index.ts';
 import type { Ctx, Enqueue } from '../../../runtime/plugin-host/plugin.ts';
 import { BUILTIN, catalog } from '../../../data/tables/catalog.ts';
-import { frontOf, type Args } from '../front/front.ts';
+import { planChange, type Args } from '../front/front.ts';
 import type { RefsOf } from '../front/plan.ts';
 
-// The front refuses the input against the Draft as it is now; the job runs it again when it starts. Nothing to change:
-// no job.
+// Nothing to change: no job.
 export async function migrationToEnqueue(refsOf: RefsOf, ctx: Ctx, args: Args): Promise<Enqueue | undefined> {
-  const { ops, targets } = frontOf(args, refsOf)((await catalog(ctx.q, ctx.p)).content);
+  const { ops, targets } = planChange((await catalog(ctx.q, ctx.p)).content, args, refsOf);
   if (!targets.length) {
     return undefined;
   }

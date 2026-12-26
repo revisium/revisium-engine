@@ -41,13 +41,16 @@ export type Base = Parameters<NonNullable<Plugin['api']>>[0];
 
 const MAX_PAGE = 500;
 
+type HistoryRequest = { table: string; id: string; after?: string; limit: number };
+
 export function projectApi(base: Base, storage: AuditStorage): AuditApi {
   // oxlint-disable-next-line no-restricted-properties -- the plugin API's query, not SQL
   const { read: at, project, query } = base;
   return {
     log: (f = {}) => readLog(query, storage, project, f),
     blame: (point, table, id) => at(point, (ctx) => blameOf(ctx, storage, table, id)),
-    history: (point, table, id, o = {}) => at(point, (ctx) => historyOf(ctx, storage, { table, id, ...o })),
+    history: (point, table, id, { after, limit = LIMIT } = {}) =>
+      at(point, (ctx) => historyOf(ctx, storage, { table, id, after, limit })),
     editors: (point) => at(point, (ctx) => ctx.own(storage).editors()),
     digests: (f = {}) => readDigests(query, storage, project, f),
   };
@@ -78,8 +81,8 @@ async function blameOf(ctx: Ctx, storage: AuditStorage, table: string, id: strin
 }
 
 // The Draft's entry has no revision: its cursor is the revision it follows.
-async function historyOf(ctx: Ctx, storage: AuditStorage, o: Paging & { table: string; id: string }) {
-  const n = Math.min(o.limit ?? LIMIT, MAX_PAGE);
+async function historyOf(ctx: Ctx, storage: AuditStorage, o: HistoryRequest) {
+  const n = Math.min(o.limit, MAX_PAGE);
   const tbl = await uidAt(ctx, o.table);
   const versions = await ctx.own(storage).versions(tbl, o.id, o.after, n + 1);
   const shown = await ctx.own(storage).writers(tbl, versions);
@@ -91,7 +94,8 @@ async function historyOf(ctx: Ctx, storage: AuditStorage, o: Paging & { table: s
 function readDigests(query: Base['query'], storage: AuditStorage, project: string, o: DigestFilter) {
   const { after, limit = LIMIT, ...f } = o;
   return query(async (own) => {
-    const [skip, n] = [Number(after ?? 0), Math.min(limit, MAX_PAGE)];
-    return pageOf<Digest>(await own(storage).digests(project, f, skip, n), n, () => String(skip + n));
+    const page = { skip: Number(after ?? 0), limit: Math.min(limit, MAX_PAGE) };
+    const rows = await own(storage).digests(project, f, page);
+    return pageOf<Digest>(rows, page.limit, () => String(page.skip + page.limit));
   });
 }

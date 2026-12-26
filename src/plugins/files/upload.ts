@@ -1,4 +1,4 @@
-import { EngineError, type Expect, type Written } from '../../engine/foundation/types/types.ts';
+import { EngineError, type Written } from '../../engine/foundation/types/types.ts';
 import type { Ctx, Plugin } from '../authoring.ts';
 import { KEYWORD, ownMembers, type File, type Info } from './releases.ts';
 import { FILES } from './storage.ts';
@@ -7,15 +7,11 @@ import { mapFiles } from './values.ts';
 
 export type Write = Parameters<NonNullable<Plugin['api']>>[0]['write'];
 
-export type UploadArgs = [branch: string, table: string, id: string, fileId: string, info?: Info, opts?: Expect];
-
-type Upload = { table: string; id: string; fileId: string; info: Info; expect?: string };
+export type Upload = { branch: string; table: string; id: string; fileId: string; info: Info; expect?: string };
 
 // With `expect` the write is exclusive: the row's version is checked first, as for a put.
-export function uploadFile(write: Write, blank: Info, args: UploadArgs) {
-  const [branch, table, id, fileId, info = {}, o = {}] = args;
-  const upload: Upload = { table, id, fileId, info, expect: o.expect };
-  return write(branch, (ctx) => markUploaded(ctx, upload, blank), o.expect !== undefined);
+export function uploadFile(write: Write, blank: Info, upload: Upload) {
+  return write(upload.branch, (ctx) => markUploaded(ctx, upload, blank), upload.expect !== undefined);
 }
 
 async function markUploaded(ctx: Ctx, upload: Upload, blank: Info): Promise<Written> {

@@ -28,9 +28,9 @@ src/plugins/files/    x-file ([files.md](files.md)); entry index.ts (re-exports 
   upload.ts            `upload`: the file marked uploaded through the row write, its refusals, its hold
   commit.ts            beforeCommit: the refusal `upload_pending` naming the rows
   api.ts               FilesApi: `upload`, `usage` on each handle
-  storage.ts           the owned storage `files` and FilesAdmin (root only): staged holds promoted at a package job's
+  storage.ts           the owned storage `files` and FilesAdmin (root only): the store a hook opens (`own(FILES)`:
+                       holds, freed keys, usage; a freed key takes no hold), staged holds promoted at a package job's
                        switch, released at its cleanup, a purged project's released
-  holds.ts             the store a hook opens (`own(FILES)`): holds, freed keys, usage; a freed key takes no hold
   tables.ts            a table of the point by name (not_found)
   store/               holds.ts (file-key holds by project, staged by a job, locked in key order; their release into
                        `freed`; usage), freed.ts (freed keys and forgetting them), schema.sql (its tables)
@@ -116,7 +116,8 @@ await project.setSchema('main', 'products', s.edit(read, (t) => t.move('name', '
 - The editor's paths are text (`a.b`, `a[]`). `move` puts a node under any parent, required as it was (under the same
   parent: in its place); `add` and `change` bring the entries of the field's `.index()` marks, `remove` drops the
   entries naming the field; `change` passes the stored node (optional when not required) and keeps its `x-id`, so a
-  new type is a cast. A path to no field is an error.
+  new type is a cast. A path whose parent is not there is an error, and so is a `move` or `change` of an
+  absent field; `remove` of an absent field changes nothing.
 - `s.edit(read, fn)` is pure: it changes a document as `schema()` or `definition()` read it (every untouched node, a
   moved one and a changed one keep their `x-id`) and returns `{ name, schema, expect }` for `setSchema` /
   `setDefinition`. The engine derives the migration and refuses the save (`conflict`) when the document changed since

@@ -9,9 +9,11 @@ Code map pages: [the base](code-map.md), [how the base works](code-map-rules.md)
 
 ```
 src/index.ts         the package's one entry point: re-exports only (see Package)
-src/plugins/links/links.ts
-                       x-link: the kinds builtin:Link, LinkPair, TableRef, FieldRef; declares the value edge; backlinks,
-                       backlinkCounts, linksFrom, references (LinksApi)
+src/plugins/links/    x-link, x-table, x-field ([links.md](links.md)); entry index.ts (re-exports only)
+  plugin.ts            the plugins `links`, `tableRefs`, `fieldRefs`: a keyword, its edge, its kinds
+  kinds.ts             the kinds builtin:Link, LinkPair, TableRef, FieldRef: their arguments and the node each writes
+  api.ts               LinksApi: backlinks, backlinkCounts, linksFrom, references over the base's references, paged
+  kinds.test.ts        unit tests of kinds.ts
 src/plugins/formulas/formulas.ts
                        x-formula: the kind builtin:Formula over @revisium/formula (compileRow); the engine gives types, links and
                        referrers as host reads, read edges from legs, cycles across tables, the moves of a rename,

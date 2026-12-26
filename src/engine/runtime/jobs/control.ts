@@ -31,7 +31,7 @@ import { readPage } from '../../foundation/kit/page.ts';
 // A keyed job is taken only after QUIET without another enqueue of its key (at most HOLD after the first), so a burst
 // of changes folds into one job, and a burst while one runs folds into the one new job behind it. A new job that a
 // worker is starting is left alone (it waits for this writer, so it covers this change): no lock cycle with the fence.
-// The running call notes it (its `pending`, store/requests.ts).
+// The running call notes it (its `pending`).
 export async function enqueue(q: Q, branch: number, e: Enqueue): Promise<string> {
   const made = await insertJob(q, branch, e);
   if (made) noted('job', () => ({ job: String(made.id), branch, jobKind: e.kind, phase: 'queued' }));

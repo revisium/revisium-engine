@@ -16,7 +16,7 @@ import { admit, admitted, type InDraft, type Guarded } from '../../runtime/draft
 import type { Work } from '../../runtime/jobs/control.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import { type Point, type Q, type Scope, lockProject, snapshot, point } from '../../foundation/db/index.ts';
-import { transaction, drafted, draftVersion, noted } from '../../versioning/calls/index.ts';
+import { writeTransaction, drafted, draftVersion, noted } from '../../versioning/calls/index.ts';
 import { branchInfo, commitDraft, insertFork } from '../../versioning/branches/store/branches.ts';
 import { dropOrphanIndexes, tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { revisions } from '../merge/store/history.ts';
@@ -43,7 +43,7 @@ type Uses = {
 export async function fork(db: pg.Pool, s: Scope, name: string, from: At) {
   const fromDraft = !('rev' in from) && from.at === 'draft';
   if (fromDraft) throw new EngineError('unsupported', 'fork from a Draft');
-  return transaction(db, async (c) => {
+  return writeTransaction(db, async (c) => {
     await lockProject(c, s.project);
     await insertFork(c, s.project, await point(c, s, from), name);
     return branchInfo(c, s, name);
@@ -74,13 +74,12 @@ async function part(
 const newest = async (q: Q, s: Scope, branch: string) => (await revisions(q, s, branch, 1))[0];
 
 // The Draft becomes a revision by getting a rev row, with the message if any; the branch gets a fresh Draft number. A
-// Draft equal to Head (net) is refused, no_changes; a message above 2,048 bytes, invalid_data (store/tx.ts). With a
+// Draft equal to Head (net) is refused, no_changes; a message above 2,048 bytes, invalid_data (db refusal.ts). With a
 // selection: only the selected part (partial.ts). Returns the new revision (dry: the one it would make, nothing kept).
 export const commit = (engine: Uses, s: Scope, branch: string, o: CommitOptions = {}): Promise<Revision> =>
-  transaction(
+  writeTransaction(
     engine.db,
     (q) => (o.select ? commitPart(engine, q, s, branch, o) : commitAll(engine, q, s, branch, o)),
-    '',
     o.dry,
   );
 const commitPart = async (engine: Uses, q: pg.PoolClient, s: Scope, branch: string, o: CommitOptions) =>
@@ -98,7 +97,7 @@ async function commitAll(engine: Uses, q: pg.PoolClient, s: Scope, branch: strin
 // A partial revert in its own transaction (`run` returns the tables written in the Draft before it, and its result); then
 // the indexes of those it removed (created in the Draft) are dropped.
 async function revertPart<T>(engine: Uses, run: (q: pg.PoolClient) => Promise<[string[], T]>) {
-  const [written, out] = await transaction(engine.db, run);
+  const [written, out] = await writeTransaction(engine.db, run);
   await dropOrphanIndexes(engine.db, written);
   return out;
 }
@@ -156,7 +155,7 @@ export const removeFromChangeSet = (engine: Uses, s: Scope, branch: string, name
 export const changeSetsOf = (db: pg.Pool, s: Scope, branch: string) =>
   snapshot(db, s, { branch, at: 'draft' }, async (q, p) => (await changeSets(q, p)).list());
 export const publishChangeSet = (engine: Uses, s: Scope, branch: string, name: string, message?: string) =>
-  transaction(engine.db, async (q) => {
+  writeTransaction(engine.db, async (q) => {
     const p = await admitted(q, s, branch, 'publishChangeSet', true);
     const items = (await changeSets(q, p)).items(name);
     if (!items.length) throw new EngineError('no_changes', `change set ${name} has no changes`);

@@ -1,4 +1,4 @@
-import sql, { type Sql } from 'sql-template-tag';
+import sql from 'sql-template-tag';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 
 export async function touchCount(q: Q, p: Point): Promise<number> {
@@ -17,7 +17,4 @@ const touch = (p: Point) => sql`
   insert into touch (branch, draft, k)
   select ${p.branch}, ${p.rev}, sum(k) from d having count(*) > 0`;
 
-export async function touchDraft(q: Q, p: Point, followUp: Sql): Promise<void> {
-  await q.query(touch(p));
-  await q.query(followUp);
-}
+export const touchDraft = (q: Q, p: Point) => q.query(touch(p));

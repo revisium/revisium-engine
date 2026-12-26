@@ -13,7 +13,7 @@ import type { Node } from '../../foundation/schema-model/tree.ts';
 import { listRows, lossy } from '../../versioning/versions/store/versions.ts';
 import { committed } from './store/package.ts';
 import { type Point, type Q, type Scope, freshStatistics, snapshot } from '../../foundation/db/index.ts';
-import { transaction } from '../../versioning/calls/index.ts';
+import { writeTransaction } from '../../versioning/calls/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import { readable } from '../../data/refs/encode.ts';
@@ -143,6 +143,6 @@ export async function exported(
 ) {
   if (!('rev' in at) && at.at === 'draft')
     throw new EngineError('unsupported', 'a Draft cannot be exported: commit first');
-  await transaction(engine.db, freshStatistics); // pages planned on a table a big write has just filled run 5-10x slower
+  await writeTransaction(engine.db, freshStatistics); // pages planned on a table a big write has just filled run 5-10x slower
   return snapshot(engine.db, s, at, (q, p) => exportTo(engine, q, p, project, dir, o));
 }

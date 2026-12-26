@@ -278,6 +278,7 @@ void test('case 8: purged, switched and cleaned are called once each, with the i
 // The table gate over an owner package (tools/sql-gate.ts with the core's schema and owner marks') and the
 // catalog invariant: the core's objects are the same with and without owners.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const CORE_TABLES = ['src/engine/foundation/db/store/schema.sql', 'src/engine/versioning/calls/store/tables.sql'];
 function gatePasses(files: Record<string, string>): boolean {
   const dir = mkdtempSync(join(tmpdir(), 'owner-gate-'));
   const own = {
@@ -288,7 +289,7 @@ function gatePasses(files: Record<string, string>): boolean {
     mkdirSync(dirname(join(dir, name)), { recursive: true });
     writeFileSync(join(dir, name), text);
   }
-  const tables = [join(ROOT, 'src/engine/foundation/db/store/schema.sql'), join(dir, 'marks.sql')];
+  const tables = [...CORE_TABLES.map((f) => join(ROOT, f)), join(dir, 'marks.sql')];
   const tsx = join(ROOT, 'node_modules/.bin/tsx');
   return spawnSync(tsx, ['tools/sql-gate.ts', dir, ...tables], { cwd: ROOT }).status === 0;
 }

@@ -1,5 +1,5 @@
 // The API of project `s`: one line per method, each a feature's call. Every branch name, revision id and job id resolves
-// inside it (point, lockDraft, jobs/control.ts). Every method is guarded (api/requests.ts): `name` is the project the
+// inside it (point, lockDraft, jobs/control.ts). Every method is guarded (calls `guard`): `name` is the project the
 // host's hook sees; `admin`: the root's own methods (api/admin.ts). Plugins add public methods through `api`.
 import type {
   ApplyOptions,

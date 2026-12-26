@@ -55,9 +55,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         tables.sql     format: the stamp of each owner of tables
         schema.sql     branch, rev, lineage, ver (+ note), visible(), sealed (the seal's mark per branch); branch.migrated (flag)
                        + migrated_tables, branch.sets; stale (tables a failed recompute left stale); seq steps by 2^32; job,
-                       dirty + mark_dirty; touch (a Draft's version = sum of `k`: a row per writer; every 1,024th folds the
-                       rows it sees into one); request, idx, merged, set_left: the tables of modules that have no
-                       tables.sql of their own yet
+                       dirty + mark_dirty; idx, merged, set_left: the tables of modules that have no tables.sql of their
+                       own yet
         schema.ts      the schema assembled from each owner's DDL in a fixed order (a table after the tables it
                        references; the created schema is the same as one file's), made by `init`, dropped by `reset`
         stamps.ts      the statements on `format` and an owner's DDL step
@@ -73,18 +72,22 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
   versioning/        the versioned store
     calls/             the call in progress: its context, request id, stored result, the Draft's version and the facts a
                        recorder takes; entry index.ts (re-exports only)
-      context.ts       Running (the call's context), Upkeep (what the composition root hands every call: the statement
-                       after a Draft's touch, the insert of an upkeep job), `noted`, `pending`
+      context.ts       Running (the call's context), Upkeep (what the composition root hands every call: the work after
+                       a Draft's touch, the queueing of an owner's upkeep step), `noted`, `pending`
       guard.ts         `guard`: every method of a handle asks the host's hook, then runs in its call's context
       identity.ts      a call's identity: the method and a digest of its arguments, `wait` left out
-      transaction.ts   the write transaction of a call: claim, the body, touches, record; a read is the plain one
+      transaction.ts   `writeTransaction`: the write transaction of a call: claim, the body, touches, record (a read
+                       takes db's plain `transaction`)
       claim.ts         the request-id claim: the deciding transaction, a replay of the stored result, its refusals
       drafts.ts        the Draft version check (`locked`, `expectDraft`), the version a write returns, the touches
       record.ts        the facts to the recorder before a commit, with the queue of its upkeep steps; the replay
                        savepoint's facts
-      facts.ts         the facts the base notes for the audit recorder, the recorder as a call sees it
+      facts.ts         the facts the base notes for the audit recorder, the recorder as a call sees it (`CallRecorder`;
+                       the plugin host's `Recorder` extends it)
       store/requests.ts the statements on `request`
       store/touches.ts the statements on `touch`: the count, a touch that folds
+      store/tables.sql request (a call's request id and its stored result, `at` for forgetRequests), touch (a Draft's
+                       version = sum of `k`: a row per writer; every 1,024th folds the rows it sees into one)
       identity.test.ts unit test of call identities
     keys/              the SQL expression of a field of row data, one source for an index and the reader it serves;
                        pure, entry index.ts: expressions.ts (Key; `keyExpression`, `setExpression`, `searchExpression`,

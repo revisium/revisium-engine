@@ -120,22 +120,11 @@ create index ver_catalog on ver (branch, id, seq) where tbl::text = '00000000-00
 -- Physical indexes on row versions by name (data/indexes): a spec of table `tbl`, ready once built; `job` builds it.
 create table idx (name text primary key, tbl uuid not null, spec jsonb not null, ready boolean not null default false, job bigint);
 
--- Requests: a call's request id with the result of its deciding transaction, per project. Kept (no expiry); a job a
--- result names is never pruned (jobs.ts enqueue), found by this index.
-create table request (project int not null references project on delete cascade, id text not null, op text not null,
-  result jsonb, primary key (project, id));
-create index on request using hash ((result #>> '{}'));
--- Touches of a Draft (calls drafts.ts): a row per committed transaction that locked it, its last statement; `k` touches in
--- one row once compacted. Kept.
-create table touch (branch int not null, draft bigint not null, n bigint generated always as identity, k bigint not null default 1,
-  primary key (branch, draft, n));
-
 -- Retention. Soft delete is a time (null = live);
 -- deleting a project stamps its live branches with the same time, so its restore brings back exactly those.
 alter table project add deleted timestamptz, add retention jsonb;   -- retention: the policy of its branches
 alter table branch add deleted timestamptz, add retention jsonb;    -- null: the project's policy; "off": never squashed automatically
 alter table rev add pin text;                                        -- a pinned revision is never squashed
-alter table request add at timestamptz not null default now();      -- forgetRequests(before) goes by it
 create index on rev (branch, seq);
 create index on lineage (ancestor, upto);                            -- fork points of a branch
 -- A merge's source point per target (merge.ts): what the target already took is decided from these. Removed only by a purge.
@@ -145,5 +134,5 @@ create table merged (branch int not null, source int not null, upto bigint not n
   primary key (branch, source, upto));
 create index on merged (source, upto);
 create index on ver (branch, seq, uid) where id is null;             -- the squash's tombstone pass (store/retention.ts)
--- Rows of a Draft's change sets that stopped being a change (store/changesets.ts `leave`): they never come back.
+-- Rows of a Draft's change sets that stopped being a change (store/changesets.ts `leaveSets`): they never come back.
 create table set_left (branch int not null, draft bigint not null, uid uuid not null, primary key (branch, draft, uid));

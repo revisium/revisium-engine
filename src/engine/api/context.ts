@@ -8,11 +8,10 @@ import { admitted, type InDraft, type Guarded } from '../runtime/draft-guard/gua
 import { enqueue, type Work } from '../runtime/jobs/control.ts';
 import type { Ctx, CtxOf, Event, Plugin, Recorder } from '../runtime/plugin-host/plugin.ts';
 import type { Outside, Own } from '../runtime/plugin-host/storage.ts';
-import { distinct } from '../runtime/plugin-host/owners.ts';
-import { type Q, type Scope, SNAPSHOT } from '../foundation/db/index.ts';
-import { transaction, type Upkeep } from '../versioning/calls/index.ts';
-import { insertJob } from '../runtime/jobs/store/jobs.ts';
-import { leave } from '../operations/partial/store/changesets.ts';
+import { distinct, queueOwnerStep } from '../runtime/plugin-host/owners.ts';
+import { type Q, type Scope, SNAPSHOT, transaction } from '../foundation/db/index.ts';
+import { writeTransaction, type Upkeep } from '../versioning/calls/index.ts';
+import { leaveSets } from '../operations/partial/store/changesets.ts';
 import { reads } from '../data/reads/store/reads.ts';
 import { versionsOf } from '../data/reads/rows.ts';
 import { alive } from '../operations/retention/store/retention.ts';
@@ -24,8 +23,8 @@ import { Edges } from '../data/refs/edges.ts';
 import { counts, integrity, linksFrom, references, referrers } from '../data/refs/integrity.ts';
 import { derivation } from '../data/derive/dependants.ts';
 
-// The parts of an engine over pool `db`; each feature takes the parts it uses. The recorder's storage (an audit module's,
-// contract/facts.ts) is owned like a plugin's.
+// The parts of an engine over pool `db`; each feature takes the parts it uses. The recorder's storage (an audit module's)
+// is owned like a plugin's.
 export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
   const storages = [...plugins.flatMap((p) => p.storage ?? []), ...(rec ? [rec.storage] : [])];
   distinct(storages);
@@ -112,22 +111,21 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
   ) => fn(ctxOf(c, await admitted(c, s, branch, op, exclusive)));
   // The same in a transaction of its own.
   const inDraft: InDraft = (s, branch, op, fn, exclusive = false) =>
-    transaction(db, (c) => inTx(c, s, branch, op, fn, exclusive));
+    writeTransaction(db, (c) => inTx(c, s, branch, op, fn, exclusive));
 
-  // An owner's SQL outside any point (contract/storage.ts), for a handle of project `s` while it is live (deleted:
-  // not_found): a read snapshot, or a write transaction.
   // A touched Draft's change-set rows that it made no longer a change leave their sets; the recorder's upkeep steps
   // are jobs.
-  const upkeep: Upkeep = { onTouch: leave, queueJob: insertJob };
-  const writeTransaction = <T>(fn: (c: pg.PoolClient) => Promise<T>) => transaction(db, fn);
+  const upkeep: Upkeep = { afterTouch: leaveSets, queueOwnerStep };
 
   const own =
     (q: Q): Own =>
     (s) =>
       s.open(q);
+  // An owner's SQL outside any point (contract/storage.ts), for a handle of project `s` while it is live (deleted:
+  // not_found): a read snapshot, or a write transaction.
   const outside = (s: Scope): Outside => ({
     query: (fn) => transaction(db, async (c) => fn(await alive(c, s.project).then(() => own(c))), SNAPSHOT),
-    call: (fn) => transaction(db, async (c) => fn(await alive(c, s.project).then(() => own(c)))),
+    call: (fn) => writeTransaction(db, async (c) => fn(await alive(c, s.project).then(() => own(c)))),
   });
 
   return {
@@ -142,7 +140,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
     ctxOf,
     inTx,
     inDraft,
-    writeTransaction,
+    writeTransaction: <T>(fn: (c: pg.PoolClient) => Promise<T>) => writeTransaction(db, fn),
     rec,
     upkeep,
     dropOrphanIndexes,

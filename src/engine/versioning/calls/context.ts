@@ -1,15 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { Sql } from 'sql-template-tag';
 import type { Point, Q } from '../../foundation/db/index.ts';
 import type { CallInfo, CallRecorder, Fact } from './facts.ts';
 
-export type UpkeepJob = { kind: 'owner'; key: string; args: { owner: string; step: string } };
-
-// What the composition root hands every call: the statement that follows each touch of a Draft, and the insert of an
-// upkeep job of the recorder's storage.
+// What the composition root hands every call: the work that follows each touch of a Draft, and the queueing of an
+// upkeep step of the recorder's storage.
 export type Upkeep = {
-  onTouch(p: Point): Sql;
-  queueJob(q: Q, branch: number, job: UpkeepJob): Promise<unknown>;
+  afterTouch(q: Q, p: Point): Promise<unknown>;
+  queueOwnerStep(q: Q, branch: number, owner: string, step: string): Promise<unknown>;
 };
 
 // The running call: its identity (`key`: the method and its arguments), its claim of a request id, the Drafts its write

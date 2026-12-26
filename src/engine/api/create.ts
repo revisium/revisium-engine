@@ -1,6 +1,6 @@
 // The engine: one pool, its parts (api/context.ts) and one worker for all projects, the job kinds registered. The root
-// handle is also the handle of project `default`; `admit`: the host's hook, asked before every call of every handle
-// (api/requests.ts). Options of the worker: `workerUrl`, a connection string of its own (else it shares the pool);
+// handle is also the handle of project `default`; `admit`: the host's hook, asked before every call of every handle.
+// Options of the worker: `workerUrl`, a connection string of its own (else it shares the pool);
 // `lease`, how long a job stays with a worker that stopped renewing it (its process died), in ms.
 import type { Engine, Hook } from '../foundation/types/types.ts';
 import type { ApiOf, Plugin, RootOf, AuditOf, Recorder } from '../runtime/plugin-host/plugin.ts';
@@ -14,7 +14,7 @@ import { importer } from '../operations/packages/import.ts';
 import { bulk } from '../data/rows/kinds.ts';
 import { purge, squash, seal } from '../operations/retention/retention.ts';
 import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps } from '../foundation/db/index.ts';
-import { transaction } from '../versioning/calls/index.ts';
+import { writeTransaction } from '../versioning/calls/index.ts';
 import { compose } from './context.ts';
 import { runIndexJob } from '../data/indexes/index.ts';
 import { admin, newProject } from './admin.ts';
@@ -60,7 +60,7 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
     parts.upkeep,
     o.audit,
   );
-  const work = control(db, worker, (fn) => transaction(db, fn), kinds);
+  const work = control(db, worker, (fn) => writeTransaction(db, fn), kinds);
   // Every call: the stamps checked (once), then the host's hook.
   const admit: Hook = async (call) => {
     await checked.ready();
@@ -71,7 +71,7 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
     // The engine's tables made if missing, with project `default`, then each owner's (api/owners.ts); tables there in
     // this engine's format are kept as they are; any other state is refused. Safe beside other engines on the database.
     async init() {
-      await transaction(db, async (c) => {
+      await writeTransaction(db, async (c) => {
         await setupLock(c);
         const found = await stamps(c);
         if (!found) {

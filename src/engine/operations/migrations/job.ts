@@ -20,7 +20,7 @@ import { plan, type Front, type Target } from './ops.ts';
 import type { Job, Kind } from '../../runtime/jobs/jobs.ts';
 import type { Ctx, Plugin, Enqueue } from '../../runtime/plugin-host/plugin.ts';
 import type { Point, Q, Stored } from '../../foundation/db/index.ts';
-import { transaction, noted } from '../../versioning/calls/index.ts';
+import { writeTransaction, noted } from '../../versioning/calls/index.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import { convert } from '../../data/refs/convert.ts';
 import type { WritePath } from '../../data/rows/write.ts';
@@ -161,7 +161,9 @@ export async function declareTargets(
   const uids = new Set(targets.map((t) => t.uid));
   for (const t of await engine.schemas.tables(q, { branch: job.branch, rev: job.seq! }))
     if (uids.has(t.uid))
-      await transaction(engine.db, (c) => registerIndexes(c, job.branch, t.uid, specsOfTable(engine.edges, t.schema)));
+      await writeTransaction(engine.db, (c) =>
+        registerIndexes(c, job.branch, t.uid, specsOfTable(engine.edges, t.schema)),
+      );
 }
 
 // A migration as a job. Start: target schemas prepared by plugins, compiled, staged at G, then their schema events.

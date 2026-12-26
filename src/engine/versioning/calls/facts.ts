@@ -22,9 +22,11 @@ export type CallInfo = Call & { project?: number; op: string; args: unknown[]; j
 // An upkeep step of the recorder's storage queued in the transaction (a keyed job of kind `owner`).
 export type Queue = (branch: number, step: string) => Promise<unknown>;
 
-// What the running call needs of the recorder: the plugin host's `Recorder` has this shape.
+// What the running call needs of the recorder; the plugin host's `Recorder` extends it.
 export type CallRecorder = {
   storage: { name: string };
+  // whether it takes facts of this kind (by its level now)
   takes(kind: Fact['kind']): boolean;
+  // in the transaction, before its commit
   record(q: Q, call: CallInfo, facts: Fact[], queue: Queue): Promise<void>;
 };

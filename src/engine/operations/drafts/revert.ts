@@ -2,7 +2,7 @@
 import type pg from 'pg';
 import { admitted } from '../../runtime/draft-guard/guards.ts';
 import type { Scope } from '../../foundation/db/index.ts';
-import { transaction, noted } from '../../versioning/calls/index.ts';
+import { writeTransaction, noted } from '../../versioning/calls/index.ts';
 import { LONG } from '../../runtime/generations/generation.ts';
 import { tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { revertJob } from '../../runtime/jobs/store/jobs.ts';
@@ -13,7 +13,7 @@ import { fence } from '../../versioning/versions/store/versions.ts';
 // all its rows are invisible at once; a revert job deletes them in chunks, then drops the indexes of the tables created
 // in it (jobs/generation.ts `clean`). The Draft owes nothing then. Returns the job.
 export const revert = (db: pg.Pool, s: Scope, branch: string): Promise<string> =>
-  transaction(db, async (c) => {
+  writeTransaction(db, async (c) => {
     const p = await admitted(c, s, branch, 'revert', true);
     await fence(c, p.branch, LONG);
     const written = await tablesWrittenInDraft(c, p);

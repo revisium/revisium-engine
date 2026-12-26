@@ -2,7 +2,7 @@
 // hook) and their retention (retention.ts).
 import { EngineError, type NewProject } from '../foundation/types/types.ts';
 import type { Q, Scope } from '../foundation/db/index.ts';
-import { transaction, noted, pending } from '../versioning/calls/index.ts';
+import { writeTransaction, noted, pending } from '../versioning/calls/index.ts';
 import { identify } from '../foundation/schema-model/tree.ts';
 import { projectRetention } from '../operations/retention/retention.ts';
 import { projectList } from '../operations/retention/store/retention.ts';
@@ -35,7 +35,7 @@ export function admin(core: Core) {
     // The project, its first branch and the seed in its Draft (definitions, then tables, through the write path), in one
     // transaction: a refused seed leaves no project. Built-ins of the seed are skipped: the project has the engine's.
     createProject: (name: string, { root = 'main', ...seed }: NewProject = {}) =>
-      transaction(db, async (c) =>
+      writeTransaction(db, async (c) =>
         inTx(c, await newProject(schemas, c, name, root), root, 'createTable', async (ctx) => {
           const own = (seed.definitions ?? []).filter((d) => !d.name.startsWith(BUILTIN));
           for (const d of own) await addDefinition(core, ctx, d.name, d.schema);

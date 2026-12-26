@@ -39,7 +39,8 @@ export async function touchLockedDrafts(q: Q): Promise<void> {
     return;
   }
   for (const p of distinctDrafts(k.locked.splice(0))) {
-    await touchDraft(q, p, k.upkeep.onTouch(p));
+    await touchDraft(q, p);
+    await k.upkeep.afterTouch(q, p);
   }
 }
 

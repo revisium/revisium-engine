@@ -4,8 +4,7 @@ import pg from 'pg';
 import { EngineError } from '../../foundation/types/types.ts';
 import type { Storage } from './storage.ts';
 import type { Kind } from '../jobs/jobs.ts';
-import type { Q } from '../../foundation/db/store.ts';
-import { ENGINE, FORMAT, SNAPSHOT, ownedStep, stamp, stamps, transaction } from '../../foundation/db/store/tx.ts';
+import { type Q, ENGINE, FORMAT, SNAPSHOT, ownedStep, stamp, stamps, transaction } from '../../foundation/db/index.ts';
 
 const refused = (why: string) => new EngineError('unsupported', why);
 

@@ -30,8 +30,8 @@ import type {
   Wait,
 } from '../foundation/types/types.ts';
 import type { Ctx } from '../runtime/plugin-host/plugin.ts';
-import type { Scope } from '../foundation/db/store.ts';
-import { snapshot } from '../foundation/db/store/tx.ts';
+import { type Scope, snapshot } from '../foundation/db/index.ts';
+import { guard, pending } from '../versioning/calls/index.ts';
 import { VALUE_FIELDS, checked, type Count } from '../data/reads/store/query.ts';
 import { count, get, list, query, searchAt } from '../data/reads/rows.ts';
 import { findAt } from '../data/reads/find.ts';
@@ -70,8 +70,6 @@ import { migrating, packaged, upgrade } from '../operations/migrations/save.ts';
 import { batch, copyRow, moveIn, one, writeRows } from '../data/rows/authored.ts';
 import { many } from '../data/rows/many.ts';
 import type { Core } from './context.ts';
-import { guard } from '../versioning/calls/requests.ts';
-import { pending } from '../versioning/calls/store/requests.ts';
 
 export const DEFAULT: Scope = { project: 1 }; // init makes project `default` first
 
@@ -200,7 +198,7 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
   const audited = audit ? { audit: 'projects' in admin ? audit.engine : audit.project } : {};
   return guard(
     Object.assign(engine, retention(db, work, s), ...core.plugins.map((p) => p.api?.(base) ?? {}), admin, audited), // the root's own win
-    { project: s.project, name: projectName, rec: core.rec },
+    { project: s.project, name: projectName, upkeep: core.upkeep, rec: core.rec },
     core.admit,
   ) as Project & typeof admin;
 }

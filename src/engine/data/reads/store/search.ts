@@ -7,7 +7,7 @@ import { EngineError, type Hit } from '../../../foundation/types/types.ts';
 import { SEARCH, indexStates, searchExpressionOf, tablesWithReadyIndex } from '../../indexes/index.ts';
 import sql, { join, raw } from 'sql-template-tag';
 import { VERSION, visibleAt } from '../../../versioning/versions/store/fragments.ts';
-import type { Point, Q } from '../../../foundation/db/store.ts';
+import type { Point, Q } from '../../../foundation/db/index.ts';
 
 export async function search(
   q: Q,

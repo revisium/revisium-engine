@@ -1,7 +1,7 @@
 // Storage owned by a plugin or a module: tables of its own in the engine's schema, named
 // `<name>_…`, made and upgraded by `init`, its SQL run in the engine's transactions from its own `store/` folder.
 import type pg from 'pg';
-import type { Point, Q } from '../../foundation/db/store.ts';
+import type { Point, Q } from '../../foundation/db/index.ts';
 
 export type Storage<S = unknown, R extends object = object> = {
   name: string; // its stamp in table `format`, and the prefix of every table it owns

@@ -3,9 +3,7 @@
 // lease lapses (its process died) another worker takes it. Rows, not session locks: any pooler keeps them. The table is
 // named with its schema: an index builder works outside a transaction.
 import sql from 'sql-template-tag';
-import type { Q } from '../../../foundation/db/store.ts';
-import { SCHEMA } from '../../../foundation/db/store/fragments.ts';
-import { ident } from '../../../foundation/db/store/fragments.ts';
+import { type Q, SCHEMA, ident } from '../../../foundation/db/index.ts';
 
 export type Lease = { holder: string; ms: number };
 const LEASE = ident(`${SCHEMA}.lease`);

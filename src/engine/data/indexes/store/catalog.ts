@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { Point, Q, Scope } from '../../../foundation/db/store.ts';
+import type { Point, Q, Scope } from '../../../foundation/db/index.ts';
 import { CATALOG } from '../../../versioning/versions/store/versions.ts';
 
 export type NamedTable = { uid: string; schema: object; branch: number; seq: string };

@@ -15,35 +15,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/versioning/calls/store/requests.ts",
-    "to": "src/engine/operations/partial/store/changesets.ts",
-    "unresolvedTo": "../../../operations/partial/store/changesets.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "calls-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/versioning/calls/store/requests.ts",
-    "to": "src/engine/runtime/plugin-host/plugin.ts",
-    "unresolvedTo": "../../../runtime/plugin-host/plugin.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "calls-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/operations/changes/diff.ts",
     "to": "src/engine/operations/merge/merge.ts",
     "unresolvedTo": "../merge/merge.ts",
@@ -68,49 +39,6 @@
     "rule": {
       "severity": "error",
       "name": "changes-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/foundation/db/store/tx.ts",
-    "to": "src/engine/runtime/jobs/store/jobs.ts",
-    "unresolvedTo": "../../../runtime/jobs/store/jobs.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "db-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/foundation/db/store/tx.ts",
-    "to": "src/engine/versioning/calls/facts.ts",
-    "unresolvedTo": "../../../versioning/calls/facts.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "db-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/foundation/db/store/tx.ts",
-    "to": "src/engine/versioning/calls/store/requests.ts",
-    "unresolvedTo": "../../../versioning/calls/store/requests.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "db-imports-only-its-list"
     }
   },
   {
@@ -223,49 +151,6 @@
     "rule": {
       "severity": "error",
       "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/foundation/db/store/tx.ts",
-    "to": "src/engine/runtime/jobs/store/jobs.ts",
-    "unresolvedTo": "../../../runtime/jobs/store/jobs.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "foundation-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/foundation/db/store/tx.ts",
-    "to": "src/engine/versioning/calls/facts.ts",
-    "unresolvedTo": "../../../versioning/calls/facts.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "foundation-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/foundation/db/store/tx.ts",
-    "to": "src/engine/versioning/calls/store/requests.ts",
-    "unresolvedTo": "../../../versioning/calls/store/requests.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "foundation-never-imports-a-higher-group"
     }
   },
   {
@@ -517,35 +402,6 @@
     "unresolvedTo": "../../../operations/retention/store/retention.ts",
     "dependencyTypes": [
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "versioning-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/versioning/calls/store/requests.ts",
-    "to": "src/engine/operations/partial/store/changesets.ts",
-    "unresolvedTo": "../../../operations/partial/store/changesets.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "versioning-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/versioning/calls/store/requests.ts",
-    "to": "src/engine/runtime/plugin-host/plugin.ts",
-    "unresolvedTo": "../../../runtime/plugin-host/plugin.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {

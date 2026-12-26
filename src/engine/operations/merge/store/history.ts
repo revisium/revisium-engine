@@ -16,9 +16,7 @@ import { changed } from '../../../foundation/kit/data.ts';
 import sql from 'sql-template-tag';
 import { CATALOG, FOREVER } from '../../../versioning/versions/store/versions.ts';
 import { inCut, lineageJoin, type Reader } from '../../../versioning/versions/store/fragments.ts';
-import { point } from '../../../foundation/db/store/tx.ts';
-import { revNumber } from '../../../foundation/db/store/fragments.ts';
-import type { Point, Q, Scope } from '../../../foundation/db/store.ts';
+import { point, revNumber, type Point, type Q, type Scope } from '../../../foundation/db/index.ts';
 
 // The migration steps a table's catalog version holds and the version before it does not.
 const steps = (r: { data?: { log?: LogEntry[] }; pdata?: { log?: LogEntry[] } }) =>

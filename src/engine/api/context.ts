@@ -9,8 +9,10 @@ import { enqueue, type Work } from '../runtime/jobs/control.ts';
 import type { Ctx, CtxOf, Event, Plugin, Recorder } from '../runtime/plugin-host/plugin.ts';
 import type { Outside, Own } from '../runtime/plugin-host/storage.ts';
 import { distinct } from '../runtime/plugin-host/owners.ts';
-import type { Q, Scope } from '../foundation/db/store.ts';
-import { SNAPSHOT, transaction } from '../foundation/db/store/tx.ts';
+import { type Q, type Scope, SNAPSHOT } from '../foundation/db/index.ts';
+import { transaction, type Upkeep } from '../versioning/calls/index.ts';
+import { insertJob } from '../runtime/jobs/store/jobs.ts';
+import { leave } from '../operations/partial/store/changesets.ts';
 import { reads } from '../data/reads/store/reads.ts';
 import { versionsOf } from '../data/reads/rows.ts';
 import { alive } from '../operations/retention/store/retention.ts';
@@ -114,6 +116,11 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
 
   // An owner's SQL outside any point (contract/storage.ts), for a handle of project `s` while it is live (deleted:
   // not_found): a read snapshot, or a write transaction.
+  // A touched Draft's change-set rows that it made no longer a change leave their sets; the recorder's upkeep steps
+  // are jobs.
+  const upkeep: Upkeep = { onTouch: leave, queueJob: insertJob };
+  const writeTransaction = <T>(fn: (c: pg.PoolClient) => Promise<T>) => transaction(db, fn);
+
   const own =
     (q: Q): Own =>
     (s) =>
@@ -123,7 +130,23 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
     call: (fn) => transaction(db, async (c) => fn(await alive(c, s.project).then(() => own(c)))),
   });
 
-  return { db, plugins, storages, outside, hooks, schemas, edges, path, ctxOf, inTx, inDraft, rec, dropOrphanIndexes };
+  return {
+    db,
+    plugins,
+    storages,
+    outside,
+    hooks,
+    schemas,
+    edges,
+    path,
+    ctxOf,
+    inTx,
+    inDraft,
+    writeTransaction,
+    rec,
+    upkeep,
+    dropOrphanIndexes,
+  };
 }
 export type Parts = ReturnType<typeof compose>;
 // What the API's handles share: the parts, the jobs' control (jobs/control.ts), the scan limit and the host's hook.

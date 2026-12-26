@@ -19,8 +19,7 @@ import { declareTargets, schemaEvents, type Uses as Migrating } from '../migrati
 import type { Target } from '../migrations/ops.ts';
 import type { Ctx, Enqueue } from '../../runtime/plugin-host/plugin.ts';
 import { UUID } from '../../data/reads/store/reads.ts';
-import { freshStatistics } from '../../foundation/db/store/tx.ts';
-import type { Q, Stored } from '../../foundation/db/store.ts';
+import { freshStatistics, type Q, type Stored } from '../../foundation/db/index.ts';
 import { from } from '../../runtime/generations/store/chunks.ts';
 import { CATALOG, moveRow, rowsAt } from '../../versioning/versions/store/versions.ts';
 import { draftEdited, projectOf } from '../../versioning/branches/store/branches.ts';

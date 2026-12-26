@@ -19,8 +19,8 @@ import { documentFront, documentsFront } from './document.ts';
 import { plan, type Front, type Target } from './ops.ts';
 import type { Job, Kind } from '../../runtime/jobs/jobs.ts';
 import type { Ctx, Plugin, Enqueue } from '../../runtime/plugin-host/plugin.ts';
-import { transaction } from '../../foundation/db/store/tx.ts';
-import type { Point, Q, Stored } from '../../foundation/db/store.ts';
+import type { Point, Q, Stored } from '../../foundation/db/index.ts';
+import { transaction, noted } from '../../versioning/calls/index.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import { convert } from '../../data/refs/convert.ts';
 import type { WritePath } from '../../data/rows/write.ts';
@@ -29,7 +29,6 @@ import { projected } from '../../foundation/schema-model/stored.ts';
 import { migrationCopy, transform } from './store/transform.ts';
 import { holdMigration, takeMigration } from '../../versioning/branches/store/branches.ts';
 import { CATALOG, getRow, logLoss } from '../../versioning/versions/store/versions.ts';
-import { noted } from '../../versioning/calls/store/requests.ts';
 import { castFailed } from '../../runtime/generations/generation.ts';
 
 // The one way a step reaches the log: the catalog row of table or definition `name` (data = schema and log) gets the

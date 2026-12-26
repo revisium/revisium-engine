@@ -1,13 +1,12 @@
 // Full revert of a branch's Draft.
 import type pg from 'pg';
 import { admitted } from '../../runtime/draft-guard/guards.ts';
-import type { Scope } from '../../foundation/db/store.ts';
-import { transaction } from '../../foundation/db/store/tx.ts';
+import type { Scope } from '../../foundation/db/index.ts';
+import { transaction, noted } from '../../versioning/calls/index.ts';
 import { LONG } from '../../runtime/generations/generation.ts';
 import { tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { revertJob } from '../../runtime/jobs/store/jobs.ts';
 import { forgetDraft, revertDraft } from '../../versioning/branches/store/branches.ts';
-import { noted } from '../../versioning/calls/store/requests.ts';
 import { fence } from '../../versioning/versions/store/versions.ts';
 
 // Refused while a job is unfinished (cancel it first; a recompute finishes): the Draft gets the number below its own, so

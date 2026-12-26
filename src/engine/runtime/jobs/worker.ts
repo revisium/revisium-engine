@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { EngineError } from '../../foundation/types/types.ts';
 import type { IndexJob, Job, Kind } from './jobs.ts';
-import { calls, type Running } from '../../versioning/calls/store/requests.ts';
+import { begin, commit, freshStatistics, rollback } from '../../foundation/db/index.ts';
+import { calls, recorded, type Running, type Upkeep } from '../../versioning/calls/index.ts';
 import { UNFINISHED, TRIES, claimJob, clearTries, failJob, pick, stateOf, takeJob, unflushed } from './store/jobs.ts';
 import { release, renew, type Lease } from './store/leases.ts';
-import { begin, commit, freshStatistics, recorded, rollback } from '../../foundation/db/store/tx.ts';
 import { generation, type GenerationStep, type Path } from '../generations/generation.ts';
 import { stepped } from './steps.ts';
 
@@ -35,6 +35,7 @@ export class Worker {
     on: boolean,
     private readonly lease: number,
     private readonly ready: () => Promise<void>, // refused until the database is in this engine's formats
+    private readonly upkeep: Upkeep,
     private readonly rec?: Running['rec'],
   ) {
     this.states = generation(db, parts, kinds);
@@ -116,7 +117,7 @@ export class Worker {
     if (triedOut) throw new Error(`step failed ${TRIES} times at pass ${job.pass}, after ${job.cursor}`);
     // Each attempt in a context of its own (its facts go with it when it rolls back); a dry job has no recorder.
     const rec = job?.dry || job?.args.dry ? undefined : this.rec;
-    const k: Running = { op: job?.kind, args: [], job: id, locked: [], started: [], rec };
+    const k: Running = { op: job?.kind, args: [], job: id, locked: [], started: [], upkeep: this.upkeep, rec };
     const next = unfinished ? await calls.run(k, () => this.stepOf(c, job, l)) : undefined;
     const big = (await t.big()) && !kinds[job?.kind]?.step; // a step kind's time-boxed steps leave statistics to autovacuum
     await commitStep(c, id, l, k);

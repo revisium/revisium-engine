@@ -17,6 +17,6 @@ export type {
 } from '../engine/runtime/plugin-host/plugin.ts';
 export type { JobRef as Job, Own, Storage } from '../engine/runtime/plugin-host/storage.ts';
 export { CATALOG } from '../engine/versioning/versions/store/versions.ts';
-export type { Point, Q } from '../engine/foundation/db/store.ts';
+export type { Point, Q } from '../engine/foundation/db/index.ts';
 // The audit contract (a recorder of facts: the audit module, a test's own).
-export type { CallInfo, Fact, Queue } from '../engine/versioning/calls/facts.ts';
+export type { CallInfo, Fact, Queue } from '../engine/versioning/calls/index.ts';

@@ -1,8 +1,8 @@
-// Usage: pnpm exec tsx tools/sql-gate.ts <package dir> <schema.sql>…
-// The table gate of one package with its own store/schema.sql (at any depth): the SQL text of its store/ folders (.sql
-// files without comments, string and template literals of .ts files) names no table of another owner from the given
-// schema files, and of the core only its storage contract (CONTRACT). A word match, no SQL parsing. Exit 1 on any
-// finding.
+// Usage: pnpm exec tsx tools/sql-gate.ts <package dir> <schema.sql | tables.sql>…
+// The table gate of one package with its own store/schema.sql or store/tables.sql files (at any depth): the SQL text
+// of its store/ folders (.sql files without comments, string and template literals of .ts files) names no table of
+// another owner from the given schema files, and of the core only its storage contract (CONTRACT). A word match, no
+// SQL parsing. Exit 1 on any finding.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
@@ -29,9 +29,9 @@ const [dir, ...schemas] = process.argv.slice(2);
 const store = readdirSync(dir, { recursive: true })
   .map(String)
   .filter((f) => /(^|\/)store\/.+\.(ts|sql)$/.test(f));
-const ownSchema = store.find((f) => /(^|\/)store\/schema\.sql$/.test(f));
-if (!ownSchema) process.exit(0);
-const own = tablesIn(join(dir, ownSchema));
+const ownSchemas = store.filter((f) => /(^|\/)store\/(schema|tables)\.sql$/.test(f));
+if (!ownSchemas.length) process.exit(0);
+const own = ownSchemas.flatMap((f) => tablesIn(join(dir, f)));
 const foreign = schemas.flatMap(tablesIn).filter((t) => !own.includes(t) && !CONTRACT.includes(t));
 const found = store.flatMap((f) => [...words(join(dir, f))].filter((w) => foreign.includes(w)).map((t) => `${f} ${t}`));
 for (const f of found) console.log(`table of another owner: ${f}`);

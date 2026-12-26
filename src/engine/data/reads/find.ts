@@ -4,8 +4,7 @@
 // is the query language with the value as `data`. Admission as `search` without its index: the tables that use the
 // definition are read whole while they hold at most `scanLimit` versions together, else `scan_refused` naming them.
 import { EngineError, type At, type FindOptions, type Found, type Path } from '../../foundation/types/types.ts';
-import type { Point, Q, Scope, Stored } from '../../foundation/db/store.ts';
-import { snapshot } from '../../foundation/db/store/tx.ts';
+import { type Point, type Q, type Scope, type Stored, snapshot } from '../../foundation/db/index.ts';
 import { refPaths, type At as Place } from '../../foundation/schema-model/definitions.ts';
 import { FIRST_N, plain, seq } from '../../foundation/kit/data.ts';
 import { LIMIT, pageOf } from '../../foundation/kit/page.ts';

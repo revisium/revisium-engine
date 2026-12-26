@@ -19,8 +19,8 @@ import type { WritePath } from '../../data/rows/write.ts';
 import { dropMigration, insertRev, lockBranch, moveHead } from '../../versioning/branches/store/branches.ts';
 import { nextRev, publish, unmerge, unpublish, writtenAt } from './store/partial.ts';
 import { CATALOG, hasChanges, rowsAt, taken, uidsById } from '../../versioning/versions/store/versions.ts';
-import { noted } from '../../versioning/calls/store/requests.ts';
-import type { Point, Put } from '../../foundation/db/store.ts';
+import type { Point, Put } from '../../foundation/db/index.ts';
+import { noted } from '../../versioning/calls/index.ts';
 
 type Change = { uid: string; tbl: string; id: string | null; was?: string | null }; // was = id at Head
 // A resolved selection: table uid, row uid (absent = the whole table), field path.

@@ -11,9 +11,9 @@ import type {
   Plugin as ApiPlugin,
 } from '../../foundation/types/types.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
-import type { Point, Put, Q } from '../../foundation/db/store.ts';
+import type { Point, Put, Q } from '../../foundation/db/index.ts';
+import type { CallInfo, Fact, Queue } from '../../versioning/calls/index.ts';
 import type { JobRef, Outside, Own, Storage } from './storage.ts';
-import type { CallInfo, Fact, Queue } from '../../versioning/calls/facts.ts';
 
 export type { JobRef };
 

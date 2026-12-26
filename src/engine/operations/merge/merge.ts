@@ -35,7 +35,8 @@ import { setMigratedTables } from '../../versioning/branches/store/branches.ts';
 import type { Event, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import type { WritePath } from '../../data/rows/write.ts';
-import { noted, pending } from '../../versioning/calls/store/requests.ts';
+import type { Point, Q, Scope, Stored } from '../../foundation/db/index.ts';
+import { noted, pending } from '../../versioning/calls/index.ts';
 import {
   CATALOG,
   changedRows,
@@ -45,7 +46,6 @@ import {
   taken,
   uidsById,
 } from '../../versioning/versions/store/versions.ts';
-import type { Point, Q, Scope, Stored } from '../../foundation/db/store.ts';
 
 type V = { id: string; data: any } | null;
 type Changed = Awaited<ReturnType<typeof changedRows>>[number];

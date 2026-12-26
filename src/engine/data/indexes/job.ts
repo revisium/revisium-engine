@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { beginPlain, commit } from '../../foundation/db/store/tx.ts';
+import { beginPlain, commit } from '../../foundation/db/index.ts';
 import type { Job } from '../../runtime/jobs/jobs.ts';
 import { indexDone, lockJob } from '../../runtime/jobs/store/jobs.ts';
 import type { Lease } from '../../runtime/jobs/store/leases.ts';

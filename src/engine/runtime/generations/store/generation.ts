@@ -11,8 +11,7 @@ import {
   ON_VERSION_CONFLICT,
   visibleAt,
 } from '../../../versioning/versions/store/fragments.ts';
-import { constant, keyword } from '../../../foundation/db/store/fragments.ts';
-import type { Point, Q } from '../../../foundation/db/store.ts';
+import { constant, keyword, type Point, type Q } from '../../../foundation/db/index.ts';
 import type { Copy, Row } from '../../jobs/jobs.ts';
 
 type Gen = { id: string; branch: number; base: string; seq: string | null };

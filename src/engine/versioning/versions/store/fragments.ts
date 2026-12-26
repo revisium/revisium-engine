@@ -2,7 +2,7 @@
 // parameter. `raw` text comes only from code: an identifier or keyword (`ident`, `keyword`) or a named code constant
 // whose text the indexes repeat (`FOREVER_SQL`, `CATALOG_SQL`).
 import sql, { raw, type Sql } from 'sql-template-tag';
-import { ident } from '../../../foundation/db/store/fragments.ts';
+import { ident } from '../../../foundation/db/index.ts';
 
 export const FOREVER = '9223372036854775807';
 export const CATALOG = '00000000-0000-0000-0000-000000000000'; // the table whose rows are tables

@@ -65,7 +65,7 @@ function sqlJobs(): Job[] {
   const schemas = ['src/engine', ...plugins].flatMap((d) =>
     readdirSync(join(ROOT, d), { recursive: true })
       .map(String)
-      .filter((f) => f === 'store/schema.sql' || f.endsWith('/store/schema.sql'))
+      .filter((f) => /(^|\/)store\/(schema|tables)\.sql$/.test(f))
       .map((f) => `${d}/${f}`),
   );
   const gate = (dir: string) => ['tools/sql-gate.ts', dir, ...schemas];

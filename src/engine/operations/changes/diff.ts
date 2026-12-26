@@ -25,8 +25,16 @@ import { LIMIT, readPage } from '../../foundation/kit/page.ts';
 import { after, ops, unitIn } from '../merge/merge.ts';
 import { history, isForward, revisions } from '../merge/store/history.ts';
 import { replay } from '../migrations/store/transform.ts';
-import { SNAPSHOT, SNAPSHOT_FNS, snapshot, transaction, point } from '../../foundation/db/store/tx.ts';
-import type { Point, Q, Scope } from '../../foundation/db/store.ts';
+import {
+  SNAPSHOT,
+  SNAPSHOT_FNS,
+  snapshot,
+  transaction,
+  point,
+  type Point,
+  type Q,
+  type Scope,
+} from '../../foundation/db/index.ts';
 import { fields } from '../../foundation/schema-model/tree.ts';
 import { repair, type Edges } from '../../data/refs/edges.ts';
 import { readable } from '../../data/refs/encode.ts';

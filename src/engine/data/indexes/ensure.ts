@@ -1,8 +1,7 @@
 import type pg from 'pg';
 import { EngineError, type Path } from '../../foundation/types/types.ts';
 import { format } from '../../foundation/schema-model/tree.ts';
-import type { Scope } from '../../foundation/db/store.ts';
-import { transaction } from '../../foundation/db/store/tx.ts';
+import type { Scope } from '../../foundation/db/index.ts';
 import { keyAt, type Key } from '../../versioning/keys/index.ts';
 import { noTable, type Schemas } from '../tables/catalog.ts';
 import type { Spec } from './entries.ts';
@@ -13,8 +12,10 @@ type EnsureRequest = { table: string; path: Path; kind: 'sort' | 'search' };
 
 const POLL_MS = 50;
 
+type WriteTransaction = <T>(fn: (c: pg.PoolClient) => Promise<T>) => Promise<T>;
+
 export async function ensureIndex(
-  { db, schemas }: { db: pg.Pool; schemas: Schemas },
+  { db, schemas, writeTransaction }: { db: pg.Pool; schemas: Schemas; writeTransaction: WriteTransaction },
   s: Scope,
   request: EnsureRequest,
 ) {
@@ -28,7 +29,7 @@ export async function ensureIndex(
     return keyIn(schemas.treeOf(table.schema, refs).resolved, request.path);
   };
   // One transaction, so the whole call is one request.
-  await transaction(db, async (c) => {
+  await writeTransaction(async (c) => {
     for (const table of tables) {
       await registerIndexes(c, table.branch, table.uid, [await specFor(request, () => keyOf(table))]);
     }

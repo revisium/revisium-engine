@@ -41,24 +41,51 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        code; `x-with`, `x-params`); node identity x-id/x-order, `identify`); stored.ts (x-sys projection,
                        stored view, columns); definitions.ts (definitions over the resolver (tree.ts `target`): inline view,
                        bundle, catalog refs held, ref places for migration)
-    db/                store.ts (Point, Q, Stored, Put: types only)
+    db/                PostgreSQL access: the pool, the plain transaction, savepoints, advisory locks, safe SQL pieces,
+                       the schema and its format stamps; entry index.ts (re-exports only)
+      types.ts         Point, Scope, Q, Stored, Put: types only
+      transaction.ts   the plain transaction (begin, the body, commit or a dry rollback, fresh statistics after a big
+                       write, the refusal of a database error), `snapshot` (a read at a point in one snapshot); the
+                       catalog of a point read once per transaction (`catalogs`, dropped at a catalog write)
+      refusal.ts       a database error as a refusal: a name taken (`exists`), two writers of one key (`conflict`), a long
+                       commit message (`invalid_data`)
+      format.ts        FORMAT, the format stamps checked (`stamps`), the schema made and stamped (`createSchema`)
+      refusal.test.ts  unit test of the refusals
       store/
+        tables.sql     format: the stamp of each owner of tables
         schema.sql     branch, rev, lineage, ver (+ note), visible(), sealed (the seal's mark per branch); branch.migrated (flag)
                        + migrated_tables, branch.sets; stale (tables a failed recompute left stale); seq steps by 2^32; job,
                        dirty + mark_dirty; touch (a Draft's version = sum of `k`: a row per writer; every 1,024th folds the
-                       rows it sees into one)
-        tx.ts          a transaction (a request's deciding one), the schema made anew by `init`, `analyze ver`; begin with the
-                       written-versions count, fresh statistics, plain begin/commit/rollback and the replay savepoint; `point`
-                       (a branch or revision as a point); the catalog of a point read once per transaction (`catalogs`,
-                       dropped at a catalog write)
-        locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock; file-key
-                       locks; every advisory lock class
+                       rows it sees into one); request, idx, merged, set_left: the tables of modules that have no
+                       tables.sql of their own yet
+        schema.ts      the schema assembled from each owner's DDL in a fixed order (a table after the tables it
+                       references; the created schema is the same as one file's), made by `init`, dropped by `reset`
+        stamps.ts      the statements on `format` and an owner's DDL step
+        statements.ts  begin with the written-versions count and the settings (`set local`), plain begin, commit,
+                       rollback, the replay savepoint
+        statistics.ts  the written-versions count, `analyze ver` on stale statistics
+        pool.ts        the pool: a statement sent to it runs in a transaction of its own
+        point.ts       `point`: a branch or a revision of a project as a point
+        locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock, the
+                       `init` lock; every advisory lock class
         fragments.ts   SQL pieces chosen by code, never values (`ident`, `keyword`, `constant`, `revNumber`), and the schema
                        the tables live in (`SCHEMA`)
   versioning/        the versioned store
-    calls/             requests.ts (every method of a handle asks the host's hook, then runs in its call's context);
-                       facts.ts (the facts the base notes for the audit recorder)
-      store/requests.ts the request ledger: the running call's context, claim of a request id, the Draft version and touches
+    calls/             the call in progress: its context, request id, stored result, the Draft's version and the facts a
+                       recorder takes; entry index.ts (re-exports only)
+      context.ts       Running (the call's context), Upkeep (what the composition root hands every call: the statement
+                       after a Draft's touch, the insert of an upkeep job), `noted`, `pending`
+      guard.ts         `guard`: every method of a handle asks the host's hook, then runs in its call's context
+      identity.ts      a call's identity: the method and a digest of its arguments, `wait` left out
+      transaction.ts   the write transaction of a call: claim, the body, touches, record; a read is the plain one
+      claim.ts         the request-id claim: the deciding transaction, a replay of the stored result, its refusals
+      drafts.ts        the Draft version check (`locked`, `expectDraft`), the version a write returns, the touches
+      record.ts        the facts to the recorder before a commit, with the queue of its upkeep steps; the replay
+                       savepoint's facts
+      facts.ts         the facts the base notes for the audit recorder, the recorder as a call sees it
+      store/requests.ts the statements on `request`
+      store/touches.ts the statements on `touch`: the count, a touch that folds
+      identity.test.ts unit test of call identities
     keys/              the SQL expression of a field of row data, one source for an index and the reader it serves;
                        pure, entry index.ts: expressions.ts (Key; `keyExpression`, `setExpression`, `searchExpression`,
                        the text width); paths.ts (the row times and their keys; `keyAt`: the key of a query path typed by

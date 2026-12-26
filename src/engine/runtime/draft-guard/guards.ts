@@ -4,7 +4,7 @@ import { EngineError } from '../../foundation/types/types.ts';
 import { UNFINISHED, firstJobIn, migrationHeld, staleTables, tableNames } from '../jobs/store/jobs.ts';
 import { lockDraft } from '../../versioning/versions/store/versions.ts';
 import type { Ctx } from '../plugin-host/plugin.ts';
-import type { Q, Scope } from '../../foundation/db/store.ts';
+import type { Q, Scope } from '../../foundation/db/index.ts';
 
 // A Draft state that refuses: the refusal, or nothing.
 const rules = {

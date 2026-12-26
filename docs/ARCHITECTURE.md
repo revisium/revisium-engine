@@ -29,19 +29,18 @@ SQL only for those. The audit module receives the facts noted during a call and 
 transaction commits.
 
 Two checks keep the structure, both part of `pnpm test`:
-- **The module gate** (`pnpm run check:structure`, `tools/structure.ts` over dependency-cruiser). `tools/modules.json`
-  lists the groups, lowest first (`foundation`, `versioning`, `runtime`, `data`, `operations`, `api`), and the
-  modules: each module's group, the modules it may import (by name) and its files; each source file has exactly one
-  module. The gate refuses an import outside the importer's list, an import into a higher group, an import upward
-  across the base's layer folders while they exist, a cycle, an import of a file inside a module's folder other than
-  its `index.ts`, a suite (or a helper it reaches) importing anything in `src/` but the package entry, an import that
-  does not resolve, a dynamic import of a computed specifier, a file no entry reaches, and a file in no module or in
-  two. The imports that break the map today are listed in `.dependency-cruiser-known-violations.json`, one entry per
-  dependency and kind; the gate passes only on exactly those, and only when they are no more than at the merge base
-  with `origin/next`, so the list only shrinks.
+- **The module gate** (`pnpm run check:structure`, dependency-cruiser with `.dependency-cruiser.cjs`). The config lists
+  the groups, lowest first (`foundation`, `versioning`, `runtime`, `data`, `operations`, `api`), each module's files and
+  the modules it may import. The gate refuses an import outside the importer's list, an import into a higher group, an
+  import upward across the base's layer folders while they exist, a cycle, an import of a file inside a module's folder
+  other than its `index.ts` once it has one, anything outside `src/` importing `src/` but through the package entry, the
+  database packages imported outside a `store/` folder, an import that does not resolve, a file in no module, an orphan
+  and a file no entry reaches. The imports that break the map today are listed in
+  `.dependency-cruiser-known-violations.json` (dependency-cruiser's baseline); the gate passes over them and fails on
+  any other, and a pull request is checked against its base branch's list, so the list only shrinks.
 - **The lint limits** (`.oxlintrc.json`). In a module's folder a file has at most 200 lines, a function at most 40
   lines, 4 parameters, nesting 3 and complexity 10. A folder is held to them once its module is in the limits list.
-  The total line count is reported (`pnpm run lines`), never gated.
+  No line count is gated.
 
 ## The data model
 

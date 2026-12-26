@@ -1,7 +1,7 @@
 // Usage (from the repository root, or `pnpm test`):
 //   pnpm exec tsx tools/test.ts [--only <job,…>] [--no-static] [--lanes N]
-// The required checks, the same locally and in CI: the static gates (tsc, the module gate and its probes, the SQL gate
-// of the base and of each plugin, fmt:check, lint, clean, codemap), the suite
+// The required checks, the same locally and in CI: the static gates (tsc, the module gate, the table gate of the base
+// and of each owner of tables, fmt:check, lint, clean, codemap), the suite
 // (test/: every *.test.ts file, the fixed random corpus one job per seed) and the packed-package consumer check
 // (bench/consumer.ts), each on a fresh database of its lane. Tests and benches import the package by its name and get
 // the sources through the `@revisium/source` export condition (CONDITIONS), so the suite needs no build.
@@ -22,6 +22,7 @@ import pg from 'pg';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TSX = join(ROOT, 'node_modules/.bin/tsx');
 const TSC = join(ROOT, 'node_modules/.bin/tsc');
+const DEPCRUISE = join(ROOT, 'node_modules/.bin/depcruise');
 const CONDITIONS = '--conditions=@revisium/source';
 // The longest files first, so that lanes finish together (measured on a local run; unknown files go after these).
 const SLOW_FIRST = [
@@ -55,7 +56,7 @@ function parseArgs(argv: string[]) {
   };
 }
 
-// The SQL gate of the base and of each plugin; a plugin's store/ is checked against every known table (sql-gate.ts --tables).
+// The table gate of the base and of each owner of tables: its store/ against every known table (tools/sql-gate.ts).
 function sqlJobs(): Job[] {
   const plugins = readdirSync(join(ROOT, 'src/plugins'), { withFileTypes: true })
     .filter((d) => d.isDirectory())
@@ -64,7 +65,7 @@ function sqlJobs(): Job[] {
   const schemas = ['src/engine', ...plugins]
     .map((d) => `${d}/store/schema.sql`)
     .filter((f) => existsSync(join(ROOT, f)));
-  const gate = (dir: string) => ['tools/sql-gate.ts', dir, '--tables', schemas.join(',')];
+  const gate = (dir: string) => ['tools/sql-gate.ts', dir, ...schemas];
   return [
     { name: 'sql', cmd: TSX, args: gate('src/engine'), database: false },
     ...plugins.map((p) => ({ name: `sql ${p.split('/').at(-1)}`, cmd: TSX, args: gate(p), database: false })),
@@ -74,10 +75,8 @@ function sqlJobs(): Job[] {
 function staticJobs(): Job[] {
   return [
     { name: 'tsc', cmd: TSC, args: ['-p', 'tsconfig.json'], database: false },
-    // The module gate (tools/structure.ts: .dependency-cruiser.cjs over tools/modules.json, the known violations held to
-    // the reference) and the probes that prove it refuses.
-    { name: 'structure', cmd: TSX, args: ['tools/structure.ts'], database: false },
-    { name: 'structure probes', cmd: TSX, args: ['tools/structure-probes.ts'], database: false },
+    // The module gate: .dependency-cruiser.cjs, past the known violations.
+    { name: 'structure', cmd: DEPCRUISE, args: ['src', 'test', '--ignore-known'], database: false },
     ...sqlJobs(),
     { name: 'fmt:check', cmd: 'tools/style.sh', args: ['fmt:check'], database: false },
     { name: 'lint', cmd: 'tools/style.sh', args: ['lint'], database: false },

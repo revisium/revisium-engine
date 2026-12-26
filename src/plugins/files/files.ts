@@ -174,6 +174,7 @@ export const FILES: Storage<Holds, FilesAdmin> = {
   switched: async (q, job) => void (PACKAGES.includes(job.kind) && (await holds(q).promote(job.id))),
   cleaned: async (q, job) => void (PACKAGES.includes(job.kind) && (await holds(q).drop(job.id))),
   purged: async (q, gone) => void (gone.project !== undefined && (await holds(q).purge(gone.project))),
+  // oxlint-disable-next-line no-restricted-properties -- the plugin API's query, not SQL
   admin: ({ query, call }) => ({
     freed: () => query((own) => own(FILES).freed()),
     forgetFreed: (keys) => call((own) => own(FILES).forget(keys)),
@@ -264,6 +265,7 @@ export function filesPlugin(version = 3): Plugin<FilesApi, FilesAdmin> {
       return out;
     },
 
+    // oxlint-disable-next-line no-restricted-properties -- the plugin API's query, not SQL
     api: ({ write, query, project }): FilesApi => ({
       upload: (branch: string, table: string, id: string, fileId: string, info?: Info, o?: Expect) =>
         upload(write, blank, branch, table, id, fileId, info, o),

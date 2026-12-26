@@ -34,6 +34,14 @@
       }
     },
     {
+      "files": ["src/**/*.ts"],
+      "rules": { "no-restricted-properties": ["error", { "property": "query", "message": "SQL runs only in a store/ folder" }] }
+    },
+    {
+      "files": ["src/**/store/**/*.ts"],
+      "rules": { "no-restricted-properties": "off" }
+    },
+    {
       "files": ["**/*.test.ts"],
       "rules": { "max-lines-per-function": "off" }
     }

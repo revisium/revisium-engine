@@ -301,7 +301,7 @@ export const migrate = (engine: Uses): Kind => ({
       );
     for (const [tbl, ids] of Object.entries(job.plan.loss ?? {}) as [string, string[]][])
       // consented loss: distinct rows, in the step's entry
-      await logLoss(q, job, tbl, ids.length);
+      await logLoss(q, { branch: job.branch, rev: job.seq! }, tbl, ids.length);
   },
 
   declare: (q: Q, job) => declareTargets(engine, q, job, job.plan.targets),

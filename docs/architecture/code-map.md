@@ -55,8 +55,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         tables.sql     format: the stamp of each owner of tables
         schema.sql     sealed (the seal's mark per branch), job, lease, dirty + mark_dirty, idx, set_left: the tables of
                        modules that have no tables.sql of their own yet
-        schema.ts      the schema assembled from each owner's DDL in a fixed order (a table after the tables it
-                       references; the created schema is the same as one file's), made by `init`, dropped by `reset`
+        schema.ts      the schema: `format`, the owners' DDL in the order api/create.ts gives it (a table after the
+                       tables it references), then schema.sql; made by `init`, dropped by `reset`
         stamps.ts      the statements on `format` and an owner's DDL step
         statements.ts  begin with the written-versions count and the settings (`set local`), plain begin, commit,
                        rollback, the replay savepoint
@@ -84,6 +84,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        the plugin host's `Recorder` extends it)
       store/requests.ts the statements on `request`
       store/touches.ts the statements on `touch`: the count, a touch that folds, the touches a new Draft drops
+      store/tables.ts  the module's DDL, read once (`callTables`)
       store/tables.sql request (a call's request id and its stored result, `at` for forgetRequests), touch (a Draft's
                        version = sum of `k`: a row per writer; every 1,024th folds the rows it sees into one)
       identity.test.ts unit test of call identities
@@ -91,11 +92,14 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        pure, entry index.ts: expressions.ts (Key; `keyExpression`, `setExpression`, `searchExpression`,
                        the text width); paths.ts (the row times and their keys; `keyAt`: the key of a query path typed by
                        the schema; `valuePath`: the plugin path form); unit tests expressions.test.ts, paths.test.ts
-    versions/          row versions and what a reader sees; the only SQL on `ver`; entry index.ts (re-exports only)
+    versions/          row versions and what a reader sees: the DDL of `ver`, its statements and the fragments the bulk
+                       writes of other modules use (partial commits, generations, imports); entry index.ts (re-exports
+                       only)
       values.ts        FOREVER, CATALOG (the table whose rows are tables), MAX_UID
       rows.ts          rows of a table at a point: `getRow`, `listRows`, the catalog of a point read once per
                        transaction (`catalogRows`, `wrote`), `catalogRowWithLog`; `putRows`, `moveRow` with their facts
-                       and refusals (`noRow`, `exists`)
+                       and refusals (`noRow`, `exists`); unit test rows.test.ts
+      store/tables.ts  the module's DDL, read once (`versionTables`)
       store/tables.sql ver (+ note), its indexes (`ver_catalog`, the tombstone pass), visible(), continued, merged
       store/visibility.ts the reader predicates: `liveAt`, `visibleAt`, `inCut`, `lineageJoin`, `uidAmong`, `headOf`,
                        `UP_TO_DRAFT`, `ofTable`; the constants as literals the indexes repeat (`FOREVER_SQL`, `CATALOG_SQL`)
@@ -108,11 +112,12 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        diff, its counts, `hasChanges`, `changedRows`
       store/walk.ts    the compare walk in pages: the ranges, the one-sided tables, candidates in index order, a page
       store/merged.ts  `unmerged`: the merges of a Draft stop being whole
-      store/text.ts    `lit`, `seen`: visibility as SQL text for SQL composed as text; unit test text.test.ts
+      store/text.ts    `seen`: visibility as SQL text for SQL composed as text; unit test text.test.ts
     branches/          projects, branches, Head and Draft, lineage, revisions; entry index.ts (re-exports only)
       projects.ts      `alive`: a live project, else not_found
       listing.ts       the branch list (`branches`, `branchInfo`), `listed` (deletedAt once deleted)
       locks.ts         `lockDraft` (the `expectDraft` check through calls), `sourcePoint` (a merge's source held)
+      store/tables.ts  the module's DDL, read once (`branchTables`)
       store/tables.sql seq (steps by 2^32), project, branch (+ migrated, migrated_tables, sets; deleted, retention), stale,
                        rev (+ pin), lineage
       store/projects.ts a project with its main and its lineage row in one statement, a live project by name or id
@@ -243,7 +248,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     drafts/            commit.ts (fork, commit (whole or partial), revert, the Draft's version, change sets and their
                        publish or drop); revert.ts (full revert by detach, refused while a job runs)
   api/               the API (nothing below imports it)
-    create.ts          `create`: the pool, the parts, the job kinds registered, one worker; init and close
+    create.ts          `create`: the pool, the parts, the job kinds registered, one worker; init (the owners' DDL in order) and close
     context.ts         the parts of an engine (`compose`: classes Schemas and Edges, the hooks in order built-ins → references →
                        indexes → plugins, the write path) and a context at a point (`ctxOf`, `inTx`, `inDraft`)
     project.ts         the handle of a project: one line per public method, each a feature's call; plugin `api` merged per handle

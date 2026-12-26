@@ -14,7 +14,9 @@ import { importer } from '../operations/packages/import.ts';
 import { bulk } from '../data/rows/kinds.ts';
 import { purge, squash, seal } from '../operations/retention/retention.ts';
 import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps } from '../foundation/db/index.ts';
-import { writeTransaction } from '../versioning/calls/index.ts';
+import { callTables, writeTransaction } from '../versioning/calls/index.ts';
+import { branchTables } from '../versioning/branches/index.ts';
+import { versionTables } from '../versioning/versions/index.ts';
 import { compose } from './context.ts';
 import { runIndexJob } from '../data/indexes/index.ts';
 import { admin, newProject } from './admin.ts';
@@ -22,6 +24,9 @@ import { DEFAULT, scoped } from './project.ts';
 
 const SCAN_LIMIT = 10_000; // a table is big above SCAN_LIMIT versions
 const LEASE = 10_000;
+
+// The DDL of each module that owns tables, a table after the tables it references.
+const TABLES = [branchTables, versionTables, callTables];
 
 // The handles carry the public methods of the plugins given (a list written in the call, or one kept `as const`) and the
 // `audit` member of the recorder given; the root also the plugins' root methods.
@@ -75,7 +80,7 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
         await setupLock(c);
         const found = await stamps(c);
         if (!found) {
-          await createSchema(c);
+          await createSchema(c, TABLES);
           await newProject(parts.schemas, c, 'default');
         }
         await upgradeOwners(c, parts.storages, found ?? new Map([[ENGINE, FORMAT]]));

@@ -26,7 +26,7 @@ export async function getRow(q: Q, p: Point, tbl: string, id: string): Promise<S
 export const catalogRowWithLog = (q: Q, p: Point, id: string) => selectRow(q, p, { tbl: CATALOG, id }, true);
 
 export function listRows(q: Q, p: Point, tbl: string, page: Page = {}): Promise<Stored[]> {
-  if (tbl === CATALOG && !page.after && (page.limit ?? null) === null) {
+  if (tbl === CATALOG && page.after == null && page.limit == null) {
     return catalogRows(q, p);
   }
   return selectRows(q, p, tbl, page);

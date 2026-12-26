@@ -42,7 +42,7 @@ export async function insertRows(q: Q, p: Point, tbl: string, rows: Put[]): Prom
 }
 
 // A new version of row `row` in Draft `p` under id `to` (null: removed), unless another row there holds `to`. Returns
-// the uid written, if any.
+// the uid written when exactly one version was.
 export async function insertMove(q: Q, p: Point, row: RowKey, to: string | null): Promise<string | undefined> {
   const visibleIn = (v: string) => sql`visible(${ident(v)}.uid, ${ident(v)}.seq, ${p.branch}, ${p.rev})`,
     removing = sql`${to}::text is null`;
@@ -62,12 +62,12 @@ export async function insertMove(q: Q, p: Point, row: RowKey, to: string | null)
     ${ON_VERSION_CONFLICT}
     returning uid
   `);
-  return rows[0]?.uid;
+  return rows.length === 1 ? rows[0].uid : undefined;
 }
 
-// Consented loss: the number of rows in the step's log entry of catalog row `tbl`, at the job's generation.
-export const logLoss = (q: Q, job: { branch: number; seq: string | null }, tbl: string, rows: number) =>
+// Consented loss: the number of rows in the step's log entry of catalog row `tbl`, at generation `g`.
+export const logLoss = (q: Q, g: Point, tbl: string, rows: number) =>
   q.query(sql`
     update ver set data = jsonb_set(data, '{log,-1,loss}', to_jsonb(${rows}::int))
-    where tbl = ${CATALOG_SQL} and uid = ${tbl} and branch = ${job.branch} and seq = ${job.seq}
+    where tbl = ${CATALOG_SQL} and uid = ${tbl} and branch = ${g.branch} and seq = ${g.rev}
   `);

@@ -6,3 +6,4 @@ export { recorded, rollbackToSavepoint, savepoint } from './record.ts';
 export { checking, draftVersion, drafted, locked, untouched } from './drafts.ts';
 export { forgetRequests } from './store/requests.ts';
 export { touchesGone } from './store/touches.ts';
+export { tables as callTables } from './store/tables.ts';

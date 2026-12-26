@@ -14,7 +14,7 @@ export {
 export { VERSION, continues } from './store/tokens.ts';
 export { BULK_OFF, BULK_ON, INSERT_VERSION, NOW, ON_VERSION_CONFLICT, keptUpdated } from './store/writing.ts';
 export { unmerged } from './store/merged.ts';
-export { lit, seen } from './store/text.ts';
+export { seen } from './store/text.ts';
 export { catalogRowWithLog, catalogRows, getRow, listRows, moveRow, noRow, putRows, wrote } from './rows.ts';
 export { lossy, rowsAt, rowsByUid, taken, uidsById, versionedRows } from './store/rows.ts';
 export { logLoss } from './store/writes.ts';
@@ -29,3 +29,4 @@ export {
   type OneSided,
   type Range,
 } from './store/walk.ts';
+export { tables as versionTables } from './store/tables.ts';

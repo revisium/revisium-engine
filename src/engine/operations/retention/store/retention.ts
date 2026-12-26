@@ -63,7 +63,6 @@ export const unpinRev = (q: Q, rev: string) => pinRev(q, rev, null);
 
 // Projects: one by name, its row locked; its branches (live, or deleted with it) locked; its soft delete and restore
 // (its branches with it); every branch for its purge; the deleted ones.
-// A handle's project, by id: not_found once deleted, as every name in it (for the calls that name no branch).
 export const lockedProject = (q: Q, name: string) =>
   q.query(sql`select id, deleted::text from project where name = ${name} for update`);
 // The branches of a project locked: all of them (a purge), or those deleted at `deleted` (null: the live ones).

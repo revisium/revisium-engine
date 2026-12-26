@@ -3,8 +3,5 @@
 import { raw } from 'sql-template-tag';
 import { visibleAt } from './visibility.ts';
 
-// A SQL string literal.
-export const lit = (s: string) => `'${s.replaceAll("'", "''")}'`;
-
 export const seen = (v: string, branch: string, rev: string) =>
   visibleAt(v, { branch: raw(branch), rev: raw(rev) }).text;

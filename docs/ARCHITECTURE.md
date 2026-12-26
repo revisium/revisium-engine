@@ -28,6 +28,18 @@ rows through typed reads and write them through the engine's write path; a plugi
 SQL only for those. The audit module receives the facts noted during a call and writes them before that call's
 transaction commits.
 
+Two checks keep the structure, both part of `pnpm test`:
+- **The module gate** (`pnpm run check:structure`, dependency-cruiser). `tools/modules.json` lists the groups, lowest
+  first (`foundation`, `versioning`, `runtime`, `data`, `operations`, `api`), and the modules: each module's group,
+  the modules it may import and its files. The gate refuses an import outside the importer's list, an import into a
+  higher group, a cycle, an import of a file inside a module's folder other than its `index.ts`, a test importing
+  anything in `src/` but the package entry, an import that does not resolve, a file no entry reaches, and a file in
+  no module. The imports that break the map today are listed in `.dependency-cruiser-known-violations.json`; the gate
+  passes over them and fails on any other.
+- **The lint limits** (`.oxlintrc.json`). In a module's folder a file has at most 200 lines, a function at most 40
+  lines, 4 parameters, nesting 3 and complexity 10. A folder is held to them once its module is in the limits list.
+  The total line count is reported (`pnpm run lines`), never gated.
+
 ## The data model
 
 ```

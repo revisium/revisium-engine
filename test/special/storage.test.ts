@@ -275,7 +275,7 @@ void test('case 8: purged, switched and cleaned are called once each, with the i
   ]);
 });
 
-// The deps gate over an owner package (tools/deps.ts --gate-sql --tables: the core's schema and owner marks') and the
+// The SQL gate over an owner package (tools/sql-gate.ts --tables: the core's schema and owner marks') and the
 // catalog invariant: the core's objects are the same with and without owners.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 function gatePasses(files: Record<string, string>): boolean {
@@ -290,7 +290,7 @@ function gatePasses(files: Record<string, string>): boolean {
   }
   const tables = `${join(ROOT, 'src/engine/store/schema.sql')},${join(dir, 'marks.sql')}`;
   const tsx = join(ROOT, 'node_modules/.bin/tsx');
-  return spawnSync(tsx, ['tools/deps.ts', dir, '--gate-sql', '--tables', tables], { cwd: ROOT }).status === 0;
+  return spawnSync(tsx, ['tools/sql-gate.ts', dir, '--tables', tables], { cwd: ROOT }).status === 0;
 }
 const GATE: [string, Record<string, string>, boolean][] = [
   ['own tables and the contract', { 'store/notes.ts': "c.query('select what from notes_seen, ver, job')" }, true],

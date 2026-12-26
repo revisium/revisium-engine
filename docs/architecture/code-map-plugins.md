@@ -114,6 +114,7 @@ DATABASE_URL=postgres://… node --conditions=@revisium/source --import tsx --te
                                            one test file
 pnpm run build                             dist/: the compiled package and its declarations
 pnpm run consumer                          the packed package installed, typechecked and run by a clean consumer
-pnpm run lines                             line budgets per area (budgets.json); `pnpm run lines:test`: the suite's
+pnpm run check:structure                   the module gate: tools/modules.json, .dependency-cruiser.cjs
+pnpm run lines                             code lines per area, a report only
 pnpm run bench:scale -- <mode> [N]         the scale bench; the other benches: bench/README.md
 ```

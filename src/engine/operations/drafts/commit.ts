@@ -1,6 +1,7 @@
 // A branch's Draft as a whole: a fork, a commit (whole or a selection: partial.ts), a revert, the Draft's version; change
 // sets (changesets.ts), written under the exclusive branch lock (one row, one set) and published or dropped as a part.
 import type pg from 'pg';
+import type { Sql } from 'sql-template-tag';
 import {
   EngineError,
   type At,
@@ -17,10 +18,10 @@ import type { Work } from '../../runtime/jobs/control.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import { type Point, type Q, type Scope, lockProject, snapshot, point } from '../../foundation/db/index.ts';
 import { writeTransaction, drafted, draftVersion, noted } from '../../versioning/calls/index.ts';
-import { branchInfo, commitDraft, insertFork } from '../../versioning/branches/store/branches.ts';
+import { branchInfo, commitDraft, insertFork, lockDraft } from '../../versioning/branches/index.ts';
+import { hasChanges } from '../../versioning/versions/index.ts';
 import { dropOrphanIndexes, tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { revisions } from '../merge/store/history.ts';
-import { hasChanges, lockDraft } from '../../versioning/versions/store/versions.ts';
 import type { Schemas } from '../../data/tables/catalog.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import type { WritePath } from '../../data/rows/write.ts';
@@ -36,6 +37,7 @@ type Uses = {
   ctxOf: CtxOf;
   inDraft: InDraft;
   work: Work;
+  afterCommit: (branch: number) => Sql;
 };
 
 // A new branch sees its parent's lineage cut at the fork revision, plus itself. Under the project lock: the revision is
@@ -89,7 +91,7 @@ async function commitAll(engine: Uses, q: pg.PoolClient, s: Scope, branch: strin
   const head = await point(q, s, { branch, at: 'head' });
   if (!(await hasChanges(q, head, p))) throw new EngineError('no_changes', `the Draft of ${branch} equals its Head`);
   for (const pl of engine.plugins) await pl.beforeCommit?.(engine.ctxOf(q, p));
-  await commitDraft(q, p, o.message);
+  await commitDraft(q, p, engine.afterCommit(p.branch), o.message);
   noted('commit', () => ({ branch: p.branch, rev: p.rev, parent: head.rev }));
   return newest(q, s, branch);
 }

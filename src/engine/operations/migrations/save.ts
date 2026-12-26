@@ -12,7 +12,7 @@ import { type Scope, snapshot } from '../../foundation/db/index.ts';
 import { writeTransaction, untouched } from '../../versioning/calls/index.ts';
 import { identify } from '../../foundation/schema-model/tree.ts';
 import { version } from '../../foundation/schema-model/definitions.ts';
-import { CATALOG, getRow } from '../../versioning/versions/store/versions.ts';
+import { CATALOG, getRow } from '../../versioning/versions/index.ts';
 import { writeCatalog, type Schemas } from '../../data/tables/catalog.ts';
 import { migrateJob, type Args } from './job.ts';
 import { buildingJobs } from '../../data/indexes/index.ts';

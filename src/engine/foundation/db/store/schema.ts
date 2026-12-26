@@ -6,6 +6,8 @@ import { SCHEMA, ident } from './fragments.ts';
 // Each owner's DDL, in a fixed order: a table comes after the tables it references.
 const TABLES = [
   new URL('./tables.sql', import.meta.url),
+  new URL('../../../versioning/branches/store/tables.sql', import.meta.url),
+  new URL('../../../versioning/versions/store/tables.sql', import.meta.url),
   new URL('./schema.sql', import.meta.url),
   new URL('../../../versioning/calls/store/tables.sql', import.meta.url),
 ];

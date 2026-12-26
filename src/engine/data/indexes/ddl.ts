@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { SCHEMA } from '../../foundation/db/index.ts';
-import { FOREVER } from '../../versioning/versions/store/versions.ts';
+import { FOREVER } from '../../versioning/versions/index.ts';
 import { keyExpression, searchExpression, setExpression } from '../../versioning/keys/index.ts';
 import type { Spec } from './entries.ts';
 

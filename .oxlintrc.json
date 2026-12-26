@@ -27,6 +27,8 @@
       "files": [
         "src/engine/foundation/db/**/*.ts",
         "src/engine/versioning/calls/**/*.ts",
+        "src/engine/versioning/versions/**/*.ts",
+        "src/engine/versioning/branches/**/*.ts",
         "src/engine/versioning/keys/**/*.ts",
         "src/engine/data/indexes/**/*.ts",
         "src/audit/**/*.ts",

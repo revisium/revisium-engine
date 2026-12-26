@@ -15,7 +15,7 @@ import type { Put, Scope } from '../../foundation/db/index.ts';
 import { pending } from '../../versioning/calls/index.ts';
 import { rowsRefused } from '../../foundation/kit/data.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
-import { getRow, moveRow } from '../../versioning/versions/store/versions.ts';
+import { getRow, moveRow } from '../../versioning/versions/index.ts';
 import type { Compiled, Schemas } from '../tables/catalog.ts';
 import type { Edges } from '../refs/edges.ts';
 import { encodeNames } from '../refs/encode.ts';
@@ -161,7 +161,7 @@ export async function moveIn(
     async (ctx) => {
       const t = await engine.schemas.table(ctx.q, ctx.p, name);
       await expect(engine, ctx, t, name, [{ id, ...o }]);
-      const moved = () => moveRow(ctx.q, ctx.p, t.uid, id, to);
+      const moved = () => moveRow(ctx.q, ctx.p, { tbl: t.uid, id }, to);
       const uid = await engine.path.around(ctx, { kind: 'row', table: name, id, to }, moved);
       return one(await written(engine, ctx, [{ t, rows: [{ id: to ?? id, uid }] }]));
     },

@@ -1,7 +1,7 @@
 // The SQL of export and import (../export.ts, ../import.ts). An import's rows are written raw at its
 // generation G, of table `tbl`, against the base D the Draft is read at.
 import sql from 'sql-template-tag';
-import { CATALOG_SQL, NOW, BULK_ON, visibleAt, lineageJoin } from '../../../versioning/versions/store/fragments.ts';
+import { BULK_ON, CATALOG_SQL, lineageJoin, NOW, visibleAt } from '../../../versioning/versions/index.ts';
 import { constant, keyword, type Point, type Q } from '../../../foundation/db/index.ts';
 import { noted } from '../../../versioning/calls/index.ts';
 import type { Job } from '../../../runtime/jobs/jobs.ts';

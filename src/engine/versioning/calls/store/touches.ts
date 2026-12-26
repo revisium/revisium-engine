@@ -18,3 +18,6 @@ const touch = (p: Point) => sql`
   select ${p.branch}, ${p.rev}, sum(k) from d having count(*) > 0`;
 
 export const touchDraft = (q: Q, p: Point) => q.query(touch(p));
+
+// A statement of the branch's own: its Draft's touches go when the Draft gets a new number.
+export const touchesGone = (branch: number) => sql`delete from touch where branch = ${branch}`;

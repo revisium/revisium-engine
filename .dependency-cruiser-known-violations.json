@@ -1,20 +1,6 @@
 [
   {
     "type": "dependency",
-    "from": "src/engine/versioning/branches/store/branches.ts",
-    "to": "src/engine/operations/retention/store/retention.ts",
-    "unresolvedTo": "../../../operations/retention/store/retention.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "branches-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/operations/changes/diff.ts",
     "to": "src/engine/operations/merge/merge.ts",
     "unresolvedTo": "../merge/merge.ts",
@@ -393,20 +379,6 @@
     "rule": {
       "severity": "error",
       "name": "tables-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/versioning/branches/store/branches.ts",
-    "to": "src/engine/operations/retention/store/retention.ts",
-    "unresolvedTo": "../../../operations/retention/store/retention.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "versioning-never-imports-a-higher-group"
     }
   }
 ]

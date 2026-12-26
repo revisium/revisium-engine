@@ -14,8 +14,9 @@ import { writeTransaction, type Upkeep } from '../versioning/calls/index.ts';
 import { leaveSets } from '../operations/partial/store/changesets.ts';
 import { reads } from '../data/reads/store/reads.ts';
 import { versionsOf } from '../data/reads/rows.ts';
-import { alive } from '../operations/retention/store/retention.ts';
-import { CATALOG, getRow } from '../versioning/versions/store/versions.ts';
+import { alive } from '../versioning/branches/index.ts';
+import { afterCommit } from '../operations/retention/store/retention.ts';
+import { CATALOG, catalogRowWithLog, getRow } from '../versioning/versions/index.ts';
 import { Schemas, kindOf, writeCatalog } from '../data/tables/catalog.ts';
 import { dropOrphanIndexes, indexHooks, registerIndexes, specsOfTable } from '../data/indexes/index.ts';
 import { writePath } from '../data/rows/write.ts';
@@ -82,7 +83,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
       },
       setSchema: async (name, edit) => {
         // the rest of the data (the log) is kept
-        const r = (await getRow(q, p, CATALOG, name, true))!;
+        const r = (await catalogRowWithLog(q, p, name))!;
         await writeCatalog(q, p, [{ id: name, data: { ...r.data, schema: edit(r.data.schema) } }]);
       },
       enqueue: (j) => enqueue(q, p.branch, j),
@@ -143,6 +144,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
     writeTransaction: <T>(fn: (c: pg.PoolClient) => Promise<T>) => writeTransaction(db, fn),
     rec,
     upkeep,
+    afterCommit,
     dropOrphanIndexes,
   };
 }

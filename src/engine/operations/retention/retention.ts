@@ -15,11 +15,10 @@ import { admit } from '../../runtime/draft-guard/guards.ts';
 import { enqueue, type Work as Control } from '../../runtime/jobs/control.ts';
 import type { Job, Kind } from '../../runtime/jobs/jobs.ts';
 import { dropJob } from '../../runtime/jobs/store/jobs.ts';
-import { branchInfo } from '../../versioning/branches/store/branches.ts';
+import { alive, branchInfo, fence } from '../../versioning/branches/index.ts';
 import { dropIndex, orphanIndex } from '../../data/indexes/index.ts';
 import {
   admitPurge,
-  alive,
   branchPolicy,
   deletedAncestors,
   dropVersions,
@@ -46,7 +45,6 @@ import {
 import { lockProject, point, SNAPSHOT, transaction, type Q, type Scope } from '../../foundation/db/index.ts';
 import { forgetRequests, writeTransaction } from '../../versioning/calls/index.ts';
 import { advance, type Group } from '../../runtime/generations/store/chunks.ts';
-import { fence } from '../../versioning/versions/store/versions.ts';
 import type { Storage } from '../../runtime/plugin-host/storage.ts';
 
 type Work = Pick<Control, 'operation' | 'gone'>;

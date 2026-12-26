@@ -2,7 +2,7 @@
 import sql, { empty } from 'sql-template-tag';
 import { EngineError, type Retention } from '../../../foundation/types/types.ts';
 import { CHUNK, page, walked, type Group } from '../../../runtime/generations/store/chunks.ts';
-import { BULK_ON, CATALOG_SQL, FOREVER_SQL, headOf } from '../../../versioning/versions/store/fragments.ts';
+import { BULK_ON, CATALOG_SQL, FOREVER_SQL, headOf } from '../../../versioning/versions/index.ts';
 import { constant, keyword, type Q } from '../../../foundation/db/index.ts';
 import { noted } from '../../../versioning/calls/index.ts';
 import { UNFINISHED, UPKEEP_KINDS, firstJob } from '../../../runtime/jobs/store/jobs.ts';
@@ -64,10 +64,6 @@ export const unpinRev = (q: Q, rev: string) => pinRev(q, rev, null);
 // Projects: one by name, its row locked; its branches (live, or deleted with it) locked; its soft delete and restore
 // (its branches with it); every branch for its purge; the deleted ones.
 // A handle's project, by id: not_found once deleted, as every name in it (for the calls that name no branch).
-export async function alive(q: Q, project: number) {
-  const { rowCount } = await q.query(sql`select from project where id = ${project} and deleted is null`);
-  if (!rowCount) throw new EngineError('not_found', 'no such project');
-}
 export const lockedProject = (q: Q, name: string) =>
   q.query(sql`select id, deleted::text from project where name = ${name} for update`);
 // The branches of a project locked: all of them (a purge), or those deleted at `deleted` (null: the live ones).

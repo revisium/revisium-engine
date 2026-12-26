@@ -14,8 +14,7 @@ import {
 } from '../../../foundation/types/types.ts';
 import { changed } from '../../../foundation/kit/data.ts';
 import sql from 'sql-template-tag';
-import { CATALOG, FOREVER } from '../../../versioning/versions/store/versions.ts';
-import { inCut, lineageJoin, type Reader } from '../../../versioning/versions/store/fragments.ts';
+import { CATALOG, FOREVER, inCut, lineageJoin, type Reader } from '../../../versioning/versions/index.ts';
 import { point, revNumber, type Point, type Q, type Scope } from '../../../foundation/db/index.ts';
 
 // The migration steps a table's catalog version holds and the version before it does not.

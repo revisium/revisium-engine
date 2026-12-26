@@ -19,7 +19,7 @@ import { removeAt } from '../../runtime/generations/store/generation.ts';
 import { lockBranchKeys, lockRowKeys, type Point, type Put, type Q } from '../../foundation/db/index.ts';
 import { noted } from '../../versioning/calls/index.ts';
 import { rowsRefused } from '../../foundation/kit/data.ts';
-import { putRows } from '../../versioning/versions/store/versions.ts';
+import { putRows } from '../../versioning/versions/index.ts';
 
 export const BULK = 500; // a change locking more keys than this takes one branch-wide lock instead
 

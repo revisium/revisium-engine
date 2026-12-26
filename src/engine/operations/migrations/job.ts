@@ -27,15 +27,15 @@ import type { WritePath } from '../../data/rows/write.ts';
 import { ID, atNode, nodes, ordered, type Node, type Refs } from '../../foundation/schema-model/tree.ts';
 import { projected } from '../../foundation/schema-model/stored.ts';
 import { migrationCopy, transform } from './store/transform.ts';
-import { holdMigration, takeMigration } from '../../versioning/branches/store/branches.ts';
-import { CATALOG, getRow, logLoss } from '../../versioning/versions/store/versions.ts';
+import { holdMigration, takeMigration } from '../../versioning/branches/index.ts';
+import { catalogRowWithLog, logLoss } from '../../versioning/versions/index.ts';
 import { castFailed } from '../../runtime/generations/generation.ts';
 
 // The one way a step reaches the log: the catalog row of table or definition `name` (data = schema and log) gets the
 // step's schema and the entry appended (ops without table names: the entry belongs to its row). A save that runs no
 // job calls it too.
 async function logStep(q: Q, p: Point, name: string, schema: object, entry: LogEntry) {
-  const r = await getRow(q, p, CATALOG, name, true);
+  const r = await catalogRowWithLog(q, p, name);
   const ops = entry.ops.map(
     ({ table: _, definition: __, ...o }: LogOp & { table?: string; definition?: string }) => o as LogOp,
   );
@@ -301,7 +301,7 @@ export const migrate = (engine: Uses): Kind => ({
       );
     for (const [tbl, ids] of Object.entries(job.plan.loss ?? {}) as [string, string[]][])
       // consented loss: distinct rows, in the step's entry
-      await logLoss(q, tbl, job.branch, ids.length, job.seq);
+      await logLoss(q, job, tbl, ids.length);
   },
 
   declare: (q: Q, job) => declareTargets(engine, q, job, job.plan.targets),

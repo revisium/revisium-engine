@@ -1,7 +1,7 @@
 // Walking a run of revisions in chunks (the squash sweep, the seal, a job's cleanup): a group, its next page, its advance.
 // The chunk sizes of jobs, and a pass's next page.
 import sql, { join } from 'sql-template-tag';
-import { MAX_UID } from '../../../versioning/versions/store/versions.ts';
+import { MAX_UID } from '../../../versioning/versions/index.ts';
 import { constant, ident, keyword } from '../../../foundation/db/index.ts';
 
 export const CHUNK = 1000;

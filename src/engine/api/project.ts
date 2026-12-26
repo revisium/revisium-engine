@@ -52,7 +52,7 @@ import {
   removeFromChangeSet,
   revert,
 } from '../operations/drafts/commit.ts';
-import { branches } from '../versioning/branches/store/branches.ts';
+import { branches } from '../versioning/branches/index.ts';
 import {
   createDefinition,
   createTable,

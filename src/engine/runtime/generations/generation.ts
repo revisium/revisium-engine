@@ -12,7 +12,8 @@ import type { Job, Kind, Pass, Row } from '../jobs/jobs.ts';
 import { type Put, type Q, freshStatistics, releaseSavepoint } from '../../foundation/db/index.ts';
 import { rollbackToSavepoint, savepoint, noted } from '../../versioning/calls/index.ts';
 import { sweptDone, saveJob } from '../jobs/store/jobs.ts';
-import { switchDraft } from '../../versioning/branches/store/branches.ts';
+import { fence, switchDraft } from '../../versioning/branches/index.ts';
+import { CATALOG, rowsAt } from '../../versioning/versions/index.ts';
 import {
   copyPage,
   copyRows,
@@ -31,7 +32,6 @@ import {
   takeDirty,
 } from './store/generation.ts';
 import { JOB_CHUNK, SWEEP, advance as nextPage, type Group } from './store/chunks.ts';
-import { CATALOG, fence, rowsAt } from '../../versioning/versions/store/versions.ts';
 import { FIRST_N } from '../../foundation/kit/data.ts';
 
 // Rows left to replay under the fence; the larger bound after DRAINS stalled replays.

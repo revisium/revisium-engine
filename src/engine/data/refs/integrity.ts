@@ -13,7 +13,7 @@ import { FIRST_N, seq, uniq } from '../../foundation/kit/data.ts';
 import type { Ctx, Event, Moved, Plugin, Table } from '../../runtime/plugin-host/plugin.ts';
 import { format, rewith } from '../../foundation/schema-model/tree.ts';
 import { valuePath } from '../../versioning/keys/index.ts';
-import { CATALOG } from '../../versioning/versions/store/versions.ts';
+import { CATALOG } from '../../versioning/versions/index.ts';
 import { PROBE, type Derivation, type Write } from '../derive/dependants.ts';
 import { FIELDS, TABLES, fieldsOf, namedRefusal, repair, uidOf, type Edge, type Edges, type Target } from './edges.ts';
 import { readable } from './encode.ts';

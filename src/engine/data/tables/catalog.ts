@@ -23,7 +23,7 @@ import type { InDraft } from '../../runtime/draft-guard/guards.ts';
 import type { Ctx, Kind, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import { snapshot, type Point, type Put, type Q, type Scope, type Stored } from '../../foundation/db/index.ts';
 import { drafted } from '../../versioning/calls/index.ts';
-import { CATALOG, getRow, listRows, moveRow, putRows } from '../../versioning/versions/store/versions.ts';
+import { CATALOG, catalogRows, getRow, moveRow, putRows } from '../../versioning/versions/index.ts';
 import type { WritePath } from '../rows/write.ts';
 
 export const DEF = 'project:';
@@ -57,7 +57,7 @@ export function expectVersion(rows: Stored[], id: string, expect?: string) {
 
 export async function catalog(q: Q, p: Point, whole = false) {
   // whole: with the migration logs
-  const content = await listRows(q, p, CATALOG, null, null, whole);
+  const content = await catalogRows(q, p, whole);
   const of = (k: string) => content.filter((r) => kindOf(r.id) === k);
   return { content, tables: of('table'), defs: of('def') } as Record<'content' | 'tables' | 'defs', Stored[]>;
 }
@@ -263,7 +263,9 @@ export async function moveTable(
     op,
     async (ctx) => {
       expectVersion((await catalog(ctx.q, ctx.p)).content, name, o.expect);
-      await path.around(ctx, { kind: 'table', table: name, to }, () => moveRow(ctx.q, ctx.p, CATALOG, name, to));
+      await path.around(ctx, { kind: 'table', table: name, to }, () =>
+        moveRow(ctx.q, ctx.p, { tbl: CATALOG, id: name }, to),
+      );
       return drafted(ctx.q, ctx.p);
     },
     checked,
@@ -300,7 +302,7 @@ export const deleteDefinition = (
       const users = content.filter((r) => refsIn(r.data.schema).includes(id)).map((r) => ({ table: r.id }));
       if (users.length)
         throw new EngineError('in_use', `definition ${name} is used by ${users.map((u) => u.table).join(', ')}`, users);
-      await moveRow(ctx.q, ctx.p, CATALOG, id, null);
+      await moveRow(ctx.q, ctx.p, { tbl: CATALOG, id }, null);
       return drafted(ctx.q, ctx.p);
     },
     o.expect !== undefined,

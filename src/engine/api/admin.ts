@@ -5,10 +5,9 @@ import type { Q, Scope } from '../foundation/db/index.ts';
 import { writeTransaction, noted, pending } from '../versioning/calls/index.ts';
 import { identify } from '../foundation/schema-model/tree.ts';
 import { projectRetention } from '../operations/retention/retention.ts';
-import { projectList } from '../operations/retention/store/retention.ts';
-import { commitDraft, insertProject, listed, liveProject } from '../versioning/branches/store/branches.ts';
+import { afterCommit, projectList } from '../operations/retention/store/retention.ts';
+import { commitDraft, insertProject, listed, liveProject, lockDraft } from '../versioning/branches/index.ts';
 import { revisionOf } from '../operations/merge/store/history.ts';
-import { lockDraft } from '../versioning/versions/store/versions.ts';
 import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../data/tables/catalog.ts';
 import type { Core } from './context.ts';
 import { DEFAULT, scoped } from './project.ts';
@@ -24,7 +23,7 @@ export async function newProject(schemas: Schemas, q: Q, name: string, root = 'm
     p,
     Object.entries(schemas.shipped).map(([id, schema]) => ({ id, data: { schema: identify(schema) } })),
   );
-  await commitDraft(q, p);
+  await commitDraft(q, p, afterCommit(p.branch));
   return s;
 }
 

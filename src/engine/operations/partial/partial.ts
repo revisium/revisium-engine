@@ -9,6 +9,7 @@
 // A merged row goes through plugins `prepare` (e.g. computed fields follow the merged inputs) and must be valid
 // (e.g. a union discriminator taken alone is not). Refusal: incomplete_selection.
 import pg from 'pg';
+import type { Sql } from 'sql-template-tag';
 import { EngineError, type Path, type Select } from '../../foundation/types/types.ts';
 import { catalog, type Schemas } from '../../data/tables/catalog.ts';
 import { refsIn } from '../../foundation/schema-model/definitions.ts';
@@ -16,9 +17,9 @@ import { get, graft, pathChecked, uniq } from '../../foundation/kit/data.ts';
 import type { CtxOf, Moved, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import type { WritePath } from '../../data/rows/write.ts';
-import { dropMigration, insertRev, lockBranch, moveHead } from '../../versioning/branches/store/branches.ts';
+import { dropMigration, insertRev, lockBranch, moveHead } from '../../versioning/branches/index.ts';
+import { CATALOG, hasChanges, rowsAt, taken, uidsById } from '../../versioning/versions/index.ts';
 import { nextRev, publish, unmerge, unpublish, writtenAt } from './store/partial.ts';
-import { CATALOG, hasChanges, rowsAt, taken, uidsById } from '../../versioning/versions/store/versions.ts';
 import type { Point, Put } from '../../foundation/db/index.ts';
 import { noted } from '../../versioning/calls/index.ts';
 
@@ -48,9 +49,20 @@ export const items = <S extends Select>(
 
 const tablesAt = async (q: pg.PoolClient, p: Point) => new Map((await catalog(q, p)).content.map((r) => [r.uid, r.id]));
 
+// The parts a partial commit or revert uses; `afterCommit`: what a commit's statement also queues.
+type Uses = {
+  plugins: Plugin[];
+  hooks: Plugin[];
+  schemas: Schemas;
+  edges: Edges;
+  path: WritePath;
+  ctxOf: CtxOf;
+  afterCommit: (branch: number) => Sql;
+};
+
 // `branch`: the id of a branch the caller has locked (lockDraft).
 export async function partial(
-  engine: { plugins: Plugin[]; hooks: Plugin[]; schemas: Schemas; edges: Edges; path: WritePath; ctxOf: CtxOf },
+  engine: Uses,
   c: pg.PoolClient,
   branch: number,
   select: Select[] | Item[],
@@ -206,7 +218,7 @@ export async function partial(
     const fields = [];
     for (const x of fielded) fields.push({ tbl: x.tbl, uid: x.uid, id: x.id!, ...(await merge(x, prev, now)) });
     await publish(c, draft, r, ids(chosen.filter((x) => whole.has(x.uid))), fields);
-    await insertRev(c, b.id, r, message); // its seal and a policy's run queued (retention.ts)
+    await insertRev(c, { branch: b.id, rev: r }, engine.afterCommit(b.id), message); // its seal and a policy's run queued
     noted('commit', () => ({ branch: b.id, rev: r, parent: b.head, partial: part() }));
     await moveHead(c, b.id, r, inMigration);
     result = { branch: b.id, rev: r };

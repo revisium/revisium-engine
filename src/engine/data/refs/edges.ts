@@ -11,7 +11,7 @@ import { get, map, underPattern } from '../../foundation/kit/data.ts';
 import type { Ctx, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import { catalog } from '../tables/catalog.ts';
 import { fields, format, type Node } from '../../foundation/schema-model/tree.ts';
-import { CATALOG } from '../../versioning/versions/store/versions.ts';
+import { CATALOG } from '../../versioning/versions/index.ts';
 
 // The targets of table and field references.
 export const TABLES = '#tables';

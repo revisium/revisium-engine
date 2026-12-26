@@ -4,8 +4,7 @@
 import type { Backlink } from '../../../foundation/types/types.ts';
 import { keyExpression, setExpression, valuePath } from '../../../versioning/keys/index.ts';
 import sql, { empty, join, raw, type Sql } from 'sql-template-tag';
-import { rowsByUid } from '../../../versioning/versions/store/versions.ts';
-import { UP_TO_DRAFT, liveAt, uidAmong, visibleAt } from '../../../versioning/versions/store/fragments.ts';
+import { liveAt, rowsByUid, uidAmong, UP_TO_DRAFT, visibleAt } from '../../../versioning/versions/index.ts';
 import { keyword, type Point, type Q } from '../../../foundation/db/index.ts';
 import { seq } from '../../../foundation/kit/data.ts';
 import { format, segments } from '../../../foundation/schema-model/tree.ts';

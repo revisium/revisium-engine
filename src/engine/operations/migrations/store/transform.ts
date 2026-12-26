@@ -1,7 +1,7 @@
 // One migration op -> one step of a jsonb transform (generated SQL). Ops of one table chain into one pass over its rows.
 import { createHash } from 'node:crypto';
 import { EngineError, type LogOp, type Path } from '../../../foundation/types/types.ts';
-import { lit, seen } from '../../../versioning/versions/store/versions.ts';
+import { lit, seen } from '../../../versioning/versions/index.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 
 // A strict JSON-number text: no spaces, NaN or Infinity, which ::numeric would accept.

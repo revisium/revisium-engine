@@ -3,14 +3,14 @@
 import sql, { empty, type Sql } from 'sql-template-tag';
 import { run, whereSql } from '../../../data/reads/store/query.ts';
 import { JOB_CHUNK, from, page, walked, type Group } from './chunks.ts';
-import { seen } from '../../../versioning/versions/store/versions.ts';
 import {
   BULK_OFF,
   BULK_ON,
   INSERT_VERSION,
   ON_VERSION_CONFLICT,
+  seen,
   visibleAt,
-} from '../../../versioning/versions/store/fragments.ts';
+} from '../../../versioning/versions/index.ts';
 import { constant, keyword, type Point, type Q } from '../../../foundation/db/index.ts';
 import type { Copy, Row } from '../../jobs/jobs.ts';
 

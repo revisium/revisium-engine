@@ -6,10 +6,10 @@ export * from './engine/foundation/types/types.ts';
 
 // The shipped plugins and the public methods they add to a handle. `Plugin` is opaque: its members are not part of the
 // public contract in 1.0 (no plugins of one's own); a plugin is passed to `create` as it is.
-export { links, tableRefs, fieldRefs, type LinksApi } from './plugins/links/links.ts';
+export { links, tableRefs, fieldRefs, type LinksApi } from './plugins/links/index.ts';
 export { formulas } from './plugins/formulas/formulas.ts';
-export { files, filesPlugin, type FilesAdmin, type FilesApi } from './plugins/files/files.ts';
-export { system } from './plugins/system/system.ts';
+export { files, filesPlugin, type FilesAdmin, type FilesApi } from './plugins/files/index.ts';
+export { system } from './plugins/system/index.ts';
 export type { Plugin } from './plugins/authoring.ts';
 
 // The schema builder: `s` writes the JSON Schema document a table or a definition takes; the types are what its methods
@@ -42,4 +42,4 @@ export {
   type LogFilter,
   type Revision as AuditRevision,
   type Writer,
-} from './audit/audit.ts';
+} from './audit/index.ts';

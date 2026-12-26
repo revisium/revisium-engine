@@ -9,28 +9,69 @@ Code map pages: [the base](code-map.md), [how the base works](code-map-rules.md)
 
 ```
 src/index.ts         the package's one entry point: re-exports only (see Package)
-src/plugins/links/links.ts
-                       x-link: the kinds builtin:Link, LinkPair, TableRef, FieldRef; declares the value edge; backlinks,
-                       backlinkCounts, linksFrom, references (LinksApi)
+src/plugins/links/    x-link, x-table, x-field ([links.md](links.md)); entry index.ts (re-exports only)
+  plugin.ts            the plugins `links`, `tableRefs`, `fieldRefs`: a keyword, its edge, its kinds
+  kinds.ts             the kinds builtin:Link, LinkPair, TableRef, FieldRef: their arguments and the node each writes
+  api.ts               LinksApi: backlinks, backlinkCounts, linksFrom, references over the base's references, paged
+  kinds.test.ts        unit tests of kinds.ts
 src/plugins/formulas/formulas.ts
                        x-formula: the kind builtin:Formula over @revisium/formula (compileRow); the engine gives types, links and
                        referrers as host reads, read edges from legs, cycles across tables, the moves of a rename,
                        checkPartial; notes
-src/plugins/files/files.ts
-                       x-file: pending on write, beforeCommit refusal, upload (on each handle; conflicts with the description and
-                       other projects' holds), restore on import (shared or pending); a held file's receipt from the ledger;
-                       ships builtin:File (versions 1 to 3)
-  store/               holds.ts (the plugin's only SQL: file-key holds by project, an import's staged holds, a purged
-                       project's holds released into `freed`, freed keys and forgetting them), schema.sql (its tables)
-src/plugins/system/system.ts
-                       x-sys: ships builtin:createdAt|updatedAt|id|version, filled in prepare, id follows rename (through the
-                       write path)
-src/schema/          the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids
+src/plugins/files/    x-file ([files.md](files.md)); entry index.ts (re-exports only)
+  plugin.ts            `filesPlugin(version)` and `files`: prepare (a write or an import), beforeCommit, assets, api, storage
+  releases.ts          builtin:File versions 1 to 3, each version's blank members; File, Info
+  values.ts            the file values of a row at every x-file path; an asset (export's files.ndjson entry) per file
+  writes.ts            a write: a file keeps a stored version's members (uploaded wins), else the project's hold, else
+                       it is pending
+  restore.ts           an import: a file held alike (id, hash, size) is shared and held by the job, else pending
+  upload.ts            `upload`: the file marked uploaded through the row write, its refusals, its hold
+  commit.ts            beforeCommit: the refusal `upload_pending` naming the rows
+  api.ts               FilesApi: `upload`, `usage` on each handle
+  storage.ts           the owned storage `files` and FilesAdmin (root only): the store a hook opens (`own(FILES)`:
+                       holds, freed keys, usage; a freed key takes no hold), staged holds promoted at a package job's
+                       switch, released at its cleanup, a purged project's released
+  tables.ts            a table of the point by name (not_found)
+  store/               holds.ts (file-key holds by project, staged by a job, locked in key order; their release into
+                       `freed`; usage), freed.ts (freed keys and forgetting them), schema.sql (its tables)
+  values.test.ts       unit tests of values.ts
+src/plugins/system/   x-sys (API.md §14): shown on read, never stored; entry index.ts (re-exports only)
+  plugin.ts            the plugin: strips the fields in prepare, checks a saved schema in after, shows them in project
+  builtins.ts          builtin:createdAt|updatedAt|id|version, the documents it ships
+  fields.ts            the system fields of a node tree and the depth each is projected from; none inside array items
+  rows.ts              a write's data without them; a read's data with the row version's facts (its columns, `version`)
+  schema.ts            a saved schema's refusals: inside array items, a field turned into or from a system field
+  rows.test.ts         unit tests of rows.ts
+src/schema/          the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids;
+                       entry index.ts (re-exports only)
+  builder.ts           `s`: the scalar, object, array, dictionary and union fields, the kinds' uses, def, local, table,
+                       edit; File (File@3 as read)
+  use.ts               class Use: a node and what its value is (optional, computed, indexed paths); `use` of a kind;
+                       the row types Any, Shape, Obj
+  field.ts             class Field: the chainers of a plain node (default, nullable, min, max, pattern, formula, param)
+  def.ts               class Def: a definition, its `$ref` use and arguments; the slots it declares
+  root.ts              the root keywords a table and an edit share (`x-indexes` in normal form, `$defs`); class Table
+  editor.ts            class Editor and `edit`: move, add, remove, change of a stored document by path
+  shape.ts             an object node of a shape, its indexed paths, the text form of a path
+  types.ts             Json, Keys, Scalar
+  shape.test.ts        unit tests of shape.ts
 src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
-                       (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase
-  audit.ts             `audit({ level, keep })`: the op table, events and edits of a call, the handles' `audit` members
-  store/               journal.ts (events, edits, log, digests, erase), edits.ts (the writer join, editors, windows, the cut),
-                       reads.ts (the core tables it reads: dated rows, a row's versions), schema.sql (its tables, storage `audit`)
+                       (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase;
+                       entry index.ts (re-exports only)
+  recorder.ts          `audit({ level, keep })`: the level held, what it takes, `record` (a call's records, the hourly cut)
+  records.ts           a call's events (its own by the op table, one per job phase and squash) and its edits
+  ops.ts               the op table: the level each op is recorded from and the detail its event keeps
+  levels.ts            the levels and a settable one
+  keep.ts              the windows a host may set, the fallback, one step of the cut
+  api.ts               AuditApi and its types: log, blame, history, editors, digests on a project handle
+  admin.ts             AuditAdmin: the root's member, log of any project, level, erase, windows, cut
+  storage.ts           the owned storage `audit`: its tables and the cut job
+  open.ts              the store a hook opens (`own(storage)`): the reads, writers, editors, log, digests, erase, windows
+  store/               journal.ts (the records a call keeps, its actor), log.ts (log and digests by project), edits.ts
+                       (the writer join, editors), cut.ts (the cut, the windows stored), actors.ts (erase),
+                       fragments.ts (an actor as `by`, an ISO time, a table's name), reads.ts (the core tables it
+                       reads: dated rows, a row's versions), schema.sql (its tables, storage `audit`)
+  records.test.ts      unit tests of records.ts
 src/plugins/authoring.ts
                        the contract the shipped plugins and the audit module import (re-exports of the base)
 test/                the suite: DSL chains against a model, invariants, random chains, unit, special proofs
@@ -68,6 +109,15 @@ await project.setSchema('main', 'products', s.edit(read, (t) => t.move('name', '
 - The engine's methods take the builder's objects as they are (`createTable`, `setSchema`: `{ schema }`;
   `createDefinition`, `setDefinition`: `{ name, schema }`).
 - The builder never writes `x-id` or `x-order`: the engine assigns ids and takes the declaration order.
+- `nullable()` widens one type to `[type, "null"]` (an enum also gets `null` among its values) and adds a `null` arm to a
+  union; any other node is an error. `formula(expression)` keeps the chain's `title` and `description` on the use.
+- `.index()` on a field is an entry of that one field; `s.table(...).index(paths)` is one entry over several, `.search()`
+  the search entry. Entries are kept in the engine's normal form (distinct, sorted by their JSON text).
+- The editor's paths are text (`a.b`, `a[]`). `move` puts a node under any parent, required as it was (under the same
+  parent: in its place); `add` and `change` bring the entries of the field's `.index()` marks, `remove` drops the
+  entries naming the field; `change` passes the stored node (optional when not required) and keeps its `x-id`, so a
+  new type is a cast. A path whose parent is not there is an error, and so is a `move` or `change` of an
+  absent field; `remove` of an absent field changes nothing.
 - `s.edit(read, fn)` is pure: it changes a document as `schema()` or `definition()` read it (every untouched node, a
   moved one and a changed one keep their `x-id`) and returns `{ name, schema, expect }` for `setSchema` /
   `setDefinition`. The engine derives the migration and refuses the save (`conflict`) when the document changed since

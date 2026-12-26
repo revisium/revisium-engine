@@ -471,6 +471,18 @@ void test('history: each version of a row with its writer and its revision, a pa
   assert.deepEqual([removal.kind, removal.writer?.by], ['removed', { id: 'bob' }], 'a removal by its caller');
 });
 
+void test('history: a wider options object pages the row it names, whatever else the object holds', async () => {
+  const { e } = await audited('history_options', module({ level: 'edits' }));
+  await e.with(alice).put('main', 'books', 'war-and-peace', { title: 'War and Peace, 1869' });
+  const paging = { limit: 10, table: 'authors', id: 'anna-karenina' };
+  const page = await e.audit.history(draft, 'books', 'war-and-peace', paging);
+  assert.deepEqual(
+    page.items.map((i) => i.kind),
+    ['changed', 'added'],
+  );
+  assert.deepEqual(page.items[0].writer?.by, { id: 'alice' });
+});
+
 // A commit queues the cut at most hourly; `cut()` runs one step. An edit's or event's age, and an edit of a whole table
 // (as an apply's), are forged through the side connection.
 void test('the cut: edits out of the window go into daily digests, a purged project’s all; then events out of theirs', async () => {

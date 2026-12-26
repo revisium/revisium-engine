@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
 import type { ApplyResult, Project } from '@revisium/engine';
-import { CATALOG } from '../src/engine/store/fragments.ts';
+import { CATALOG } from '../src/engine/versioning/versions/store/fragments.ts';
 import { DB, PUT_MAX, SIDE, make, putAll } from './engine.ts';
 
 const mode = process.argv[2] ?? 'io',

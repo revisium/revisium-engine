@@ -30,14 +30,14 @@ transaction commits.
 
 Two checks keep the structure, both part of `pnpm test`:
 - **The module gate** (`pnpm run check:structure`, dependency-cruiser with `.dependency-cruiser.cjs`). The config lists
-  the groups, lowest first (`foundation`, `versioning`, `runtime`, `data`, `operations`, `api`), each module's files and
-  the modules it may import. The gate refuses an import outside the importer's list, an import into a higher group, an
-  import upward across the base's layer folders while they exist, a cycle, an import of a file inside a module's folder
-  other than its `index.ts` once it has one, anything outside `src/` importing `src/` but through the package entry, the
-  database packages imported outside a `store/` folder, an import that does not resolve, a file in no module, an orphan
-  and a file no entry reaches. The imports that break the map today are listed in
-  `.dependency-cruiser-known-violations.json` (dependency-cruiser's baseline); the gate passes over them and fails on
-  any other, and a pull request is checked against its base branch's list, so the list only shrinks.
+  the groups, lowest first (`foundation`, `versioning`, `runtime`, `data`, `operations`, `api`, the folders of
+  `src/engine/`), each module's folder and the modules it may import. The gate refuses an import outside the importer's
+  list, an import into a higher group, a cycle, an import of a file inside a module's folder other than its `index.ts`
+  once it has one, anything outside `src/` importing `src/` but through the package entries, the database packages
+  imported outside a `store/` folder, an import that does not resolve, a file in no module, an orphan and a file no
+  entry reaches. The imports that break the map today are listed in `.dependency-cruiser-known-violations.json`
+  (dependency-cruiser's baseline); the gate passes over them and fails on any other, and a pull request is checked
+  against its base branch's list, so the list only shrinks.
 - **The lint limits** (`.oxlintrc.json`). In a module's folder a file has at most 200 lines, a function at most 40
   lines, 4 parameters, nesting 3 and complexity 10. A folder is held to them once its module is in the limits list.
   No line count is gated.

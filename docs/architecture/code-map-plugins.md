@@ -79,7 +79,7 @@ await project.setSchema('main', 'products', s.edit(read, (t) => t.move('name', '
 (no source maps), which is all the tarball ships besides the README and the license. It has one export, `.` →
 `dist/index.js` with its declarations, and a deep import (`@revisium/engine/plugins`, any file)
 fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/index.ts` only re-exports:
-- `create` (also the default export), the public types of `src/engine/contract/types.ts`, `EngineError`;
+- `create` (also the default export), the public types of `src/engine/foundation/types/types.ts`, `EngineError`;
 - the plugins `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `filesPlugin`, `system`, their `LinksApi`,
   `FilesApi`, `FilesAdmin`;
 - `Plugin` and `Recorder`, opaque types (their members are not public in 1.0); the rest of `src/plugins/authoring.ts`
@@ -90,7 +90,7 @@ fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/index.ts` only re-exports:
 `bench/consumer.ts` asserts the exact list of runtime exports and that an import of each dropped name fails. Importing the root sets nothing up: plugins and the audit module
 stay plain values until `create` takes them; the base and the files plugin read their own `schema.sql` as they load.
 
-`store/schema.sql` ships beside `store/tx.js`, which reads it: the build copies each `schema.sql` into `dist/`
+`foundation/db/store/schema.sql` ships beside `store/tx.js`, which reads it: the build copies each `schema.sql` into `dist/`
 (`tools/copy-sql.mjs`). Tests and benches import the root by the package name (a package imports itself) and get the
 sources, with no build, through the export condition `@revisium/source` (`customConditions` in `tsconfig.json`,
 `--conditions=@revisium/source` for node and tsx). Consumers never set it.

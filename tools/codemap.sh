@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: codemap.sh   — fails when a code-map page (docs/architecture/code-map*.md) names a file that does not exist, or
 # when a source file of the base, a plugin, the audit module or the root (src/index.ts) is named by no code-map page.
-# A name matches a file by its path's end: `write.ts` and `rows/write.ts` both name `src/engine/features/rows/write.ts`.
+# A name matches a file by its path's end: `write.ts` and `rows/write.ts` both name `src/engine/data/rows/write.ts`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 all=$(find . \( -path ./node_modules -o -path ./dist -o -path ./.git \) -prune -o -type f \( -name '*.ts' -o -name '*.sql' \) -print |

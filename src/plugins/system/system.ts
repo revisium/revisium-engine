@@ -2,7 +2,7 @@
 // "builtin:id" | "builtin:version" }` (built-ins this plugin ships). Nothing of them is stored: a write strips them (a sent
 // value is ignored, the field may be omitted), a read shows the facts of the row version: createdAt = the row's first
 // write, updatedAt = the last change of its data (the base's columns), id = the row id, version = the `version` of `get`.
-import { EngineError } from '../../engine/contract/types.ts';
+import { EngineError } from '../../engine/foundation/types/types.ts';
 import {
   COLUMN,
   SYS,

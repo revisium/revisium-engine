@@ -2,20 +2,28 @@
 // handle is also the handle of project `default`; `admit`: the host's hook, asked before every call of every handle
 // (api/requests.ts). Options of the worker: `workerUrl`, a connection string of its own (else it shares the pool);
 // `lease`, how long a job stays with a worker that stopped renewing it (its process died), in ms.
-import type { Engine, Hook } from '../contract/types.ts';
-import type { ApiOf, Plugin, RootOf } from '../contract/plugin.ts';
-import type { Kind } from '../contract/jobs.ts';
-import type { AuditOf, Recorder } from '../contract/facts.ts';
-import { derive } from '../features/derive/dependants.ts';
-import { migrate } from '../features/migration/job.ts';
-import { importer } from '../import.ts';
-import { bulk } from '../kinds.ts';
-import { purge, squash, seal } from '../retention.ts';
-import { Worker } from '../jobs/worker.ts';
-import { control } from '../jobs/control.ts';
-import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps, transaction } from '../store/tx.ts';
+import type { Engine, Hook } from '../foundation/types/types.ts';
+import type { ApiOf, Plugin, RootOf, AuditOf, Recorder } from '../runtime/plugin-host/plugin.ts';
+import { firstUse, ownerKind, upgradeOwners } from '../runtime/plugin-host/owners.ts';
+import type { Kind } from '../runtime/jobs/jobs.ts';
+import { Worker } from '../runtime/jobs/worker.ts';
+import { control } from '../runtime/jobs/control.ts';
+import { derive } from '../data/derive/dependants.ts';
+import { migrate } from '../operations/migrations/job.ts';
+import { importer } from '../operations/packages/import.ts';
+import { bulk } from '../data/rows/kinds.ts';
+import { purge, squash, seal } from '../operations/retention/retention.ts';
+import {
+  ENGINE,
+  FORMAT,
+  createSchema,
+  dropSchema,
+  pool,
+  setupLock,
+  stamps,
+  transaction,
+} from '../foundation/db/store/tx.ts';
 import { compose } from './context.ts';
-import { firstUse, ownerKind, upgradeOwners } from './owners.ts';
 import { admin, newProject } from './admin.ts';
 import { DEFAULT, scoped } from './project.ts';
 

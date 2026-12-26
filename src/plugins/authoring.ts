@@ -1,21 +1,22 @@
 // The authoring contract: what a plugin may use of the base (docs/architecture/plugins.md). The shipped plugins and the
 // audit module import it; it is internal: the package root exports only `Plugin` and `Recorder`, as opaque types.
-export { FIRST_N, EMPTY, followOps, get, map, plain, pointer, set } from '../engine/kit/data.ts';
-export { fields, nodes, rewith, type Field, type Node } from '../engine/kit/tree.ts';
-export { COLUMN, SYS, projected } from '../engine/kit/stored.ts';
-export { LIMIT, pageOf } from '../engine/kit/page.ts';
-export {
-  type PluginCtx as Ctx,
-  type Event,
-  type Kind,
-  type Moved,
-  type Plugin,
-  type ReadEdge,
-  type Shown,
-  type Table,
-} from '../engine/contract/plugin.ts';
-export { CATALOG } from '../engine/store/versions.ts';
-export type { JobRef as Job, Own, Storage } from '../engine/contract/storage.ts';
-export type { Point, Q } from '../engine/contract/store.ts';
+export { FIRST_N, EMPTY, followOps, get, map, plain, pointer, set } from '../engine/foundation/kit/data.ts';
+export { LIMIT, pageOf } from '../engine/foundation/kit/page.ts';
+export { fields, nodes, rewith, type Field, type Node } from '../engine/foundation/schema-model/tree.ts';
+export { COLUMN, SYS, projected } from '../engine/foundation/schema-model/stored.ts';
+export type {
+  PluginCtx as Ctx,
+  Event,
+  Kind,
+  Moved,
+  Plugin,
+  ReadEdge,
+  Shown,
+  Table,
+  Recorder,
+} from '../engine/runtime/plugin-host/plugin.ts';
+export type { JobRef as Job, Own, Storage } from '../engine/runtime/plugin-host/storage.ts';
+export { CATALOG } from '../engine/versioning/versions/store/versions.ts';
+export type { Point, Q } from '../engine/foundation/db/store.ts';
 // The audit contract (a recorder of facts: the audit module, a test's own).
-export type { CallInfo, Fact, Queue, Recorder } from '../engine/contract/facts.ts';
+export type { CallInfo, Fact, Queue } from '../engine/versioning/calls/facts.ts';

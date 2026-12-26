@@ -2,7 +2,7 @@
 // renamed member) and the walk over definitions (`nodes` with refs: local and catalog refs, x-with, the recursion guard).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { identify, nodes } from '../../src/engine/kit/tree.ts';
+import { identify, nodes } from '../../src/engine/foundation/schema-model/tree.ts';
 
 const idOf = (n: { schema: any }) => n.schema['x-id'];
 const object = (properties: object, more = {}) => ({ type: 'object', properties, ...more });

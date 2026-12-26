@@ -35,18 +35,20 @@ Where things are documented:
 
 ## Code
 - Modules and the module gate: `.dependency-cruiser.cjs`, a standard dependency-cruiser config, checked by
-  `pnpm run check:structure` (a job of `pnpm test`). It lists the groups, lowest first, each module's files and the
-  modules it may import. It refuses an import outside the importer's list, an import into a higher group, an import
-  upward across the base's layer folders (api, features, jobs, store; until the files move into group folders), a
-  cycle, an import past the entry (`index.ts`) of a module folder that has one, anything outside `src/` importing
-  `src/` past the package entry, `pg` or `sql-template-tag` imported outside a `store/` folder (types excepted), an
-  unresolved import, a file in no module, an orphan and a file no entry reaches. A new file joins a module's list in
-  the same change. Use what dependency-cruiser, oxlint or TypeScript already do; write own tooling only with a written
-  reason the built-in cannot do it.
+  `pnpm run check:structure` (a job of `pnpm test`). It lists the groups, lowest first (the folders of `src/engine/`),
+  each module (a folder `src/engine/<group>/<module>/`, or files outside the base) and the modules it may import. A
+  module gets its entry, `index.ts`, in the change that refactors it. The gate refuses an import outside the importer's
+  list, an import into a higher group, a cycle, an import past the entry of a module folder that has one, anything
+  outside `src/` importing `src/` past the package entries (`src/index.ts`, `src/plugins/authoring.ts`), `pg` or
+  `sql-template-tag` imported outside a `store/` folder (types excepted), an unresolved import, a file in no module, an
+  orphan and a file no entry reaches. A new file joins a module's list in the same change. Use what dependency-cruiser,
+  oxlint or TypeScript already do; write own tooling only with a written reason the built-in cannot do it.
 - Known violations: `.dependency-cruiser-known-violations.json`, dependency-cruiser's own baseline (`--ignore-known`).
   The list only shrinks: a change that fixes one runs `pnpm run check:structure:shrink` (`--baseline-mode shrink-only`),
   and in CI a pull request passes the gate against its base branch's list, so a new entry cannot hide a new import.
-  Never add an entry to make a new import pass.
+  Never add an entry to make a new import pass. The list is keyed by file path, so a pull request that moves files
+  carries the label `moves-files`: CI then checks it against its own list, and its description shows the count by rule
+  before and after. The list ends empty when the refactor is done, and then the file goes.
 - Lint limits: in `.oxlintrc.json` an override holds `max-lines` 200, `max-lines-per-function` 40, `max-params` 4,
   `complexity` 10 and `max-depth` 3 (blank lines and comments not counted); `*.test.ts` files have no function-length
   limit. The override's `files` list names the folders held to them; it starts empty. A module joins in the change

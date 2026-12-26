@@ -38,7 +38,7 @@ import {
   type ScalarKind,
   type ValueType,
 } from '@revisium/formula';
-import { EngineError, type Op, type Path, type Select } from '../../engine/contract/types.ts';
+import { EngineError, type Op, type Path, type Select } from '../../engine/foundation/types/types.ts';
 import {
   EMPTY,
   FIRST_N,

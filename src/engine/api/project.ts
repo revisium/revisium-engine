@@ -28,19 +28,20 @@ import type {
   SearchOptions,
   Select,
   Wait,
-} from '../contract/types.ts';
-import type { Ctx } from '../contract/plugin.ts';
-import type { Scope } from '../contract/store.ts';
-import { VALUE_FIELDS, checked, type Count } from '../store/query.ts';
-import { snapshot } from '../store/tx.ts';
-import { revisionOf } from '../store/history.ts';
-import { compare, diff, historyAt, revisionsOf } from '../diff.ts';
-import { exported } from '../export.ts';
-import { merge } from '../merge.ts';
-import { retention } from '../retention.ts';
+} from '../foundation/types/types.ts';
+import type { Ctx } from '../runtime/plugin-host/plugin.ts';
+import type { Scope } from '../foundation/db/store.ts';
+import { snapshot } from '../foundation/db/store/tx.ts';
+import { VALUE_FIELDS, checked, type Count } from '../data/reads/store/query.ts';
+import { count, get, list, query, searchAt } from '../data/reads/rows.ts';
+import { findAt } from '../data/reads/find.ts';
+import { revisionOf } from '../operations/merge/store/history.ts';
+import { merge } from '../operations/merge/merge.ts';
+import { compare, diff, historyAt, revisionsOf } from '../operations/changes/diff.ts';
+import { exported } from '../operations/packages/export.ts';
+import { retention } from '../operations/retention/retention.ts';
 import {
   addToChangeSet,
-  branches,
   changeSetsOf,
   commit,
   createChangeSet,
@@ -50,7 +51,8 @@ import {
   publishChangeSet,
   removeFromChangeSet,
   revert,
-} from '../features/draft/commit.ts';
+} from '../operations/drafts/commit.ts';
+import { branches } from '../versioning/branches/store/branches.ts';
 import {
   createDefinition,
   createTable,
@@ -62,16 +64,14 @@ import {
   schemaAt,
   tableOnly,
   tablesAt,
-} from '../features/schema/catalog.ts';
-import { ensureIndex, indexesOf } from '../features/schema/indexes.ts';
-import { migrating, packaged, upgrade } from '../features/migration/save.ts';
-import { batch, copyRow, moveIn, one, writeRows } from '../features/rows/authored.ts';
-import { many } from '../features/rows/many.ts';
-import { count, get, list, query, searchAt } from '../features/read/rows.ts';
-import { findAt } from '../features/read/find.ts';
+} from '../data/tables/catalog.ts';
+import { ensureIndex, indexesOf } from '../data/indexes/indexes.ts';
+import { migrating, packaged, upgrade } from '../operations/migrations/save.ts';
+import { batch, copyRow, moveIn, one, writeRows } from '../data/rows/authored.ts';
+import { many } from '../data/rows/many.ts';
 import type { Core } from './context.ts';
-import { guard } from './requests.ts';
-import { pending } from '../store/requests.ts';
+import { guard } from '../versioning/calls/requests.ts';
+import { pending } from '../versioning/calls/store/requests.ts';
 
 export const DEFAULT: Scope = { project: 1 }; // init makes project `default` first
 

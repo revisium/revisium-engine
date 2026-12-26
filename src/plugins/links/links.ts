@@ -15,7 +15,7 @@ import {
   type Page,
   type Paging,
   type Path,
-} from '../../engine/contract/types.ts';
+} from '../../engine/foundation/types/types.ts';
 import { LIMIT, pageOf, type Ctx, type Kind, type Plugin } from '../authoring.ts';
 
 const known = async (ctx: Ctx, table: string) => {

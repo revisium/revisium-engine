@@ -1,42 +1,37 @@
-// The module gate (`pnpm run check:structure`): dependency-cruiser over src/ and test/. The groups, lowest first:
-// foundation, versioning, runtime, data, operations, api. A module is a set of files (below); it imports its own files
-// and the modules of its list, and a group never imports a higher group. Until the files move into group folders the
-// old layer folders keep their order too (store, jobs, features, api; contract and kit are leaves).
+// The module gate (`pnpm run check:structure`): dependency-cruiser over src/ and test/. The groups, lowest first, are
+// the folders of src/engine/: foundation, versioning, runtime, data, operations, api; a module is a folder
+// src/engine/<group>/<module>/ (api: src/engine/api/), or the files below outside the base. A module imports its own
+// files and the modules of its list, and a group never imports a higher group.
 // Known violations: .dependency-cruiser-known-violations.json (`--ignore-known`); the list only shrinks
 // (`--baseline --baseline-mode shrink-only`).
 const { globSync } = require('node:fs');
 
-// Each module's files.
-const kit = '^src/(engine/kit/data|engine/kit/page|engine/contract/limits)\\.ts$';
-const types = '^src/engine/contract/types\\.ts$';
-const schemaModel = '^src/(engine/kit/tree|engine/kit/stored|engine/definitions)\\.ts$';
-const db = '^src/(engine/store/tx|engine/store/locks|engine/contract/store)\\.ts$';
-const calls = '^src/(engine/store/requests|engine/api/requests|engine/contract/facts)\\.ts$';
-const versions = '^src/(engine/store/versions|engine/store/fragments)\\.ts$';
-const branches = '^src/engine/store/branches\\.ts$';
-const jobs =
-  '^src/(engine/jobs/control|engine/jobs/worker|engine/jobs/steps|engine/store/jobs|engine/store/leases|engine/contract/jobs)\\.ts$';
-const pluginHost = '^src/(engine/contract/plugin|engine/contract/storage|engine/api/owners)\\.ts$';
-const draftGuard = '^src/engine/guards\\.ts$';
-const generations = '^src/(engine/jobs/generation|engine/store/generation|engine/store/chunks)\\.ts$';
-const tables = '^src/engine/features/schema/catalog\\.ts$';
-const refs =
-  '^src/(engine/features/refs/convert|engine/features/refs/edges|engine/features/refs/encode|engine/features/refs/integrity)\\.ts$';
-const indexes = '^src/(engine/store/indexes|engine/features/schema/indexes)\\.ts$';
-const reads =
-  '^src/(engine/store/query|engine/store/search|engine/admission|engine/features/read/find|engine/features/read/rows|engine/features/refs/query|engine/store/reads)\\.ts$';
-const rows =
-  '^src/(engine/features/rows/write|engine/features/rows/authored|engine/features/rows/many|engine/rows|engine/kinds)\\.ts$';
-const derive = '^src/engine/features/derive/dependants\\.ts$';
-const migrations =
-  '^src/(engine/features/migration/job|engine/features/migration/save|engine/store/transform|engine/document|engine/features/schema/ops)\\.ts$';
-const changes = '^src/engine/diff\\.ts$';
-const partial = '^src/(engine/partial|engine/store/partial|engine/changesets|engine/store/changesets)\\.ts$';
-const merge = '^src/(engine/merge|engine/store/history)\\.ts$';
-const retention = '^src/(engine/retention|engine/store/retention)\\.ts$';
-const drafts = '^src/(engine/features/draft/commit|engine/features/draft/revert)\\.ts$';
-const packages = '^src/(engine/export|engine/import|engine/store/package)\\.ts$';
-const api = '^src/(engine/api/create|engine/api/context|engine/api/project|engine/api/admin)\\.ts$';
+// Each module's folder or files.
+const kit = '^src/engine/foundation/kit/';
+const types = '^src/engine/foundation/types/';
+const schemaModel = '^src/engine/foundation/schema-model/';
+const db = '^src/engine/foundation/db/';
+const calls = '^src/engine/versioning/calls/';
+const versions = '^src/engine/versioning/versions/';
+const branches = '^src/engine/versioning/branches/';
+const jobs = '^src/engine/runtime/jobs/';
+const pluginHost = '^src/engine/runtime/plugin-host/';
+const draftGuard = '^src/engine/runtime/draft-guard/';
+const generations = '^src/engine/runtime/generations/';
+const tables = '^src/engine/data/tables/';
+const refs = '^src/engine/data/refs/';
+const indexes = '^src/engine/data/indexes/';
+const reads = '^src/engine/data/reads/';
+const rows = '^src/engine/data/rows/';
+const derive = '^src/engine/data/derive/';
+const migrations = '^src/engine/operations/migrations/';
+const changes = '^src/engine/operations/changes/';
+const partial = '^src/engine/operations/partial/';
+const merge = '^src/engine/operations/merge/';
+const retention = '^src/engine/operations/retention/';
+const drafts = '^src/engine/operations/drafts/';
+const packages = '^src/engine/operations/packages/';
+const api = '^src/engine/api/';
 const authoring = '^src/plugins/authoring\\.ts$';
 const pluginLinks = '^src/plugins/links/links\\.ts$';
 const pluginFormulas = '^src/plugins/formulas/formulas\\.ts$';
@@ -46,13 +41,36 @@ const schemaBuilder = '^src/schema/index\\.ts$';
 const audit = '^src/(audit/audit|audit/store/edits|audit/store/journal|audit/store/reads)\\.ts$';
 const rootFile = '^src/index\\.ts$';
 
-const foundation = [kit, types, schemaModel, db];
-const versioning = [calls, versions, branches];
-const runtime = [jobs, pluginHost, draftGuard, generations];
-const data = [tables, refs, indexes, reads, rows, derive];
-const operations = [migrations, changes, partial, merge, retention, drafts, packages];
 const outside = [authoring, pluginLinks, pluginFormulas, pluginFiles, pluginSystem, schemaBuilder, audit, rootFile];
-const modules = [...foundation, ...versioning, ...runtime, ...data, ...operations, api, ...outside];
+// Every module: a file in none is refused.
+const modules = [
+  kit,
+  types,
+  schemaModel,
+  db,
+  calls,
+  versions,
+  branches,
+  jobs,
+  pluginHost,
+  draftGuard,
+  generations,
+  tables,
+  refs,
+  indexes,
+  reads,
+  rows,
+  derive,
+  migrations,
+  changes,
+  partial,
+  merge,
+  retention,
+  drafts,
+  packages,
+  api,
+  ...outside,
+];
 const entries = [rootFile, authoring]; // the package entries, where every file is reached from
 
 const error = (name, from, to) => ({ name, severity: 'error', from, to });
@@ -60,8 +78,7 @@ const only = (name, files, list) =>
   error(`${name}-imports-only-its-list`, { path: files }, { path: '^src/', pathNot: [files, ...list] });
 const never = (group, files, higher) =>
   error(`${group}-never-imports-a-higher-group`, { path: files }, { path: higher });
-const layer = (name) => `^src/engine/${name}/`;
-const rootLevel = '^src/engine/[^/]+\\.ts$';
+const group = (names) => `^src/engine/(${names})/`;
 
 // Module folders src/engine/<group>/<module>/ with an entry (index.ts): other modules import only the entry.
 const withEntry = globSync('src/engine/*/*/index.ts', { cwd: __dirname }).map((f) => f.split('/')[3]);
@@ -84,20 +101,20 @@ module.exports = {
     error('no-orphans', { orphan: true, path: '^src/' }, {}),
     error('in-no-module', { path: '^src/', pathNot: modules }, {}),
     error('not-reachable-from-an-entry', { path: entries }, { path: '^src/', pathNot: entries, reachable: false }),
-    // Anything outside src/ (a suite, a bench, a helper a suite reaches) enters src/ only through the package entry.
-    error('suites-use-the-public-entry', { pathNot: '^src/' }, { path: '^src/', pathNot: rootFile }),
+    // Anything outside src/ (a suite, a bench, a helper a suite reaches) enters src/ only through the package entries.
+    error('suites-use-the-public-entry', { pathNot: '^src/' }, { path: '^src/', pathNot: entries }),
     // The database packages only in a store/ folder; their types anywhere.
     error(
       'drivers-only-in-store',
       { path: '^src/', pathNot: '/store/' },
       { path: '/node_modules/(pg|sql-template-tag)/', dependencyTypesNot: ['type-only'] },
     ),
-    never('foundation', foundation, [...versioning, ...runtime, ...data, ...operations, api]),
-    never('versioning', versioning, [...runtime, ...data, ...operations, api]),
-    never('runtime', runtime, [...data, ...operations, api]),
-    never('data', data, [...operations, api]),
-    never('operations', operations, [api]),
-    only('kit', kit, []),
+    never('foundation', group('foundation'), group('versioning|runtime|data|operations|api')),
+    never('versioning', group('versioning'), group('runtime|data|operations|api')),
+    never('runtime', group('runtime'), group('data|operations|api')),
+    never('data', group('data'), group('operations|api')),
+    never('operations', group('operations'), group('api')),
+    only('kit', kit, [types]),
     only('types', types, []),
     only('schema-model', schemaModel, [kit, types]),
     only('db', db, [types]),
@@ -105,7 +122,7 @@ module.exports = {
     only('versions', versions, [db, calls, kit, types]),
     only('branches', branches, [db, calls, versions, types]),
     only('jobs', jobs, [db, calls, branches, types, kit, versions]),
-    only('plugin-host', pluginHost, [db, kit, schemaModel, versions, branches, jobs, types]),
+    only('plugin-host', pluginHost, [db, kit, schemaModel, calls, versions, branches, jobs, types]),
     only('draft-guard', draftGuard, [db, calls, branches, jobs, types, versions, pluginHost]),
     only('generations', generations, [db, kit, calls, versions, branches, jobs, pluginHost, types]),
     only('tables', tables, [db, kit, schemaModel, calls, versions, branches, pluginHost, types, draftGuard]),
@@ -307,18 +324,6 @@ module.exports = {
       audit,
     ]),
     ...onlyThroughTheEntry,
-    error(
-      'layers-never-import-upward',
-      { path: layer('store') },
-      { path: [layer('jobs'), layer('features'), layer('api'), rootLevel] },
-    ),
-    error('layers-never-import-upward', { path: layer('jobs') }, { path: [layer('features'), layer('api')] }),
-    error('layers-never-import-upward', { path: layer('features') }, { path: layer('api') }),
-    error(
-      'layers-never-import-upward',
-      { path: [layer('contract'), layer('kit')] },
-      { path: [layer('store'), layer('jobs'), layer('features'), layer('api'), rootLevel] },
-    ),
   ],
   options: {
     tsPreCompilationDeps: true,

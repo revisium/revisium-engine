@@ -1,8 +1,8 @@
 // Usage (from the repository root, or `pnpm test`):
 //   pnpm exec tsx tools/test.ts [--only <job,…>] [--no-static] [--lanes N]
 // The required checks, the same locally and in CI: the static gates (tsc, the module gate, the table gate of the base
-// and of each owner of tables, fmt:check, lint, clean, codemap), the suite
-// (test/: every *.test.ts file, the fixed random corpus one job per seed) and the packed-package consumer check
+// and of each owner of tables, fmt:check, lint, clean, codemap), the suite (test/: every *.test.ts file, the fixed
+// random corpus one job per seed; src/: the unit tests beside the code) and the packed-package consumer check
 // (bench/consumer.ts), each on a fresh database of its lane. Tests and benches import the package by its name and get
 // the sources through the `@revisium/source` export condition (CONDITIONS), so the suite needs no build.
 // Environment:
@@ -13,7 +13,7 @@
 //   TEST_TIMEOUT_S  per job (default 1200)
 // A job fails on a non-zero exit, on its timeout, or on a failure line in its log. Exit 1 when any job failed.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,9 +62,12 @@ function sqlJobs(): Job[] {
     .filter((d) => d.isDirectory())
     .map((d) => `src/plugins/${d.name}`)
     .concat('src/audit'); // the audit module, gated as a plugin is
-  const schemas = ['src/engine', ...plugins]
-    .map((d) => `${d}/store/schema.sql`)
-    .filter((f) => existsSync(join(ROOT, f)));
+  const schemas = ['src/engine', ...plugins].flatMap((d) =>
+    readdirSync(join(ROOT, d), { recursive: true })
+      .map(String)
+      .filter((f) => f === 'store/schema.sql' || f.endsWith('/store/schema.sql'))
+      .map((f) => `${d}/${f}`),
+  );
   const gate = (dir: string) => ['tools/sql-gate.ts', dir, ...schemas];
   return [
     { name: 'sql', cmd: TSX, args: gate('src/engine'), database: false },
@@ -93,18 +96,24 @@ function suiteJobs(): Job[] {
     .map(String)
     .filter((f) => f.endsWith('.test.ts') && !f.includes('failures/'));
   const seeds: [number, number][] = JSON.parse(readFileSync(join(root, 'random/seeds.json'), 'utf8')).seeds;
-  return files.flatMap((f): Job[] => {
-    const path = relative(ROOT, join(root, f));
-    if (f !== 'random/seeds.test.ts')
-      return [{ name: `test/${f}`, cmd: process.execPath, args: node(path), database: true }];
-    return seeds.map(([seed, n]) => ({
-      name: `test/random seed ${seed}`,
-      cmd: process.execPath,
-      args: node(path),
-      env: { RANDOM_SEEDS: `${seed}:${n}` },
-      database: true,
-    }));
-  });
+  const units = readdirSync(join(ROOT, 'src'), { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith('.test.ts'))
+    .map((f): Job => ({ name: `src/${f}`, cmd: process.execPath, args: node(`src/${f}`), database: false }));
+  return units.concat(
+    files.flatMap((f): Job[] => {
+      const path = relative(ROOT, join(root, f));
+      if (f !== 'random/seeds.test.ts')
+        return [{ name: `test/${f}`, cmd: process.execPath, args: node(path), database: true }];
+      return seeds.map(([seed, n]) => ({
+        name: `test/random seed ${seed}`,
+        cmd: process.execPath,
+        args: node(path),
+        env: { RANDOM_SEEDS: `${seed}:${n}` },
+        database: true,
+      }));
+    }),
+  );
 }
 
 // Checks beside the suite: the packed package as a clean consumer installs, typechecks and runs it (bench/consumer.ts).

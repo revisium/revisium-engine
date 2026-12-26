@@ -2,7 +2,7 @@
 // the path helpers. Table-driven: an op and the document it gives, or the refusal and the reason it names.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changed, followOps, get, graft, map, patch, set } from '../../src/engine/kit/data.ts';
+import { changed, followOps, get, graft, map, patch, set } from '../../src/engine/foundation/kit/data.ts';
 
 const book = { title: 'War and Peace', 'isbn/13': 1, 'price~eur': 2, '~1': 3, tags: ['novel', 'russian'] };
 const untouched = structuredClone(book);

@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import type { At, Query } from '@revisium/engine';
-import { CATALOG } from '../src/engine/store/fragments.ts';
+import { CATALOG } from '../src/engine/versioning/versions/store/fragments.ts';
 import { PUT_MAX, SIDE, make, putAll } from './engine.ts';
 
 const size = Number(process.argv[2] ?? 100_000);

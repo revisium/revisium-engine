@@ -1,16 +1,16 @@
 // The root's own methods: the projects (on the root only, and on its `with`; init and close stay the host's, outside the
 // hook) and their retention (retention.ts).
-import { EngineError, type NewProject } from '../contract/types.ts';
-import type { Q, Scope } from '../contract/store.ts';
-import { identify } from '../kit/tree.ts';
-import { projectRetention } from '../retention.ts';
-import { commitDraft, insertProject, listed, liveProject } from '../store/branches.ts';
-import { projectList } from '../store/retention.ts';
-import { revisionOf } from '../store/history.ts';
-import { noted, pending } from '../store/requests.ts';
-import { transaction } from '../store/tx.ts';
-import { lockDraft } from '../store/versions.ts';
-import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../features/schema/catalog.ts';
+import { EngineError, type NewProject } from '../foundation/types/types.ts';
+import type { Q, Scope } from '../foundation/db/store.ts';
+import { transaction } from '../foundation/db/store/tx.ts';
+import { identify } from '../foundation/schema-model/tree.ts';
+import { projectRetention } from '../operations/retention/retention.ts';
+import { projectList } from '../operations/retention/store/retention.ts';
+import { commitDraft, insertProject, listed, liveProject } from '../versioning/branches/store/branches.ts';
+import { revisionOf } from '../operations/merge/store/history.ts';
+import { noted, pending } from '../versioning/calls/store/requests.ts';
+import { lockDraft } from '../versioning/versions/store/versions.ts';
+import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../data/tables/catalog.ts';
 import type { Core } from './context.ts';
 import { DEFAULT, scoped } from './project.ts';
 

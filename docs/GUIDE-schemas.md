@@ -1,6 +1,6 @@
 # Revisium engine — guide: schemas
 
-Tasks with short code. Every call matches the public types (`src/engine/contract/types.ts`); the full rules of each
+Tasks with short code. Every call matches the public types (`src/engine/foundation/types/types.ts`); the full rules of each
 method are in [API.md](API.md). Start with [OVERVIEW.md](OVERVIEW.md) for the model.
 
 Guide pages: [Start, rows, queries](GUIDE.md) · [Schemas](GUIDE-schemas.md) · [Versions](GUIDE-versions.md).

@@ -2,7 +2,7 @@
 // what a partial commit needs to keep every reference resolvable.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { s } from '../../src/schema/index.ts';
+import { s } from '@revisium/engine';
 import { chain, session } from '../dsl/run.ts';
 import {
   bundle,

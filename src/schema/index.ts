@@ -4,7 +4,7 @@
 // stored document as read, so every node keeps its identity and the engine derives the migration. The builder never calls
 // the engine, and imports nothing of it at run time. The engine's methods take a builder object as it is (a table as
 // `{ schema }`, a definition or an edit as `{ name, schema }`, an edit with the version it was made from as `expect`).
-import type { Named, SchemaInfo } from '../engine/contract/types.ts';
+import type { Named, SchemaInfo } from '../engine/foundation/types/types.ts';
 
 type Json = Record<string, any>;
 type Keys = string[];

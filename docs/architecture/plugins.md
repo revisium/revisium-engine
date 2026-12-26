@@ -9,9 +9,9 @@ A plugin owns **one schema keyword** (`x-link`, `x-formula`, …) and ships the 
 finds the keyword in resolved table schemas and calls the plugin's hooks around every Draft change, inside the write
 transaction. The base does not know what a plugin does.
 
-Back to [How the engine works](../ARCHITECTURE.md). Code: `src/engine/contract/plugin.ts` (the contract),
-`contract/storage.ts` (owned storage), `contract/facts.ts` (the recorder), `src/plugins/authoring.ts` (what a plugin may
-import).
+Back to [How the engine works](../ARCHITECTURE.md). Code: `src/engine/runtime/plugin-host/plugin.ts` (the contract and
+the recorder), `plugin-host/storage.ts` (owned storage), `calls/facts.ts` (the facts a recorder takes),
+`src/plugins/authoring.ts` (what a plugin may import).
 
 ## Example: a slug plugin
 
@@ -26,7 +26,7 @@ A string field filled from a sibling field. The plugin owns `x-slug` and ships t
 
 ```ts
 // inside the engine package (src/plugins/slug/slug.ts): the authoring surface is internal
-import { EngineError } from '../../engine/contract/types.ts';
+import { EngineError } from '../../engine/foundation/types/types.ts';
 import { fields, get, set, type Plugin } from '../../authoring.ts';
 
 const KEYWORD = 'x-slug';
@@ -71,7 +71,7 @@ inside an array item is refused at `createTable` with `unsupported`.
 ## The contract
 
 A sketch, not compilable code: parameter and return types are shortened. The exact types are in
-`src/engine/contract/plugin.ts`.
+`src/engine/runtime/plugin-host/plugin.ts`.
 
 ```ts
 interface Plugin<A extends object = object> {
@@ -174,7 +174,7 @@ nodes handed to hooks are cached and read-only.
 
 A plugin or the audit module may own tables: `storage` in the plugin.
 
-A sketch, not compilable code: parameter types are left out. The exact type is in `src/engine/contract/storage.ts`.
+A sketch, not compilable code: parameter types are left out. The exact type is in `src/engine/runtime/plugin-host/storage.ts`.
 
 ```ts
 type Storage<S> = {

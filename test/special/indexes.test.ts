@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import { after, test } from 'node:test';
 import type { Admin, IndexInfo, Project } from '@revisium/engine';
-import { nameOf, type Spec } from '../../src/engine/store/indexes.ts';
+import { nameOf, type Spec } from '../../src/engine/data/indexes/store/indexes.ts';
 import { closeAll, DB, engine, q, side, SLACK, sleep, until } from '../harness/db.ts';
 import { link, num, obj, str } from '../dsl/schema.ts';
 

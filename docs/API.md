@@ -1,6 +1,6 @@
 # Engine API — reference
 
-Every public method and every rule a caller may rely on. Types: `src/engine/contract/types.ts`, exported by the package
+Every public method and every rule a caller may rely on. Types: `src/engine/foundation/types/types.ts`, exported by the package
 root `@revisium/engine`. Model and walkthrough: [OVERVIEW.md](OVERVIEW.md),
 [GUIDE.md](GUIDE.md).
 
@@ -110,7 +110,7 @@ options give one; a read's `version` is not.
 `{ name, schema, version }` (`SchemaInfo`), `definitions(at)` → a list of them; each fed back to `setSchema`,
 `setDefinition` or a project seed as it is.
 
-**Results.** One shape per kind of write (types in `contract/types.ts`):
+**Results.** One shape per kind of write (types in `types/types.ts`):
 - a row write (`put`, `patch`, `rename`, `remove`, `copy`, `upload`) → `{ version, pending? }`: the version the row
   shows now (the one `get` reads; a removal's last); `putMany` and `batch` → `{ items: [{ table?, id, version }],
   pending? }` (`table` in a batch);

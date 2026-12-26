@@ -73,7 +73,7 @@ and the sweep has nothing to do.
 - Reads run in one repeatable-read snapshot. A migration that changes rows is always a job; with `wait` (the default)
   the call returns its result as a direct call would.
 
-**References** (`features/refs/`). A link stores the target's uid (a pair: table uid and row uid), so a rename of the
+**References** (`data/refs/`). A link stores the target's uid (a pair: table uid and row uid), so a rename of the
 target writes one version. Client writes are encoded once (`writeAuthored`, also `put`/`putMany` and a bulk value); rows
 from the store, merges, jobs and partial moves are never encoded. Reads project uids to the ids at the reader's point
 (one name lookup per page) and append a digest of the shown ids to `version`. A migration converts per field: a field
@@ -112,7 +112,7 @@ branch lock, nowhere in a reader.
 compared per uid with the target Draft and written as ordinary Draft writes through every hook. Change sets are not
 merged.
 
-**Schema node tree** (`kit/tree.ts`). Every walk over a schema uses `nodes`: plugin `fields`, refs, ref places,
+**Schema node tree** (`schema-model/tree.ts`). Every walk over a schema uses `nodes`: plugin `fields`, refs, ref places,
 document ids, and the refusal below. Paths are segments inside (`'*'` = array element / dictionary value), formatted
 `a[].b` for plugins. A table's tree (resolved schema, nodes, validator) is built once per catalog row version (plus the
 definition versions when it uses one) and cached (bounded, oldest dropped, [Limits](../API.md#limits)); hooks get it on `Table` and events. A plugin

@@ -2,7 +2,7 @@
 // subpaths. Importing it runs no setup: plugins and the audit module are plain objects and functions until `create` (and
 // `init`) gets them. The audit module's `Revision` is `AuditRevision`; the builder's types are `Schema*`.
 export { default, default as create } from './engine/api/create.ts';
-export * from './engine/contract/types.ts';
+export * from './engine/foundation/types/types.ts';
 
 // The shipped plugins and the public methods they add to a handle. `Plugin` is opaque: its members are not part of the
 // public contract in 1.0 (no plugins of one's own); a plugin is passed to `create` as it is.

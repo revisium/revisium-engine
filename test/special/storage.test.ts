@@ -288,7 +288,7 @@ function gatePasses(files: Record<string, string>): boolean {
     mkdirSync(dirname(join(dir, name)), { recursive: true });
     writeFileSync(join(dir, name), text);
   }
-  const tables = [join(ROOT, 'src/engine/store/schema.sql'), join(dir, 'marks.sql')];
+  const tables = [join(ROOT, 'src/engine/foundation/db/store/schema.sql'), join(dir, 'marks.sql')];
   const tsx = join(ROOT, 'node_modules/.bin/tsx');
   return spawnSync(tsx, ['tools/sql-gate.ts', dir, ...tables], { cwd: ROOT }).status === 0;
 }

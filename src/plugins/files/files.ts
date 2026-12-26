@@ -8,7 +8,7 @@
 // pending file (`upload_pending`).
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { EngineError, type Expect, type Written } from '../../engine/contract/types.ts';
+import { EngineError, type Expect, type Written } from '../../engine/foundation/types/types.ts';
 import { fields, map, pointer, type Ctx, type Event, type Node, type Plugin } from '../authoring.ts';
 import type { Storage } from '../authoring.ts';
 import { holds, type Holds, type Usage } from './store/holds.ts';

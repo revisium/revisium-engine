@@ -12,8 +12,8 @@
 // Not counted.
 import pg from 'pg';
 import type { Engine, Project } from '@revisium/engine';
-import { forget, sweep } from '../src/engine/store/retention.ts';
-import type { Group } from '../src/engine/store/chunks.ts';
+import { forget, sweep } from '../src/engine/operations/retention/store/retention.ts';
+import type { Group } from '../src/engine/runtime/generations/store/chunks.ts';
 import { DB, SIDE, make, putAll } from './engine.ts';
 
 const SCALE = Number(process.env.SCALE ?? 1),

@@ -1,7 +1,7 @@
 // The files plugin's store (store/schema.sql): holds of file keys by project, staged by an import's job until its switch,
 // and the keys no project holds any more. The only place of this plugin that runs SQL.
 import sql, { type Sql } from 'sql-template-tag';
-import { EngineError } from '../../../engine/contract/types.ts';
+import { EngineError } from '../../../engine/foundation/types/types.ts';
 import type { Point, Q } from '../../authoring.ts';
 
 export type Hold = { key: string; mine: boolean; info: any };

@@ -251,9 +251,9 @@ const SHIPPED = [
   'LICENSE',
   'dist/index.js',
   'dist/index.d.ts',
-  'dist/engine/contract/types.d.ts',
-  'dist/engine/store/schema.sql', // the base's DDL, read at run time
-  'dist/engine/store/tx.js',
+  'dist/engine/foundation/types/types.d.ts',
+  'dist/engine/foundation/db/store/schema.sql', // the base's DDL, read at run time
+  'dist/engine/foundation/db/store/tx.js',
   'dist/plugins/authoring.js',
   'dist/plugins/formulas/formulas.js',
   'dist/plugins/files/store/schema.sql', // the files plugin's DDL, read at run time

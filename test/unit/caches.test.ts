@@ -3,7 +3,7 @@
 // table versions). Past that, the oldest goes.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Schemas } from '../../src/engine/features/schema/catalog.ts';
+import { Schemas } from '../../src/engine/data/tables/catalog.ts';
 import { graph, graphs } from '../../src/plugins/formulas/formulas.ts';
 
 void test('validators: after 1,100 distinct schema documents an engine keeps 1,000 validators, and Ajv drops the rest', () => {

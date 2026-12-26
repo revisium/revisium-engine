@@ -2,26 +2,25 @@
 // context at a point. The hooks the write path calls, in this order: the built-ins check, references
 // (features/refs/integrity.ts), declared indexes, then the plugins in theirs.
 import pg from 'pg';
-import { EngineError, type Hook } from '../contract/types.ts';
-import { DEFINITION, version } from '../definitions.ts';
-import { admitted, type InDraft, type Guarded } from '../guards.ts';
-import { enqueue, type Work } from '../jobs/control.ts';
-import type { Ctx, CtxOf, Event, Plugin } from '../contract/plugin.ts';
-import type { Q, Scope } from '../contract/store.ts';
-import type { Outside, Own } from '../contract/storage.ts';
-import type { Recorder } from '../contract/facts.ts';
-import { reads } from '../store/reads.ts';
-import { alive } from '../store/retention.ts';
-import { SNAPSHOT, transaction } from '../store/tx.ts';
-import { CATALOG, getRow } from '../store/versions.ts';
-import { Schemas, kindOf, writeCatalog } from '../features/schema/catalog.ts';
-import { indexHooks, register, specsFor } from '../features/schema/indexes.ts';
-import { writePath } from '../features/rows/write.ts';
-import { Edges } from '../features/refs/edges.ts';
-import { counts, integrity, linksFrom, references, referrers } from '../features/refs/integrity.ts';
-import { derivation } from '../features/derive/dependants.ts';
-import { versionsOf } from '../features/read/rows.ts';
-import { distinct } from './owners.ts';
+import { EngineError, type Hook } from '../foundation/types/types.ts';
+import { DEFINITION, version } from '../foundation/schema-model/definitions.ts';
+import { admitted, type InDraft, type Guarded } from '../runtime/draft-guard/guards.ts';
+import { enqueue, type Work } from '../runtime/jobs/control.ts';
+import type { Ctx, CtxOf, Event, Plugin, Recorder } from '../runtime/plugin-host/plugin.ts';
+import type { Outside, Own } from '../runtime/plugin-host/storage.ts';
+import { distinct } from '../runtime/plugin-host/owners.ts';
+import type { Q, Scope } from '../foundation/db/store.ts';
+import { SNAPSHOT, transaction } from '../foundation/db/store/tx.ts';
+import { reads } from '../data/reads/store/reads.ts';
+import { versionsOf } from '../data/reads/rows.ts';
+import { alive } from '../operations/retention/store/retention.ts';
+import { CATALOG, getRow } from '../versioning/versions/store/versions.ts';
+import { Schemas, kindOf, writeCatalog } from '../data/tables/catalog.ts';
+import { indexHooks, register, specsFor } from '../data/indexes/indexes.ts';
+import { writePath } from '../data/rows/write.ts';
+import { Edges } from '../data/refs/edges.ts';
+import { counts, integrity, linksFrom, references, referrers } from '../data/refs/integrity.ts';
+import { derivation } from '../data/derive/dependants.ts';
 
 // The parts of an engine over pool `db`; each feature takes the parts it uses. The recorder's storage (an audit module's,
 // contract/facts.ts) is owned like a plugin's.

@@ -35,14 +35,14 @@ Where things are documented:
 
 ## Code
 - Modules and the module gate: `.dependency-cruiser.cjs`, a standard dependency-cruiser config, checked by
-  `pnpm run check:structure` (a job of `pnpm test`). It lists the groups, lowest first, each module's files and the
-  modules it may import. It refuses an import outside the importer's list, an import into a higher group, an import
-  upward across the base's layer folders (api, features, jobs, store; until the files move into group folders), a
-  cycle, an import past the entry (`index.ts`) of a module folder that has one, anything outside `src/` importing
-  `src/` past the package entry, `pg` or `sql-template-tag` imported outside a `store/` folder (types excepted), an
-  unresolved import, a file in no module, an orphan and a file no entry reaches. A new file joins a module's list in
-  the same change. Use what dependency-cruiser, oxlint or TypeScript already do; write own tooling only with a written
-  reason the built-in cannot do it.
+  `pnpm run check:structure` (a job of `pnpm test`). It lists the groups, lowest first (the folders of `src/engine/`),
+  each module (a folder `src/engine/<group>/<module>/`, or files outside the base) and the modules it may import. A
+  module gets its entry, `index.ts`, in the change that refactors it. The gate refuses an import outside the importer's
+  list, an import into a higher group, a cycle, an import past the entry of a module folder that has one, anything
+  outside `src/` importing `src/` past the package entries (`src/index.ts`, `src/plugins/authoring.ts`), `pg` or
+  `sql-template-tag` imported outside a `store/` folder (types excepted), an unresolved import, a file in no module, an
+  orphan and a file no entry reaches. A new file joins a module's list in the same change. Use what dependency-cruiser,
+  oxlint or TypeScript already do; write own tooling only with a written reason the built-in cannot do it.
 - Known violations: `.dependency-cruiser-known-violations.json`, dependency-cruiser's own baseline (`--ignore-known`).
   The list only shrinks: a change that fixes one runs `pnpm run check:structure:shrink` (`--baseline-mode shrink-only`),
   and in CI a pull request passes the gate against its base branch's list, so a new entry cannot hide a new import.

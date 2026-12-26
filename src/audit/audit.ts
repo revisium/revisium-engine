@@ -3,7 +3,7 @@
 // get an `audit` member: `log`, `blame`, `history`, `editors` and `digests` on every handle, the settings on the root.
 // Levels `off`, `admin`, `changes` and `edits` (who wrote each row, kept for a window: 90 days by default).
 import { readFileSync } from 'node:fs';
-import { EngineError, type At, type Page, type Paging } from '../engine/contract/types.ts';
+import { EngineError, type At, type Page, type Paging } from '../engine/foundation/types/types.ts';
 import {
   LIMIT,
   pageOf,

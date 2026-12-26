@@ -9,7 +9,7 @@ import type { Kind } from '../runtime/jobs/jobs.ts';
 import { Worker } from '../runtime/jobs/worker.ts';
 import { control } from '../runtime/jobs/control.ts';
 import { derive } from '../data/derive/dependants.ts';
-import { migrate } from '../operations/migrations/job.ts';
+import { migrate } from '../operations/migrations/index.ts';
 import { importer } from '../operations/packages/import.ts';
 import { bulk } from '../data/rows/kinds.ts';
 import { purge, squash, seal } from '../operations/retention/retention.ts';

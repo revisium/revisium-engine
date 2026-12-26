@@ -35,9 +35,8 @@ import { guard, pending } from '../versioning/calls/index.ts';
 import { VALUE_FIELDS, checked, type Count } from '../data/reads/store/query.ts';
 import { count, get, list, query, searchAt } from '../data/reads/rows.ts';
 import { findAt } from '../data/reads/find.ts';
-import { revisionOf } from '../operations/merge/store/history.ts';
 import { merge } from '../operations/merge/merge.ts';
-import { compare, diff, historyAt, revisionsOf } from '../operations/changes/diff.ts';
+import { compare, diff, historyAt, revisionOf, revisionsOf } from '../operations/changes/index.ts';
 import { exported } from '../operations/packages/export.ts';
 import { retention } from '../operations/retention/retention.ts';
 import {
@@ -66,7 +65,8 @@ import {
   tablesAt,
 } from '../data/tables/catalog.ts';
 import { ensureIndex, indexesOf } from '../data/indexes/index.ts';
-import { migrating, packaged, upgrade } from '../operations/migrations/save.ts';
+import { migrating, upgrade } from '../operations/migrations/index.ts';
+import { packaged } from '../operations/packages/packaged.ts';
 import { batch, copyRow, moveIn, one, writeRows } from '../data/rows/authored.ts';
 import { many } from '../data/rows/many.ts';
 import type { Core } from './context.ts';
@@ -79,7 +79,12 @@ const documentOf = (x: object | Built): object => ('schema' in x ? (x.schema as 
 // else the version a builder's edit was made from (`s.edit`).
 const expectOf = (x: object | Built) => ('schema' in x ? x.expect : undefined);
 const saveDocument = (core: Core, s: Scope, branch: string, name: string, x: object | Built, o: SaveOptions = {}) =>
-  migrating(core, s, branch, 'setSchema', { name, document: documentOf(x) }, { ...o, expect: o.expect ?? expectOf(x) });
+  migrating(
+    core,
+    s,
+    { branch, op: 'setSchema', args: { name, document: documentOf(x) } },
+    { ...o, expect: o.expect ?? expectOf(x) },
+  );
 // (name, document, opts?) or ({ name, schema, expect? }, opts?) as [name, document, opts].
 function named<O>(a: DefinitionArgs<O>): [string, object | Built, O | undefined] {
   if (typeof a[0] === 'string') return [a[0], a[1] as object, a[2]];
@@ -96,9 +101,9 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     // Not into a branch with an unfinished job, nor from a Draft with one (its values may be stale): merge.ts.
     merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, branch, from, o),
     draft: (branch: string) => draft(db, s, branch),
-    diff: (from: At, to: At, o?: { summary?: boolean }) => diff(db, s, from, to, o),
-    compare: (from: At, to: At, o?: CompareOptions) => compare(core, s, from, to, o),
-    history: (at: At, name: string, o?: HistoryOptions) => historyAt(db, s, at, name, o),
+    diff: (from: At, to: At, o?: { summary?: boolean }) => diff(db, s, { from, to }, o),
+    compare: (from: At, to: At, o?: CompareOptions) => compare(core, s, { from, to }, o),
+    history: (at: At, name: string, o?: HistoryOptions) => historyAt(db, s, { at, table: name }, o),
     revisions: (branch: string, o?: Paging) => revisionsOf(db, s, branch, o),
     revision: (rev: string) => revisionOf(db, rev, s).then(({ project: _, ...r }) => r),
 
@@ -109,20 +114,21 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     tables: (at: At, o?: HostOption) => tablesAt(db, s, at, o),
     schema: (at: At, name: string, o: { bundle?: boolean } = {}) => schemaAt(core, s, at, name, o),
 
-    // A migration is a job (features/migration/job.ts); a dry one is the same job, its rows dropped at the end.
-    migrate: (branch: string, ops: Op[], o?: SaveOptions) => migrating(core, s, branch, 'migrate', { ops }, o),
-    // Schema as a document (document.ts): ops derived from the Draft's schema; a save continues the Draft's migration.
+    // A migration is a job (operations/migrations); a dry one is the same job, its rows dropped at the end.
+    migrate: (branch: string, ops: Op[], o?: SaveOptions) =>
+      migrating(core, s, { branch, op: 'migrate', args: { ops } }, o),
+    // Schema as a document (operations/migrations/front/): ops derived from the Draft's schema; a save continues the Draft's migration.
     setSchema: (branch: string, name: string, document: object | Built, o?: SaveOptions) =>
       saveDocument(core, s, branch, tableOnly(name), document, o),
     patchSchema: (branch: string, name: string, patch: SchemaPatch[], o?: SaveOptions) =>
-      migrating(core, s, branch, 'patchSchema', { name: tableOnly(name), patch }, o),
+      migrating(core, s, { branch, op: 'patchSchema', args: { name: tableOnly(name), patch } }, o),
     // A definition's document: the same saves on its catalog row (`project:<name>`; a built-in's is refused there).
     setDefinition: (branch: string, ...a: DefinitionArgs<SaveOptions>) => {
       const [name, document, o] = named(a);
       return saveDocument(core, s, branch, defId(name), document, o);
     },
     patchDefinition: (branch: string, name: string, patch: SchemaPatch[], o?: SaveOptions) =>
-      migrating(core, s, branch, 'patchSchema', { name: defId(name), patch }, o),
+      migrating(core, s, { branch, op: 'patchSchema', args: { name: defId(name), patch } }, o),
     jobs: (branch: string, o?: JobsOptions) => work.list(s, branch, o),
     job: (id: string) => work.one(s, id),
     waitJob: (id: string) => work.wait(s, id),

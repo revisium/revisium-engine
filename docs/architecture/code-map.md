@@ -207,24 +207,60 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        rename: name reads only); one probe (`PROBE`; over it the `recompute` job kind: a table; failed: its
                        tables stale)
   operations/        operations over a whole Draft or branch
-    migrations/
-      job.ts           the `migrate` and `upgrade` job kinds (fronts: ops.ts, document.ts): schemas at G (the job's
-                       generation, generations/), cast by range, every table re-prepared; preview = dry job; its hooks refuse
-                       values a cast cannot take and a loss without consent
-      save.ts          `job`: the one waited-job helper; a migration or document save (also dry), upgrade, import and apply
-      ops.ts           the ops front of a migration: op -> schema edit (`editSchema`), `plan` per table or definition
-      document.ts      schema as a document: derives ops Draft schema -> document by x-id (an id-free node: the one at its
-                       place)
-      store/transform.ts migration op -> jsonb SQL step ('*' = every array element / dictionary value; encode / decode a
-                       link field); a merge's replay of steps over stored or in-memory rows; a migration copy's change and
-                       loss conditions
-    changes/diff.ts    compare: field-level points of the diff, paged in write order with at most 20 × limit candidates per
-                       call (a page may be short while `next` is present); field renames aligned by the log's shape steps;
-                       origins derived at read (formula, migration, removal, authored; unknown off a forward read)
+    migrations/        schema change: the fronts, the migration job, the jsonb transform; entry index.ts
+      save.ts          `migrating`: a migration or document save (also dry) as a waited job
+      upgrade.ts       `upgrade`: the built-ins of a Draft to the code's versions
+      draft-job.ts     `runDraftJob`: the one waited job of a Draft as an operation (a save, an import or apply)
+      claim.ts         `claimMigration`: a merge takes the Draft's one migration
+      front/           what a save changes, refused before any job
+        front.ts       the job's input (`Args`) and its front: ops, one document (whole or a patch) or several
+        plan.ts        `plan`: per table or definition the target schema and the ops on its rows (a definition's ops placed
+                       at every use)
+        edit.ts        an op applied to a schema document (add, remove, move, cast)
+        added-value.ts the value an added required field takes in existing rows
+        document-ops.ts the ops between two documents by node identity, in an order the rows can take
+        document.ts    the document fronts
+      job/             the `migrate` and `upgrade` job kinds
+        enqueue.ts     the job to enqueue, refused now by the front; none when nothing changes
+        kind.ts        `migrate`: copy, loss consent, cast refusal, the switch, the declare, the report
+        start.ts       the start at G: schemas prepared and compiled, unstored adds dropped, conversions and markers,
+                       lenient `else` resolved, the step logged, the schema events
+        markers.ts     the `derived` markers of a step
+        log.ts         a step appended to a catalog row's log
+        events.ts      the schema events of a step's targets (`schemaEvents`, also an import's)
+        declare.ts     the indexes of the targets registered after the sweep (`declareTargets`, also an import's)
+        report.ts      the counters of a migration and its report
+      transform/       migration op -> jsonb SQL text ('*' = every array element / dictionary value; a recursion as a
+                       pg_temp function; encode / decode a link field)
+        jsonb.ts, steps.ts, recursion.ts, transform.ts (the lateral steps, uncastable and lost conditions), copy.ts (a
+                       migration copy's change and loss counts)
+      store/replay.ts  the steps replayed over stored or in-memory rows (a merge, a compare)
+      front/added-value.test.ts unit tests of the pure part
+    changes/           what differs between two points; entry index.ts
+      diff.ts          `diff` and its summary
+      compare/         `compare`: field-level points of the diff, paged in write order with at most 20 × limit candidates
+                       per call (a page may be short while `next` is present)
+        compare.ts     the page: candidates in index order, batch by batch
+        walk.ts        the position in the walk: ranges, passes, the one-sided tables, the batch size
+        reading.ts     what one compare reads once: catalogs, tables, direction; a table's steps between the points
+        entries.ts     the entries of a batch: table entries and row entries
+        aligned.ts     rows of `from` brought into the `to` shape by the log's shape steps
+        origins.ts     origins derived at read (formula, migration, removal, authored; unknown off a forward read)
+        rows.ts        a row entry with its points and notes, shown as each side's readers see it
+        change.ts, points.ts, exact.ts (lossless JSON numbers)
+      history.ts       `historyAt`: the history of a row or table along the lineage
+      revisions.ts     `revisions`, `revisionsOf`, `revisionOf`
+      cursor.ts        the revision a history or revisions page continues before
+      log.ts           `stepsAfter`, `logOps`: a migration log after another (merge replays them too)
+      units.ts         `unitIn`: a field compared and merged as one value
+      store/history.ts the versions of a uid along the lineage, changed fields
+      store/revisions.ts revisions of a branch, one revision; whether a point is an ancestor of another
+      log.test.ts, compare/walk.test.ts, compare/exact.test.ts, compare/points.test.ts unit tests of the pure parts
     packages/          export.ts (export: a revision as a package (manifest, catalog, row pieces in id order, files); lossy
                        numbers refused); import.ts (import and apply: the `import` and `apply` job kinds: admission, catalog
                        matching (uid, then name), load into G, reconcile (adoption, clashes, mirror plan), encode, unstage
-                       unchanged rows, transform target rows, derive, remove, report)
+                       unchanged rows, transform target rows, derive, remove, report); packaged.ts (a package into a
+                       Draft as a waited job)
       store/package.ts SQL of export and import: the revision exported; load, reconcile, encode, unstage, report at G
     partial/
       partial.ts       partial commit / revert of a selection; `items` = the one selection resolver for partial, change sets
@@ -236,8 +272,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     merge/
       merge.ts         merge / cherry-pick: plan and executor; admitted under the target lock; target-only rows checked
                        against a merged schema
-      store/history.ts history of a row or table along the lineage, changed fields; revisions of a branch; a merge's base
-                       revision and recorded points (`merged`); whether a diff reads forward
+      store/history.ts a merge's base revision and recorded points (`merged`)
     retention/
       retention.ts     retention: soft delete, restore, purge of branches and projects; pins; policies, the dry run and
                        squash; the job kinds `purge`, `squash` and `seal` (steps: each step its own transaction, never

@@ -8,7 +8,7 @@ import type { Q } from '../../foundation/db/index.ts';
 import type { Lease } from './store/leases.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };
-// A jsonb transform of `s.data` (transform.ts; `fns`: run first); fresh: rows without a version at G only; changed: a row
+// A jsonb transform of `s.data` (operations/migrations/transform/; `fns`: run first); fresh: rows without a version at G only; changed: a row
 // the transform leaves as it is keeps its version (unless G holds one).
 type Transform = { joins: string; out: string; bad: string[]; fns?: string[] };
 export type Copy = Transform & { count?: string[]; lost?: string; fresh?: boolean; changed?: boolean };

@@ -47,7 +47,7 @@ table and row uid. They are not versioned: a full commit or revert clears them, 
 point shows them. Publish and drop pass the set's live items to `partial` as they are; after every partial commit or
 revert and every merge, each set keeps only its live items.
 
-**History** (`store/history.ts`). The versions of one uid (a row, or the table's catalog row) whose branch is in the
+**History** (`operations/changes/store/history.ts`). The versions of one uid (a row, or the table's catalog row) whose branch is in the
 lineage of the point and whose seq is within that ancestor's cut, each with the one before it (`lead`); a version equal
 to the one before is skipped. Kind, rename and changed fields come from that pair; time and Draft come from `rev`. No
 storage of its own.
@@ -77,7 +77,7 @@ and the sweep has nothing to do.
 target writes one version. Client writes are encoded once (`writeAuthored`, also `put`/`putMany` and a bulk value); rows
 from the store, merges, jobs and partial moves are never encoded. Reads project uids to the ids at the reader's point
 (one name lookup per page) and append a digest of the shown ids to `version`. A migration converts per field: a field
-becoming a link is encoded in SQL (`store/transform.ts`), one losing it is decoded to the ids of that moment. A link
+becoming a link is encoded in SQL (`operations/migrations/transform/`), one losing it is decoded to the ids of that moment. A link
 filter is compiled to uids; a sort by a link walks the target table in id order and probes each target's referrers
 through the value index (a target with none costs one probe).
 

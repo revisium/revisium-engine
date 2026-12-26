@@ -7,7 +7,7 @@ import { identify } from '../foundation/schema-model/tree.ts';
 import { projectRetention } from '../operations/retention/retention.ts';
 import { afterCommit, projectList } from '../operations/retention/store/retention.ts';
 import { commitDraft, insertProject, listed, liveProject, lockDraft } from '../versioning/branches/index.ts';
-import { revisionOf } from '../operations/merge/store/history.ts';
+import { revisionOf } from '../operations/changes/index.ts';
 import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../data/tables/catalog.ts';
 import type { Core } from './context.ts';
 import { DEFAULT, scoped } from './project.ts';

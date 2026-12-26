@@ -14,12 +14,12 @@ import { BUILTIN, catalog, kindOf, writeCatalog, type Schemas } from '../../data
 import { version } from '../../foundation/schema-model/definitions.ts';
 import { ID, nodes } from '../../foundation/schema-model/tree.ts';
 import { PACKAGE, ambiguous, lineKind, piecePath, sha } from './export.ts';
-import type { Job, Kind, Pass } from '../../runtime/jobs/jobs.ts';
+import type { Job, Pass } from '../../runtime/jobs/index.ts';
 import { declareTargets, schemaEvents, type Migrating, type Target } from '../migrations/index.ts';
 import type { Ctx, Enqueue } from '../../runtime/plugin-host/plugin.ts';
 import { UUID } from '../../data/reads/store/reads.ts';
 import { freshStatistics, type Q, type Stored } from '../../foundation/db/index.ts';
-import { from } from '../../runtime/generations/store/chunks.ts';
+import { from, type Kind } from '../../runtime/generations/index.ts';
 import { CATALOG, moveRow, rowsAt } from '../../versioning/versions/index.ts';
 import { draftEdited, projectOf } from '../../versioning/branches/index.ts';
 import {

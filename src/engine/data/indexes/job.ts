@@ -1,8 +1,6 @@
 import type pg from 'pg';
 import { beginPlain, commit } from '../../foundation/db/index.ts';
-import type { Job } from '../../runtime/jobs/jobs.ts';
-import { indexDone, lockJob } from '../../runtime/jobs/store/jobs.ts';
-import type { Lease } from '../../runtime/jobs/store/leases.ts';
+import { indexDone, lockJob, type Job, type Lease } from '../../runtime/jobs/index.ts';
 import { buildIndex } from './store/physical.ts';
 import { unreadyOfTable } from './store/registry.ts';
 

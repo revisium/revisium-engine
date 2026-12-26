@@ -2,11 +2,9 @@
 // `reads`: cross-row formulas): the rows whose computed fields read changed rows are its dependants, recomputed through
 // the write path in the writing transaction (up to PROBE found); more, by a recompute job that reads their table once.
 import type { Ctx, Plugin, ReadEdge } from '../../runtime/plugin-host/plugin.ts';
-import type { Kind } from '../../runtime/jobs/jobs.ts';
-import { enqueue } from '../../runtime/jobs/control.ts';
-import { owe, settle } from '../../runtime/jobs/store/jobs.ts';
+import { enqueue, owe, settle } from '../../runtime/jobs/index.ts';
 import type { Point, Q } from '../../foundation/db/index.ts';
-import { later } from '../../runtime/generations/store/generation.ts';
+import { later, type Kind } from '../../runtime/generations/index.ts';
 import type { writePath } from '../rows/write.ts';
 
 export const PROBE = 500; // dependants handled in the writing transaction; more = a job
@@ -75,7 +73,7 @@ export function derivation(plugins: Plugin[], write: Write, lookup: Tables) {
   // write path now (written when they change), or by a recompute job (`stale`: the tables it leaves stale); in a job, before its switch.
   async function recompute(ctx: Ctx, name: string, uids: string[] | null, stale: string[]) {
     const t = await lookup.table(ctx.q, ctx.p, name);
-    if (ctx.job) await later(ctx.q, ctx.job.id, ctx.p, t.uid, uids);
+    if (ctx.job) await later(ctx.q, ctx.job.id, ctx.p, { tbl: t.uid, uids });
     else if (!uids)
       await enqueue(ctx.q, ctx.p.branch, { kind: 'recompute', key: name, tables: stale, args: { table: name } });
     else {

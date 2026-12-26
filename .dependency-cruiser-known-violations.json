@@ -43,62 +43,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/runtime/generations/generation.ts",
-    "to": "node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs",
-    "unresolvedTo": "pg",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/control.ts",
-    "to": "node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs",
-    "unresolvedTo": "pg",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/steps.ts",
-    "to": "node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs",
-    "unresolvedTo": "pg",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/worker.ts",
-    "to": "node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs",
-    "unresolvedTo": "pg",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/runtime/plugin-host/owners.ts",
     "to": "node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs",
     "unresolvedTo": "pg",
@@ -109,93 +53,6 @@
     "rule": {
       "severity": "error",
       "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/generations/store/generation.ts",
-    "to": "src/engine/data/reads/store/query.ts",
-    "unresolvedTo": "../../../data/reads/store/query.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "generations-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/control.ts",
-    "to": "src/engine/runtime/plugin-host/plugin.ts",
-    "unresolvedTo": "../plugin-host/plugin.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "jobs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/jobs.ts",
-    "to": "src/engine/runtime/plugin-host/plugin.ts",
-    "unresolvedTo": "../plugin-host/plugin.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "jobs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/steps.ts",
-    "to": "src/engine/runtime/generations/generation.ts",
-    "unresolvedTo": "../generations/generation.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "jobs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/store/jobs.ts",
-    "to": "src/engine/runtime/plugin-host/plugin.ts",
-    "unresolvedTo": "../../plugin-host/plugin.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "jobs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/worker.ts",
-    "to": "src/engine/runtime/generations/generation.ts",
-    "unresolvedTo": "../generations/generation.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "jobs-imports-only-its-list"
     }
   },
   {
@@ -224,20 +81,6 @@
     "rule": {
       "severity": "error",
       "name": "rows-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/generations/store/generation.ts",
-    "to": "src/engine/data/reads/store/query.ts",
-    "unresolvedTo": "../../../data/reads/store/query.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "runtime-never-imports-a-higher-group"
     }
   },
   {

@@ -29,7 +29,7 @@ import { ID, expanded, fields, type Refs } from '../../foundation/schema-model/t
 import { admitted, type InDraft } from '../../runtime/draft-guard/guards.ts';
 import { claimMigration, replay } from '../migrations/index.ts';
 import { logOps, stepsAfter, unitIn } from '../changes/index.ts';
-import { castFailed } from '../../runtime/generations/generation.ts';
+import { castFailed } from '../../runtime/generations/index.ts';
 import { baseRev, mergedPoints, recordMerged } from './store/history.ts';
 import { setMigratedTables, sourcePoint } from '../../versioning/branches/index.ts';
 import { CATALOG, changedRows, moveRow, rowsAt, taken, uidsById } from '../../versioning/versions/index.ts';

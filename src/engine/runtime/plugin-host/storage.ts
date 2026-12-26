@@ -2,6 +2,9 @@
 // `<name>_…`, made and upgraded by `init`, its SQL run in the engine's transactions from its own `store/` folder.
 import type pg from 'pg';
 import type { Point, Q } from '../../foundation/db/index.ts';
+import type { JobRef } from '../jobs/index.ts';
+
+export type { JobRef };
 
 export type Storage<S = unknown, R extends object = object> = {
   name: string; // its stamp in table `format`, and the prefix of every table it owns
@@ -16,7 +19,6 @@ export type Storage<S = unknown, R extends object = object> = {
   cleaned?(q: Q, job: JobRef): Promise<void>; // a job cleaned (failed, cancelled, dry), in that transaction
   purged?(q: Q, gone: { project?: number; branches: number[] }): Promise<void>; // in the purge's last step
 };
-export type JobRef = { id: string; kind: string; args: any }; // a job as its hooks see it
 // An owner's store over the transaction of the call: `own(FILES)`.
 export type Own = <S>(s: Storage<S>) => S;
 // SQL outside any point: `query`, one read snapshot (no request id); `call`, a write transaction (a request id replays it).

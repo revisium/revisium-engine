@@ -1,6 +1,6 @@
 import type { LogOp, Op } from '../../../foundation/types/types.ts';
 import type { Node, Refs } from '../../../foundation/schema-model/tree.ts';
-import type { Job } from '../../../runtime/jobs/jobs.ts';
+import type { Job } from '../../../runtime/jobs/index.ts';
 import type { Ctx, Event } from '../../../runtime/plugin-host/plugin.ts';
 import type { Schemas } from '../../../data/tables/catalog.ts';
 import type { WritePath } from '../../../data/rows/write.ts';

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import sql from 'sql-template-tag';
 import { SCHEMA, type Q } from '../../../foundation/db/index.ts';
-import { release, take, type Lease } from '../../../runtime/jobs/store/leases.ts';
+import { release, take, type Lease } from '../../../runtime/jobs/index.ts';
 import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql } from '../ddl.ts';
 import { deleteEntry, markReady, orphanIndex, registered, type Registered } from './registry.ts';
 

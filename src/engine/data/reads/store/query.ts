@@ -13,43 +13,24 @@ import {
   type OrderByPart,
 } from '@revisium/prisma-pg-json';
 import { EngineError, type Query } from '../../../foundation/types/types.ts';
-import { key, type Key } from '../../indexes/store/indexes.ts';
+import { TIMES, keyAt, keyExpression, timeKey, type Key } from '../../../versioning/keys/index.ts';
 import { noRow } from '../../../versioning/versions/store/versions.ts';
 import { UP_TO_DRAFT, VERSION, inCut, liveAt, visibleAt } from '../../../versioning/versions/store/fragments.ts';
 import { keyword } from '../../../foundation/db/store/fragments.ts';
 import type { Point, Q } from '../../../foundation/db/store.ts';
 import { plain } from '../../../foundation/kit/data.ts';
-import { nodes, typesOf } from '../../../foundation/schema-model/tree.ts';
+import { nodes } from '../../../foundation/schema-model/tree.ts';
 import { COLUMN, SYS, columnOf } from '../../../foundation/schema-model/stored.ts';
 
 configurePrisma({ sql, raw, join, empty });
-// An index key expression (store/indexes.ts `key`): literal JSON paths from the schema, so that the index matches.
-const indexKey = (k: Key, v?: string) => raw(key(k, v));
+// An index key expression (versioning/keys): literal JSON paths from the schema, so that the index matches.
+const indexKey = (k: Key, v?: string) => raw(keyExpression(k, v));
 const FIELDS = { id: 'string', data: 'json', created: 'string', updated: 'string' } as const;
-// A row's times: fields of a query beside `data` and `id`, each a column of the version (kit/stored.ts COLUMN), and
-// the key of that column (store/indexes.ts), its path the name marked `#`.
-export const TIMES = ['createdAt', 'updatedAt'];
-export const timeKey = (name: string): Key => ({ path: `#${name}`, type: 'text', column: COLUMN[name] });
 const asColumn = (k: string) => (TIMES.includes(k) ? COLUMN[k] : k);
 
 // A query's path (text, or a list already) as segments; none for an empty one.
 export const pathSegments = (path: string | string[] | undefined): string[] =>
   Array.isArray(path) ? path : path ? parseJsonPath(path) : [];
-
-// The key of a plain path (store/indexes.ts): a number where the schema has one type, number (also nullable, a one-type
-// union, a dictionary value), text otherwise. Not plain (an array index, a wildcard): undefined.
-export function keyAt(schema: any, path: string | string[]): Key | undefined {
-  const keys = path === '' ? [] : parseJsonPath(path);
-  if (!keys.length || keys.some((k) => !/^\w+$/.test(k) || /^(\d+|last)$/.test(k))) return undefined;
-  for (const k of keys) schema = schema?.properties?.[k] ?? schema?.additionalProperties;
-  const types = new Set(typesOf(schema).map((t) => (t === 'integer' ? 'number' : t)));
-  const column = columnOf(schema);
-  return {
-    path: keys.join('.'),
-    type: types.size === 1 && types.has('number') ? 'number' : 'text',
-    ...(column ? { column } : {}),
-  };
-}
 
 // A `where` with every condition on a system field as one on its column: an AND clause beside the object's other keys
 // (never a renamed key: `id = A and slug = B` keeps both); a row's time by its column's name. Comparisons only; a

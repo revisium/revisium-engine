@@ -126,7 +126,8 @@ It waits for the writers in flight; later writers wait behind it. A timeout is r
   side by side. An index job neither waits for nor holds back any other job.
 - **Without a generation.** `squash`, `purge`, `seal` and `owner` are step kinds: one call per transaction until done,
   with phase `step`. A seal or squash step runs 1,000-row chunks for about 200 ms. An index job builds each unready
-  index of its table concurrently, outside a transaction, then ends.
+  index of its table concurrently, outside a transaction, then ends. It ends under its row lock only when no index
+  of its table is unready, so a save that registers one meanwhile waits for that lock or joins the job.
 - **Seal and squash** are queued in the commit's own statement: the seal at once, a policy's squash after a 200 ms quiet
   spell. Each folds into the one queued job of its key, so a branch has at most one waiting seal.
 - **Owner.** A module that owns tables (the audit module) queues upkeep steps of its own, keyed `<owner>-<step>`. The

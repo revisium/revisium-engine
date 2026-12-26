@@ -1,0 +1,10 @@
+export type { Spec } from './entries.ts';
+export { SEARCH, specsOfTable } from './entries.ts';
+export { searchExpressionOf } from './ddl.ts';
+export { indexHooks } from './hooks.ts';
+export { runIndexJob } from './job.ts';
+export { indexesOf } from './listing.ts';
+export { ensureIndex } from './ensure.ts';
+export { buildingJobs, indexStates, orphanIndex, registerIndexes, tablesWithReadyIndex } from './store/registry.ts';
+export { dropIndex, dropOrphanIndexes } from './store/physical.ts';
+export { tablesWrittenInDraft } from './store/catalog.ts';

@@ -21,7 +21,7 @@ import type { Ctx, CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Scope } from '../../foundation/db/store.ts';
 import { pending } from '../../versioning/calls/store/requests.ts';
 import type { Compiled, Schemas } from '../tables/catalog.ts';
-import { specsFor } from '../indexes/indexes.ts';
+import { specsOfTable } from '../indexes/index.ts';
 import type { Edges } from '../refs/edges.ts';
 import { LIST, byIds, expect } from './authored.ts';
 import { BULK, type WritePath } from './write.ts';
@@ -101,9 +101,14 @@ async function selectByFilter(engine: Uses, ctx: Ctx, t: Compiled, rows: ByFilte
   const ask = await compileQuery(engine.edges, ctx, t.nodes, { where: rows.where, take: BULK + 1 });
   const where = columned(t.schema, ask.where);
   whereSql(where);
-  const implied = await served(ctx.q, t.uid, t.schema, specsFor(engine.edges, t.schema), ask, engine.scanLimit).catch(
-    (e) => (e.code === 'scan_refused' ? null : Promise.reject(e)),
-  );
+  const implied = await served(
+    ctx.q,
+    t.uid,
+    t.schema,
+    specsOfTable(engine.edges, t.schema),
+    ask,
+    engine.scanLimit,
+  ).catch((e) => (e.code === 'scan_refused' ? null : Promise.reject(e)));
   const found =
     implied === null
       ? null

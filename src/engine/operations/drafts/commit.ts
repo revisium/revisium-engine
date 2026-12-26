@@ -19,7 +19,7 @@ import type { Point, Q, Scope } from '../../foundation/db/store.ts';
 import { lockProject } from '../../foundation/db/store/locks.ts';
 import { snapshot, transaction, point } from '../../foundation/db/store/tx.ts';
 import { branchInfo, commitDraft, insertFork } from '../../versioning/branches/store/branches.ts';
-import { draftTables, dropOrphans } from '../../data/indexes/store/indexes.ts';
+import { dropOrphanIndexes, tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { drafted, draftVersion, noted } from '../../versioning/calls/store/requests.ts';
 import { revisions } from '../merge/store/history.ts';
 import { hasChanges, lockDraft } from '../../versioning/versions/store/versions.ts';
@@ -101,7 +101,7 @@ async function commitAll(engine: Uses, q: pg.PoolClient, s: Scope, branch: strin
 // the indexes of those it removed (created in the Draft) are dropped.
 async function revertPart<T>(engine: Uses, run: (q: pg.PoolClient) => Promise<[string[], T]>) {
   const [written, out] = await transaction(engine.db, run);
-  await dropOrphans(engine.db, written);
+  await dropOrphanIndexes(engine.db, written);
   return out;
 }
 
@@ -117,7 +117,7 @@ export async function revert(
   if (!select) return engine.work.operation(s, await revertAll(engine.db, s, branch), o);
   await revertPart(engine, async (q) => {
     const p = await admitted(q, s, branch, 'revert(select)', true);
-    const written = await draftTables(q, p);
+    const written = await tablesWrittenInDraft(q, p);
     await part(engine, q, s, branch, p, select, 'revert(select)');
     return [written, null];
   });
@@ -174,6 +174,6 @@ export const dropChangeSet = (engine: Uses, s: Scope, branch: string, name: stri
       return [[], await drafted(q, p)];
     }
     await admit(q, p.branch, 'dropChangeSet');
-    const written = await draftTables(q, p);
+    const written = await tablesWrittenInDraft(q, p);
     return [written, await part(engine, q, s, branch, p, items, 'dropChangeSet', { ended: name })];
   });

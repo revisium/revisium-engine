@@ -16,7 +16,7 @@ import { enqueue, type Work as Control } from '../../runtime/jobs/control.ts';
 import type { Job, Kind } from '../../runtime/jobs/jobs.ts';
 import { dropJob } from '../../runtime/jobs/store/jobs.ts';
 import { branchInfo } from '../../versioning/branches/store/branches.ts';
-import { dropIndex, orphan } from '../../data/indexes/store/indexes.ts';
+import { dropIndex, orphanIndex } from '../../data/indexes/index.ts';
 import {
   admitPurge,
   alive,
@@ -266,7 +266,7 @@ export const purge = (storages: Storage[]): Kind => ({
       job.applied += r.n;
       return false;
     }
-    const ix = await orphan(q, p.tables);
+    const ix = await orphanIndex(q, p.tables);
     if (ix) return () => dropIndex(q, ix);
     for (const s of storages) await s.purged?.(q, { project: args.project, branches: args.branches });
     await purged(q, args.branches, args.project);

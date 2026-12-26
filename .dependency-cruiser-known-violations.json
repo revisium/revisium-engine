@@ -270,20 +270,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/runtime/generations/generation.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../../data/indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "generations-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/runtime/generations/store/generation.ts",
     "to": "src/engine/data/reads/store/query.ts",
     "unresolvedTo": "../../../data/reads/store/query.ts",
@@ -294,34 +280,6 @@
     "rule": {
       "severity": "error",
       "name": "generations-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/data/indexes/indexes.ts",
-    "to": "src/engine/data/reads/store/query.ts",
-    "unresolvedTo": "../reads/store/query.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "indexes-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/control.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../../data/indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "jobs-imports-only-its-list"
     }
   },
   {
@@ -347,20 +305,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "jobs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/steps.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../../data/indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
       "import"
     ],
     "rule": {
@@ -441,35 +385,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/data/refs/integrity.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "refs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/data/refs/integrity.ts",
-    "to": "src/engine/data/reads/store/reads.ts",
-    "unresolvedTo": "../reads/store/reads.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "refs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/data/rows/kinds.ts",
     "to": "src/engine/data/derive/dependants.ts",
     "unresolvedTo": "../derive/dependants.ts",
@@ -484,20 +399,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/runtime/generations/generation.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../../data/indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "runtime-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/runtime/generations/store/generation.ts",
     "to": "src/engine/data/reads/store/query.ts",
     "unresolvedTo": "../../../data/reads/store/query.ts",
@@ -508,48 +409,6 @@
     "rule": {
       "severity": "error",
       "name": "runtime-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/control.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../../data/indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "runtime-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/runtime/jobs/steps.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../../data/indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "runtime-never-imports-a-higher-group"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "test/special/indexes.test.ts",
-    "to": "src/engine/data/indexes/store/indexes.ts",
-    "unresolvedTo": "../../src/engine/data/indexes/store/indexes.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "suites-use-the-public-entry"
     }
   },
   {

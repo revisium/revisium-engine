@@ -16,7 +16,7 @@ import { versionsOf } from '../data/reads/rows.ts';
 import { alive } from '../operations/retention/store/retention.ts';
 import { CATALOG, getRow } from '../versioning/versions/store/versions.ts';
 import { Schemas, kindOf, writeCatalog } from '../data/tables/catalog.ts';
-import { indexHooks, register, specsFor } from '../data/indexes/indexes.ts';
+import { dropOrphanIndexes, indexHooks, registerIndexes, specsOfTable } from '../data/indexes/index.ts';
 import { writePath } from '../data/rows/write.ts';
 import { Edges } from '../data/refs/edges.ts';
 import { counts, integrity, linksFrom, references, referrers } from '../data/refs/integrity.ts';
@@ -38,11 +38,11 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
     async after(ctx: Ctx, e: Event) {
       await indexHooks.after(ctx, e);
       if (e.kind === 'schema' && kindOf(e.table) === 'table' && !ctx.job)
-        await register(
+        await registerIndexes(
           ctx.q,
           ctx.p.branch,
           (await getRow(ctx.q, ctx.p, CATALOG, e.table))!.uid,
-          specsFor(edges, e.schema),
+          specsOfTable(edges, e.schema),
         );
     },
   };
@@ -123,7 +123,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
     call: (fn) => transaction(db, async (c) => fn(await alive(c, s.project).then(() => own(c)))),
   });
 
-  return { db, plugins, storages, outside, hooks, schemas, edges, path, ctxOf, inTx, inDraft, rec };
+  return { db, plugins, storages, outside, hooks, schemas, edges, path, ctxOf, inTx, inDraft, rec, dropOrphanIndexes };
 }
 export type Parts = ReturnType<typeof compose>;
 // What the API's handles share: the parts, the jobs' control (jobs/control.ts), the scan limit and the host's hook.

@@ -7,7 +7,7 @@ import { ident } from '../../../foundation/db/store/fragments.ts';
 export const FOREVER = '9223372036854775807';
 export const CATALOG = '00000000-0000-0000-0000-000000000000'; // the table whose rows are tables
 
-// Constants as literals: the index expressions (`coalesce(ended, …)`, store/indexes.ts) and the catalog's partial index
+// Constants as literals: the index expressions (`coalesce(ended, …)`, data/indexes) and the catalog's partial index
 // (schema.sql `ver_catalog`, on `tbl::text`) match only their literal text.
 export const FOREVER_SQL = raw(FOREVER);
 export const CATALOG_SQL = raw(`'${CATALOG}'`);

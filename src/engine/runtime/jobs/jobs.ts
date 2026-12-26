@@ -5,6 +5,7 @@ import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/types.ts';
 import type { Ctx, JobRef } from '../plugin-host/plugin.ts';
 import type { Q } from '../../foundation/db/store.ts';
+import type { Lease } from './store/leases.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };
 // A jsonb transform of `s.data` (transform.ts; `fns`: run first); fresh: rows without a version at G only; changed: a row
@@ -31,6 +32,10 @@ export type Job = JobRef & {
   tries: number;
   error: any;
 };
+
+// The index job (data/indexes), given to the worker by the composition root: it runs after the commit that takes the
+// job, on the worker's client outside a transaction, under the attempt's lease, and ends the job itself.
+export type IndexJob = (c: pg.PoolClient, job: Job, lease: Lease) => Promise<void>;
 
 // What a kind adds to the mechanism. Passes read the rows of one table in id order: `transform` copies Draft rows
 // through `copy`, `derive` sends the generation's rows through the kind's `change` and the write pipeline.

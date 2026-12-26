@@ -65,7 +65,7 @@ import {
   tableOnly,
   tablesAt,
 } from '../data/tables/catalog.ts';
-import { ensureIndex, indexesOf } from '../data/indexes/indexes.ts';
+import { ensureIndex, indexesOf } from '../data/indexes/index.ts';
 import { migrating, packaged, upgrade } from '../operations/migrations/save.ts';
 import { batch, copyRow, moveIn, one, writeRows } from '../data/rows/authored.ts';
 import { many } from '../data/rows/many.ts';
@@ -184,7 +184,7 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
       packaged(core, s, branch, { dir, digest, ...o }, { wait }),
 
     ensureIndex: async (name: string, path: Path, kind: 'sort' | 'search' = 'sort') => {
-      await ensureIndex(core, s, name, path, kind);
+      await ensureIndex(core, s, { table: name, path, kind });
       return { done: true };
     },
     indexes: (at: At, name: string) => indexesOf(core, s, at, name),

@@ -214,6 +214,7 @@ export function audit(o: { level?: Level; keep?: Partial<Keep> } = {}): Recorder
         await queue(commit.branch, 'cut');
       }
     },
+    // oxlint-disable-next-line no-restricted-properties -- the plugin API's query, not SQL
     api: ({ query, call, read: at, project: name }) => {
       const read = (project: number | string, { limit = LIMIT, ...f }: LogFilter) =>
         query(async (own) => {

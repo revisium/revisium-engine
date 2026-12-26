@@ -189,8 +189,8 @@ type Storage<S> = {
 };
 ```
 
-- **The SQL gate.** An owner's SQL names only its own tables and the core tables of the storage contract: `project`,
-  `branch`, `lineage`, `rev`, `ver`, `job`. The deps gate checks it. A core format change to one of those is a step
+- **The table gate.** An owner's SQL names only its own tables and the core tables of the storage contract: `project`,
+  `branch`, `lineage`, `rev`, `ver`, `job`. The table gate (`tools/sql-gate.ts`) checks it. A core format change to one of those is a step
   for every owner.
 - **Stamps and upgrades.** `init` checks every owner's stamp first; any refusal means nothing runs. Then, per owner, it
   runs `ddl` (no stamp) or `upgrades` from the stamp (a lower one), and raises the stamp, all in one transaction. A

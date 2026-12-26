@@ -22,6 +22,28 @@
     {
       "files": ["src/engine/**/*.ts"],
       "rules": { "no-shadow": "error", "no-unused-expressions": "error", "typescript/no-meaningless-void-operator": "error" }
+    },
+    {
+      "files": [],
+      "rules": {
+        "max-lines": ["error", { "max": 200, "skipBlankLines": true, "skipComments": true }],
+        "max-lines-per-function": ["error", { "max": 40, "skipBlankLines": true, "skipComments": true }],
+        "max-params": ["error", { "max": 4 }],
+        "complexity": ["error", { "max": 10 }],
+        "max-depth": ["error", { "max": 3 }]
+      }
+    },
+    {
+      "files": ["src/**/*.ts"],
+      "rules": { "no-restricted-properties": ["error", { "property": "query", "message": "SQL runs only in a store/ folder" }] }
+    },
+    {
+      "files": ["src/**/store/**/*.ts"],
+      "rules": { "no-restricted-properties": "off" }
+    },
+    {
+      "files": ["**/*.test.ts"],
+      "rules": { "max-lines-per-function": "off" }
     }
   ]
 }

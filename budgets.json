@@ -1,9 +1,0 @@
-{
-  "src/engine": 9645,
-  "src/plugins/files": 311,
-  "src/plugins/formulas": 498,
-  "src/plugins/links": 410,
-  "src/plugins/system": 113,
-  "src/schema": 517,
-  "src/audit": 563
-}

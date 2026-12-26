@@ -275,7 +275,7 @@ void test('case 8: purged, switched and cleaned are called once each, with the i
   ]);
 });
 
-// The deps gate over an owner package (tools/deps.ts --gate-sql --tables: the core's schema and owner marks') and the
+// The table gate over an owner package (tools/sql-gate.ts with the core's schema and owner marks') and the
 // catalog invariant: the core's objects are the same with and without owners.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 function gatePasses(files: Record<string, string>): boolean {
@@ -288,13 +288,12 @@ function gatePasses(files: Record<string, string>): boolean {
     mkdirSync(dirname(join(dir, name)), { recursive: true });
     writeFileSync(join(dir, name), text);
   }
-  const tables = `${join(ROOT, 'src/engine/store/schema.sql')},${join(dir, 'marks.sql')}`;
+  const tables = [join(ROOT, 'src/engine/store/schema.sql'), join(dir, 'marks.sql')];
   const tsx = join(ROOT, 'node_modules/.bin/tsx');
-  return spawnSync(tsx, ['tools/deps.ts', dir, '--gate-sql', '--tables', tables], { cwd: ROOT }).status === 0;
+  return spawnSync(tsx, ['tools/sql-gate.ts', dir, ...tables], { cwd: ROOT }).status === 0;
 }
 const GATE: [string, Record<string, string>, boolean][] = [
   ['own tables and the contract', { 'store/notes.ts': "c.query('select what from notes_seen, ver, job')" }, true],
-  ['.query( outside store/', { 'notes.ts': "c.query('select 1')" }, false],
   ["another owner's table", { 'store/notes.ts': "c.query('select m from marks_given')" }, false],
   ['a core table outside the contract', { 'store/notes.ts': "c.query('select draft from touch')" }, false],
   ['an upgrade step naming one', { 'store/upgrades.ts': "const up = { 1: 'alter table touch add x int' };" }, false],
@@ -314,7 +313,7 @@ function ownersObject(o: string) {
 const coreDiffers = (withOwners: string[], without: string[]) =>
   String(withOwners.filter((o) => !ownersObject(o))) !== String(without);
 
-void test('case 10: the gate refuses SQL outside store/ and foreign table names; the catalog invariant refuses DDL on a core table', async () => {
+void test('case 10: the gate refuses foreign table names; the catalog invariant refuses DDL on a core table', async () => {
   for (const [why, files, passes] of GATE) assert.equal(gatePasses(files), passes, why);
   const without = `${DB}_owners_catalog_core`;
   await (await engine(without, { worker: false })).tables(draft);

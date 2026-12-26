@@ -12,8 +12,8 @@ importers:
         specifier: 1.0.0-alpha.1
         version: 1.0.0-alpha.1
       '@revisium/prisma-pg-json':
-        specifier: 1.8.0
-        version: 1.8.0(@prisma/client@7.10.1(typescript@5.9.3))
+        specifier: 1.8.1
+        version: 1.8.1
       '@types/pg':
         specifier: ^8.11.0
         version: 8.23.1
@@ -481,29 +481,17 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@prisma/client-runtime-utils@7.10.1':
-    resolution: {integrity: sha512-AzoATVIgmO3lcZfM443+9SI7+cyLMW2+Psw4op8WQHpHvHCX//CKxv8fwhiL0yGWF8DjdQrFewxrZo5McBdB8g==}
-
-  '@prisma/client@7.10.1':
-    resolution: {integrity: sha512-5tgAbFGh//zVOC6WPNVgziOErJHYkUE+wmqCwbIyq6IrTXUYtv9y2iBFGh/Owo99Mx0+cr0j1FOrxkYBMuyhaQ==}
-    engines: {node: ^20.19 || ^22.12 || >=24.0}
-    peerDependencies:
-      prisma: '*'
-      typescript: '>=5.4.0'
-    peerDependenciesMeta:
-      prisma:
-        optional: true
-      typescript:
-        optional: true
-
   '@revisium/formula@1.0.0-alpha.1':
     resolution: {integrity: sha512-2CU4MJsCN0l7JUXBeLSsQhyZZ5e+DL7KqXbKh6UEhi9eo5CAO4AK6n1z2XTeMYQUkA0iQRJsHsqdw559+RKoKw==}
     engines: {node: '>=18.0.0'}
 
-  '@revisium/prisma-pg-json@1.8.0':
-    resolution: {integrity: sha512-ZCaAscMUuV4ek15GmaG2waC2XZrYEQi8Q6d+Z7F9gmZJFFmSVxR6gXvd3RXJQ9hkiUmsmr1/iGlcjXo6ONCejg==}
+  '@revisium/prisma-pg-json@1.8.1':
+    resolution: {integrity: sha512-4yNS0ROGyMsAPdgsSA+AsKgtuEulVGg42F4UM5GWoh+eaILLZG9b23Lq8wOngrpYBwERTYhNDTDU/9V4LTWedQ==}
     peerDependencies:
       '@prisma/client': ^5.0.0 || ^6.0.0 || ^7.0.0
+    peerDependenciesMeta:
+      '@prisma/client':
+        optional: true
 
   '@types/node@22.20.8':
     resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
@@ -1032,19 +1020,9 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.98.0':
     optional: true
 
-  '@prisma/client-runtime-utils@7.10.1': {}
-
-  '@prisma/client@7.10.1(typescript@5.9.3)':
-    dependencies:
-      '@prisma/client-runtime-utils': 7.10.1
-    optionalDependencies:
-      typescript: 5.9.3
-
   '@revisium/formula@1.0.0-alpha.1': {}
 
-  '@revisium/prisma-pg-json@1.8.0(@prisma/client@7.10.1(typescript@5.9.3))':
-    dependencies:
-      '@prisma/client': 7.10.1(typescript@5.9.3)
+  '@revisium/prisma-pg-json@1.8.1': {}
 
   '@types/node@22.20.8':
     dependencies:

@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@revisium/formula": "1.0.0-alpha.1",
-    "@revisium/prisma-pg-json": "1.8.0",
+    "@revisium/prisma-pg-json": "1.8.1",
     "@types/pg": "^8.11.0",
     "ajv": "^8.20.0",
     "pg": "^8.13.0",

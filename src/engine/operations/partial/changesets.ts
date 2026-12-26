@@ -8,7 +8,7 @@ import { items, type Item } from './partial.ts';
 import { setsOf, storeSets } from './store/changesets.ts';
 import { changedRows, diffRows } from '../../versioning/versions/store/versions.ts';
 import { uniq } from '../../foundation/kit/data.ts';
-import type { Point, Q } from '../../foundation/db/store.ts';
+import type { Point, Q } from '../../foundation/db/index.ts';
 
 const key = (i: Item) => i.u ?? i.t;
 

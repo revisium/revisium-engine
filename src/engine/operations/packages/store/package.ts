@@ -2,10 +2,9 @@
 // generation G, of table `tbl`, against the base D the Draft is read at.
 import sql from 'sql-template-tag';
 import { CATALOG_SQL, NOW, BULK_ON, visibleAt, lineageJoin } from '../../../versioning/versions/store/fragments.ts';
-import { constant, keyword } from '../../../foundation/db/store/fragments.ts';
-import type { Point, Q } from '../../../foundation/db/store.ts';
+import { constant, keyword, type Point, type Q } from '../../../foundation/db/index.ts';
+import { noted } from '../../../versioning/calls/index.ts';
 import type { Job } from '../../../runtime/jobs/jobs.ts';
-import { noted } from '../../../versioning/calls/store/requests.ts';
 
 const CHUNK = 2000; // rows per `encode` step
 

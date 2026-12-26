@@ -3,10 +3,9 @@ import sql, { empty } from 'sql-template-tag';
 import { EngineError, type Retention } from '../../../foundation/types/types.ts';
 import { CHUNK, page, walked, type Group } from '../../../runtime/generations/store/chunks.ts';
 import { BULK_ON, CATALOG_SQL, FOREVER_SQL, headOf } from '../../../versioning/versions/store/fragments.ts';
-import { constant, keyword } from '../../../foundation/db/store/fragments.ts';
-import type { Q } from '../../../foundation/db/store.ts';
+import { constant, keyword, type Q } from '../../../foundation/db/index.ts';
+import { noted } from '../../../versioning/calls/index.ts';
 import { UNFINISHED, UPKEEP_KINDS, firstJob } from '../../../runtime/jobs/store/jobs.ts';
-import { noted } from '../../../versioning/calls/store/requests.ts';
 
 // The policy of branch `b` of project `p` (its own, else its project's), as stored.
 const POLICY = sql`coalesce(b.retention, p.retention)`;

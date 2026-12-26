@@ -21,9 +21,8 @@ import {
 import { storedView } from '../../foundation/schema-model/stored.ts';
 import type { InDraft } from '../../runtime/draft-guard/guards.ts';
 import type { Ctx, Kind, Plugin } from '../../runtime/plugin-host/plugin.ts';
-import { drafted } from '../../versioning/calls/store/requests.ts';
-import { snapshot } from '../../foundation/db/store/tx.ts';
-import type { Point, Put, Q, Scope, Stored } from '../../foundation/db/store.ts';
+import { snapshot, type Point, type Put, type Q, type Scope, type Stored } from '../../foundation/db/index.ts';
+import { drafted } from '../../versioning/calls/index.ts';
 import { CATALOG, getRow, listRows, moveRow, putRows } from '../../versioning/versions/store/versions.ts';
 import type { WritePath } from '../rows/write.ts';
 

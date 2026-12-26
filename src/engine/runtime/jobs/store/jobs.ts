@@ -3,9 +3,8 @@
 import sql, { empty, raw, type Sql } from 'sql-template-tag';
 import type { Enqueue } from '../../plugin-host/plugin.ts';
 import { KINDS, type Job, type Traits } from '../jobs.ts';
-import type { Q } from '../../../foundation/db/store.ts';
+import { type Q, constant, keyword } from '../../../foundation/db/index.ts';
 import { CATALOG_SQL, visibleAt } from '../../../versioning/versions/store/fragments.ts';
-import { constant, keyword } from '../../../foundation/db/store/fragments.ts';
 import { taking, type Lease } from './leases.ts';
 
 export const UNFINISHED = ['new', 'run', 'sweep', 'clean', 'step']; // step: a retention job past its start (retention.ts)

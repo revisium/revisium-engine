@@ -3,11 +3,21 @@
 // takes the client `q` first: a pool for reads, a transaction client for writes.
 import sql, { empty, join, raw, type Sql } from 'sql-template-tag';
 import { EngineError, type At, type Change } from '../../../foundation/types/types.ts';
-import { checking, locked, noted } from '../../calls/store/requests.ts';
-import { BRANCH_LOCK, advisoryLock } from '../../../foundation/db/store/locks.ts';
-import { catalogs, point } from '../../../foundation/db/store/tx.ts';
-import { constant, ident, keyword } from '../../../foundation/db/store/fragments.ts';
-import type { Point, Put, Q, Scope, Stored } from '../../../foundation/db/store.ts';
+import {
+  BRANCH_LOCK,
+  advisoryLock,
+  catalogs,
+  point,
+  constant,
+  ident,
+  keyword,
+  type Point,
+  type Put,
+  type Q,
+  type Scope,
+  type Stored,
+} from '../../../foundation/db/index.ts';
+import { checking, locked, noted } from '../../calls/index.ts';
 import {
   CATALOG,
   CATALOG_SQL,

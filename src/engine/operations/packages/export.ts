@@ -12,8 +12,8 @@ import { BUILTIN, catalog, kindOf, type Schemas } from '../../data/tables/catalo
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import { listRows, lossy } from '../../versioning/versions/store/versions.ts';
 import { committed } from './store/package.ts';
-import type { Point, Q, Scope } from '../../foundation/db/store.ts';
-import { freshStatistics, snapshot, transaction } from '../../foundation/db/store/tx.ts';
+import { type Point, type Q, type Scope, freshStatistics, snapshot } from '../../foundation/db/index.ts';
+import { transaction } from '../../versioning/calls/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import { readable } from '../../data/refs/encode.ts';

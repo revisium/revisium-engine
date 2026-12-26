@@ -3,8 +3,7 @@
 import sql from 'sql-template-tag';
 import { unmerged, wrote } from '../../../versioning/versions/store/versions.ts';
 import { INSERT_VERSION, continues, keptUpdated } from '../../../versioning/versions/store/fragments.ts';
-import { constant } from '../../../foundation/db/store/fragments.ts';
-import type { Point, Q } from '../../../foundation/db/store.ts';
+import { constant, type Point, type Q } from '../../../foundation/db/index.ts';
 
 const STEP = 4294967296; // = the increment of `seq`: every Draft number has this much room below it
 

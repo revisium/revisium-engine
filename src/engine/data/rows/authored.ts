@@ -11,10 +11,10 @@ import {
 } from '../../foundation/types/types.ts';
 import type { Guarded, InDraft } from '../../runtime/draft-guard/guards.ts';
 import type { Ctx, CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
-import type { Put, Scope } from '../../foundation/db/store.ts';
+import type { Put, Scope } from '../../foundation/db/index.ts';
+import { pending } from '../../versioning/calls/index.ts';
 import { rowsRefused } from '../../foundation/kit/data.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
-import { pending } from '../../versioning/calls/store/requests.ts';
 import { getRow, moveRow } from '../../versioning/versions/store/versions.ts';
 import type { Compiled, Schemas } from '../tables/catalog.ts';
 import type { Edges } from '../refs/edges.ts';

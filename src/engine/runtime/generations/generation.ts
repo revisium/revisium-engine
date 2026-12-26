@@ -9,10 +9,9 @@ import { EngineError, type Select } from '../../foundation/types/types.ts';
 import type { Ctx, CtxOf, Found } from '../plugin-host/plugin.ts';
 import type { Storage } from '../plugin-host/storage.ts';
 import type { Job, Kind, Pass, Row } from '../jobs/jobs.ts';
-import type { Put, Q } from '../../foundation/db/store.ts';
-import { freshStatistics, releaseSavepoint, rollbackToSavepoint, savepoint } from '../../foundation/db/store/tx.ts';
+import { type Put, type Q, freshStatistics, releaseSavepoint } from '../../foundation/db/index.ts';
+import { rollbackToSavepoint, savepoint, noted } from '../../versioning/calls/index.ts';
 import { sweptDone, saveJob } from '../jobs/store/jobs.ts';
-import { noted } from '../../versioning/calls/store/requests.ts';
 import { switchDraft } from '../../versioning/branches/store/branches.ts';
 import {
   copyPage,

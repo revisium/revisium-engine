@@ -4,7 +4,7 @@ import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/types.ts';
 import type { Ctx, JobRef } from '../plugin-host/plugin.ts';
-import type { Q } from '../../foundation/db/store.ts';
+import type { Q } from '../../foundation/db/index.ts';
 import type { Lease } from './store/leases.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };

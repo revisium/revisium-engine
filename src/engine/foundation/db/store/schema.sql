@@ -1,6 +1,3 @@
--- The storage format of these tables (owner `engine`, store/tx.ts FORMAT) and of each owner's (contract/storage.ts).
-create table format (owner text primary key, version int not null);
-
 -- Every revision, Draft or committed, is a number from one global sequence. It steps by 2^32: the
 -- numbers below a Draft number are free for partial commits of that Draft (partial.ts).
 create sequence seq start with 4294967296 increment by 4294967296;
@@ -31,7 +28,7 @@ create table rev (
   seq    bigint primary key,
   branch  int not null references branch,
   at      timestamptz not null default now(),
-  message text check (octet_length(message) <= 2048)   -- the commit's (store/tx.ts `refusal`: invalid_data)
+  message text check (octet_length(message) <= 2048)   -- the commit's (db refusal.ts: invalid_data)
 );
 
 -- Which branches a branch sees, and up to which revision of each (itself: everything).
@@ -128,7 +125,7 @@ create table idx (name text primary key, tbl uuid not null, spec jsonb not null,
 create table request (project int not null references project on delete cascade, id text not null, op text not null,
   result jsonb, primary key (project, id));
 create index on request using hash ((result #>> '{}'));
--- Touches of a Draft (requests.ts): a row per committed transaction that locked it, its last statement; `k` touches in
+-- Touches of a Draft (calls drafts.ts): a row per committed transaction that locked it, its last statement; `k` touches in
 -- one row once compacted. Kept.
 create table touch (branch int not null, draft bigint not null, n bigint generated always as identity, k bigint not null default 1,
   primary key (branch, draft, n));

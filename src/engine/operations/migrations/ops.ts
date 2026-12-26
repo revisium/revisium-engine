@@ -14,7 +14,7 @@ import {
   type Refs,
 } from '../../foundation/schema-model/tree.ts';
 import { EMPTY, pathChecked } from '../../foundation/kit/data.ts';
-import type { Stored } from '../../foundation/db/store.ts';
+import type { Stored } from '../../foundation/db/index.ts';
 
 type S = { type?: unknown; properties?: Record<string, S>; required?: string[]; oneOf?: S[]; [k: string]: unknown };
 

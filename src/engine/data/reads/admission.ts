@@ -11,9 +11,8 @@ import { EngineError, type Query } from '../../foundation/types/types.ts';
 import { format } from '../../foundation/schema-model/tree.ts';
 import { TEXT_WIDTH, TIMES, keyAt, keyExpression, timeKey, type Key } from '../../versioning/keys/index.ts';
 import { indexStates, type Spec } from '../indexes/index.ts';
-import { constant } from '../../foundation/db/store/fragments.ts';
+import { constant, type Q } from '../../foundation/db/index.ts';
 import { versionsUpTo, type By } from './store/query.ts';
-import type { Q } from '../../foundation/db/store.ts';
 
 const BOUND: Record<string, string> = { gt: '>=', gte: '>=', lt: '<=', lte: '<=' }; // non-strict: the key is lossy
 const big = new Set<string>(); // `limit table` of tables found big (versions are never fewer later)

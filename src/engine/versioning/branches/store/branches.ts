@@ -4,8 +4,7 @@ import sql, { type Sql } from 'sql-template-tag';
 import { afterCommit, alive } from '../../../operations/retention/store/retention.ts';
 import { lockBranchRow, unmerged } from '../../versions/store/versions.ts';
 import { FOREVER_SQL, continues } from '../../versions/store/fragments.ts';
-import { keyword } from '../../../foundation/db/store/fragments.ts';
-import type { Point, Q, Scope } from '../../../foundation/db/store.ts';
+import { keyword, type Point, type Q, type Scope } from '../../../foundation/db/index.ts';
 import type { BranchInfo } from '../../../foundation/types/types.ts';
 
 // A branch's row.

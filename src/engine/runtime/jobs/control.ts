@@ -10,8 +10,8 @@ import {
 } from '../../foundation/types/types.ts';
 import { KINDS, type Kind, type Plan } from './jobs.ts';
 import type { Enqueue } from '../plugin-host/plugin.ts';
-import type { Q, Scope } from '../../foundation/db/store.ts';
-import { point } from '../../foundation/db/store/tx.ts';
+import { type Q, type Scope, point } from '../../foundation/db/index.ts';
+import { calls, noted, pending } from '../../versioning/calls/index.ts';
 import {
   UNFINISHED,
   branchJobs,
@@ -25,7 +25,6 @@ import {
   quietKeyed,
   tableNames,
 } from './store/jobs.ts';
-import { calls, noted, pending } from '../../versioning/calls/store/requests.ts';
 import { readPage } from '../../foundation/kit/page.ts';
 
 // A job of the branch, in the caller's transaction: it starts after that commits. A key that is still new is the same job.

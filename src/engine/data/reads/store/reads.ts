@@ -6,8 +6,7 @@ import { keyExpression, setExpression, valuePath } from '../../../versioning/key
 import sql, { empty, join, raw, type Sql } from 'sql-template-tag';
 import { rowsByUid } from '../../../versioning/versions/store/versions.ts';
 import { UP_TO_DRAFT, liveAt, uidAmong, visibleAt } from '../../../versioning/versions/store/fragments.ts';
-import { keyword } from '../../../foundation/db/store/fragments.ts';
-import type { Point, Q } from '../../../foundation/db/store.ts';
+import { keyword, type Point, type Q } from '../../../foundation/db/index.ts';
 import { seq } from '../../../foundation/kit/data.ts';
 import { format, segments } from '../../../foundation/schema-model/tree.ts';
 import type { Found, Reads, Ref } from '../../../runtime/plugin-host/plugin.ts';

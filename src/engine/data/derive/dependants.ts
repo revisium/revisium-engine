@@ -5,7 +5,7 @@ import type { Ctx, Plugin, ReadEdge } from '../../runtime/plugin-host/plugin.ts'
 import type { Kind } from '../../runtime/jobs/jobs.ts';
 import { enqueue } from '../../runtime/jobs/control.ts';
 import { owe, settle } from '../../runtime/jobs/store/jobs.ts';
-import type { Point, Q } from '../../foundation/db/store.ts';
+import type { Point, Q } from '../../foundation/db/index.ts';
 import { later } from '../../runtime/generations/store/generation.ts';
 import type { writePath } from '../rows/write.ts';
 

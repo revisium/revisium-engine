@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { EngineError, type LogOp, type Path } from '../../../foundation/types/types.ts';
 import { lit, seen } from '../../../versioning/versions/store/versions.ts';
-import type { Point, Q } from '../../../foundation/db/store.ts';
+import type { Point, Q } from '../../../foundation/db/index.ts';
 
 // A strict JSON-number text: no spaces, NaN or Infinity, which ::numeric would accept.
 const NUMBER_TEXT = '^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]{1,3})?$';

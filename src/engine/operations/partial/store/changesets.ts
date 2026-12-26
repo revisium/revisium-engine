@@ -1,7 +1,7 @@
 // The SQL of change sets (../changesets.ts): the sets of a branch's Draft, kept on its row (`branch.sets`: name -> items).
 import sql, { raw } from 'sql-template-tag';
 import { visibleAt, type Reader } from '../../../versioning/versions/store/fragments.ts';
-import type { Point, Q } from '../../../foundation/db/store.ts';
+import type { Point, Q } from '../../../foundation/db/index.ts';
 
 // The Draft's sets, with the rows that left them (`leave`).
 export const setsOf = (q: Q, branch: number) =>

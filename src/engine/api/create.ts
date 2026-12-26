@@ -13,16 +13,8 @@ import { migrate } from '../operations/migrations/job.ts';
 import { importer } from '../operations/packages/import.ts';
 import { bulk } from '../data/rows/kinds.ts';
 import { purge, squash, seal } from '../operations/retention/retention.ts';
-import {
-  ENGINE,
-  FORMAT,
-  createSchema,
-  dropSchema,
-  pool,
-  setupLock,
-  stamps,
-  transaction,
-} from '../foundation/db/store/tx.ts';
+import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps } from '../foundation/db/index.ts';
+import { transaction } from '../versioning/calls/index.ts';
 import { compose } from './context.ts';
 import { runIndexJob } from '../data/indexes/index.ts';
 import { admin, newProject } from './admin.ts';
@@ -65,6 +57,7 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
     o.worker ?? true,
     o.lease ?? LEASE,
     checked.ready,
+    parts.upkeep,
     o.audit,
   );
   const work = control(db, worker, (fn) => transaction(db, fn), kinds);

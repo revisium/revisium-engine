@@ -2,7 +2,7 @@
 // The chunk sizes of jobs, and a pass's next page.
 import sql, { join } from 'sql-template-tag';
 import { MAX_UID } from '../../../versioning/versions/store/versions.ts';
-import { constant, ident, keyword } from '../../../foundation/db/store/fragments.ts';
+import { constant, ident, keyword } from '../../../foundation/db/index.ts';
 
 export const CHUNK = 1000;
 export const JOB_CHUNK = 2000; // rows per pass step and per drain (jobs.ts)

@@ -16,11 +16,10 @@ import type { Select } from '../../foundation/types/types.ts';
 import type { Ctx, Event, Found, Plugin } from '../../runtime/plugin-host/plugin.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import { removeAt } from '../../runtime/generations/store/generation.ts';
-import { noted } from '../../versioning/calls/store/requests.ts';
+import { lockBranchKeys, lockRowKeys, type Point, type Put, type Q } from '../../foundation/db/index.ts';
+import { noted } from '../../versioning/calls/index.ts';
 import { rowsRefused } from '../../foundation/kit/data.ts';
 import { putRows } from '../../versioning/versions/store/versions.ts';
-import { lockBranchKeys, lockRowKeys } from '../../foundation/db/store/locks.ts';
-import type { Point, Put, Q } from '../../foundation/db/store.ts';
 
 export const BULK = 500; // a change locking more keys than this takes one branch-wide lock instead
 

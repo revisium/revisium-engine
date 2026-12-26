@@ -9,7 +9,7 @@ import { under } from '../../foundation/kit/data.ts';
 import { placed as placedAt, places } from '../../foundation/schema-model/definitions.ts';
 import { ID, expanded, identify, issuedIds, nodes, type Node, type Refs } from '../../foundation/schema-model/tree.ts';
 import { empty, plan, type Front } from './ops.ts';
-import type { Stored } from '../../foundation/db/store.ts';
+import type { Stored } from '../../foundation/db/index.ts';
 
 type Change = Op extends infer O ? (O extends unknown ? Omit<O, 'table' | 'definition'> : never) : never;
 

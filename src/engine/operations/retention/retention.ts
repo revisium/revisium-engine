@@ -43,10 +43,8 @@ import {
   unpinRev,
   unsealed,
 } from './store/retention.ts';
-import { forgetRequests } from '../../versioning/calls/store/requests.ts';
-import { lockProject } from '../../foundation/db/store/locks.ts';
-import { point, SNAPSHOT, transaction } from '../../foundation/db/store/tx.ts';
-import type { Q, Scope } from '../../foundation/db/store.ts';
+import { lockProject, point, SNAPSHOT, type Q, type Scope } from '../../foundation/db/index.ts';
+import { forgetRequests, transaction } from '../../versioning/calls/index.ts';
 import { advance, type Group } from '../../runtime/generations/store/chunks.ts';
 import { fence } from '../../versioning/versions/store/versions.ts';
 import type { Storage } from '../../runtime/plugin-host/storage.ts';

@@ -8,7 +8,7 @@ export * from './engine/foundation/types/types.ts';
 // public contract in 1.0 (no plugins of one's own); a plugin is passed to `create` as it is.
 export { links, tableRefs, fieldRefs, type LinksApi } from './plugins/links/index.ts';
 export { formulas } from './plugins/formulas/formulas.ts';
-export { files, filesPlugin, type FilesAdmin, type FilesApi } from './plugins/files/files.ts';
+export { files, filesPlugin, type FilesAdmin, type FilesApi } from './plugins/files/index.ts';
 export { system } from './plugins/system/index.ts';
 export type { Plugin } from './plugins/authoring.ts';
 

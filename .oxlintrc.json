@@ -31,7 +31,8 @@
         "src/engine/data/indexes/**/*.ts",
         "src/plugins/files/**/*.ts",
         "src/plugins/links/**/*.ts",
-        "src/plugins/system/**/*.ts"
+        "src/plugins/system/**/*.ts",
+        "src/schema/**/*.ts"
       ],
       "rules": {
         "max-lines": ["error", { "max": 200, "skipBlankLines": true, "skipComments": true }],

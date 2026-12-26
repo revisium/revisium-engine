@@ -42,7 +42,19 @@ src/plugins/system/   x-sys (API.md §14): shown on read, never stored; entry in
   rows.ts              a write's data without them; a read's data with the row version's facts (its columns, `version`)
   schema.ts            a saved schema's refusals: inside array items, a field turned into or from a system field
   rows.test.ts         unit tests of rows.ts
-src/schema/          the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids
+src/schema/          the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids;
+                       entry index.ts (re-exports only)
+  builder.ts           `s`: the scalar, object, array, dictionary and union fields, the kinds' uses, def, local, table,
+                       edit; File (File@3 as read)
+  use.ts               class Use: a node and what its value is (optional, computed, indexed paths); `use` of a kind;
+                       the row types Any, Shape, Obj
+  field.ts             class Field: the chainers of a plain node (default, nullable, min, max, pattern, formula, param)
+  def.ts               class Def: a definition, its `$ref` use and arguments; the slots it declares
+  root.ts              the root keywords a table and an edit share (`x-indexes` in normal form, `$defs`); class Table
+  editor.ts            class Editor and `edit`: move, add, remove, change of a stored document by path
+  shape.ts             an object node of a shape, its indexed paths, the text form of a path
+  types.ts             Json, Keys, Scalar
+  shape.test.ts        unit tests of shape.ts
 src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
                        (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase
   audit.ts             `audit({ level, keep })`: the op table, events and edits of a call, the handles' `audit` members
@@ -85,6 +97,14 @@ await project.setSchema('main', 'products', s.edit(read, (t) => t.move('name', '
 - The engine's methods take the builder's objects as they are (`createTable`, `setSchema`: `{ schema }`;
   `createDefinition`, `setDefinition`: `{ name, schema }`).
 - The builder never writes `x-id` or `x-order`: the engine assigns ids and takes the declaration order.
+- `nullable()` widens one type to `[type, "null"]` (an enum also gets `null` among its values) and adds a `null` arm to a
+  union; any other node is an error. `formula(expression)` keeps the chain's `title` and `description` on the use.
+- `.index()` on a field is an entry of that one field; `s.table(...).index(paths)` is one entry over several, `.search()`
+  the search entry. Entries are kept in the engine's normal form (distinct, sorted by their JSON text).
+- The editor's paths are text (`a.b`, `a[]`). `move` puts a node under any parent, required as it was (under the same
+  parent: in its place); `add` and `change` bring the entries of the field's `.index()` marks, `remove` drops the
+  entries naming the field; `change` passes the stored node (optional when not required) and keeps its `x-id`, so a
+  new type is a cast. A path to no field is an error.
 - `s.edit(read, fn)` is pure: it changes a document as `schema()` or `definition()` read it (every untouched node, a
   moved one and a changed one keep their `x-id`) and returns `{ name, schema, expect }` for `setSchema` /
   `setDefinition`. The engine derives the migration and refuses the save (`conflict`) when the document changed since

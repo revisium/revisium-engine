@@ -12,7 +12,7 @@
 // Not counted.
 import pg from 'pg';
 import type { Engine, Project } from '@revisium/engine';
-import { forget, sweep } from '../src/engine/operations/retention/store/retention.ts';
+import { forget, sweep } from '../src/engine/operations/retention/store/squash.ts';
 import type { Group } from '../src/engine/runtime/generations/store/chunks.ts';
 import { DB, SIDE, make, putAll } from './engine.ts';
 

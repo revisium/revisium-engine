@@ -23,7 +23,7 @@ import { leaveSets } from '../operations/partial/index.ts';
 import { reads } from '../data/reads/store/reads.ts';
 import { versionsOf } from '../data/reads/rows.ts';
 import { alive } from '../versioning/branches/index.ts';
-import { afterCommit } from '../operations/retention/store/retention.ts';
+import { afterCommit } from '../operations/retention/index.ts';
 import { CATALOG, catalogRowWithLog, getRow } from '../versioning/versions/index.ts';
 import { Schemas, kindOf, writeCatalog } from '../data/tables/catalog.ts';
 import { dropOrphanIndexes, indexHooks, registerIndexes, specsOfTable } from '../data/indexes/index.ts';

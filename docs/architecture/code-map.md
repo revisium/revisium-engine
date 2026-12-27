@@ -53,8 +53,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       refusal.test.ts  unit test of the refusals
       store/
         tables.sql     format: the stamp of each owner of tables
-        schema.sql     sealed (the seal's mark per branch), idx: the tables of modules that have no tables.sql
-                       of their own yet
+        schema.sql     idx: the tables of modules that have no tables.sql of their own yet
         schema.ts      the schema: `format`, the owners' DDL in the order api/create.ts gives it (a table after the
                        tables it references), then schema.sql; made by `init`, dropped by `reset`
         stamps.ts      the statements on `format` and an owner's DDL step
@@ -124,7 +123,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/tables.ts  the module's DDL, read once (`branchTables`)
       store/tables.sql seq (steps by 2^32), project, branch (+ migrated, migrated_tables, sets; deleted, retention), stale,
                        rev (+ pin), lineage
-      store/projects.ts a project with its main and its lineage row in one statement, a live project by name or id
+      store/projects.ts a project with its main and its lineage row in one statement, a live project by name or id,
+                       the project list
+      store/deletion.ts soft delete and restore of branches and of a project with its branches
       store/branches.ts the project of a branch, the branch list, a fork
       store/pointers.ts the commit statement (the caller adds what it also queues), a partial commit's revision and
                        Head, a job's switch of the Draft pointer, a full revert's pointer and cleanup
@@ -303,12 +304,33 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       units.ts         `unitIn`: a field compared and merged as one value
       store/history.ts the versions of a uid along the lineage, changed fields
       log.test.ts, compare/walk.test.ts, compare/exact.test.ts, compare/points.test.ts unit tests of the pure parts
-    packages/          export.ts (export: a revision as a package (manifest, catalog, row pieces in id order, files); lossy
-                       numbers refused); import.ts (import and apply: the `import` and `apply` job kinds: admission, catalog
-                       matching (uid, then name), load into G, reconcile (adoption, clashes, mirror plan), encode, unstage
-                       unchanged rows, transform target rows, derive, remove, report); packaged.ts (a package into a
-                       Draft as a waited job)
-      store/package.ts SQL of export and import: the revision exported; load, reconcile, encode, unstage, report at G
+    packages/          export and import of a package; entry index.ts
+      format.ts        the package format: its version, piece paths, a part's checksum, a catalog line's kind, the
+                       assets the plugins find in a row, an ambiguous field path refused; unit test format.test.ts
+      export/          export: a revision as a package (manifest, catalog, row pieces in id order, files)
+        export.ts      `exported`: one committed revision in one snapshot, the catalog part, the manifest last
+        rows.ts        a table's rows into pieces a page at a time (lossy numbers refused), the files they hold
+        part.ts        a part written in batches with its size, line count and checksum
+      import/          import and apply: the `import` and `apply` job kinds
+        packaged.ts    `packaged`: a package into a Draft as a waited job
+        admission.ts   `admitImport`: the manifest, the target's state and the options, refused when the job is enqueued
+        importer.ts    `importer`: the kind; its order of passes
+        start.ts       the start at G: the package checked, the catalog matched and staged, the migration, the plan
+        package.ts     the package read from its folder: the manifest by its checksum, a part's lines, its completeness
+        catalog.ts     catalog lines checked, built-ins compared, entries matched (uid, then name), x-ids aligned
+        staging.ts     the catalog at G: renames first, new entries written, a table's moves through the write path
+        plan.ts        the report's catalog part, the passes in order
+        load.ts        `load`: a piece raw at G under derived uids
+        reconcile.ts   `reconcile`: adoption, clashes, the mirror's removal plan
+        rows.ts        `encode`, `unstage`, the mirror's `remove`
+        schemas.ts     `schemas`: the staged schemas verified, the file list counted
+        report.ts      `report`: the rows per table counted from G
+        types.ts       Args, Manifest, Part, Line, Matched, TableSets
+      store/export.ts  the revision exported
+      store/load.ts    uids ever held in a lineage; a piece inserted at G
+      store/fragments.ts the package's rows at G, the Draft's at the base, the unmatched ones
+      store/reconcile.ts rows of another table, adoption, clashing ids, rows only the target has
+      store/staged.ts  encode pages, rows equal to the Draft's unstaged, the report's counts, the derive pass
     partial/           partial commit and revert of a selection; change sets; entry index.ts
       partial.ts       `partial`: commit or revert of a selection as a sequence of the parts below
       run.ts           the request (`Part`) and what it reads under the branch lock: the Draft's changes, table names
@@ -346,15 +368,37 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         rows.ts        row writes per table through the write path
         checks.ts      ids held by other rows, rows a merged schema refuses, `after` hooks, ids held twice
       store/history.ts a merge's base revision and recorded points, through the fragments of `versions`
-    retention/
-      retention.ts     retention: soft delete, restore, purge of branches and projects; pins; policies, the dry run and
-                       squash; the job kinds `purge`, `squash` and `seal` (steps: each step its own transaction, never
-                       failed); forgetRequests
-      store/retention.ts SQL of retention: the commit-side enqueue, policy in force, soft delete and restore of branches
-                       and projects, pins, cascade family, purge steps, the keep rule (one statement), the deciding step,
-                       the two-pass sweep
-    drafts/            commit.ts (fork, commit (whole or partial), revert, the Draft's version, change sets and their
-                       publish or drop); revert.ts (full revert by detach, refused while a job runs)
+    retention/         seal, sweep, purge, project and branch deletion; entry index.ts
+      retention.ts     `retention`: the methods of a project handle, one line each
+      handle.ts        what they share: the project lock in a live project, a read snapshot
+      branches.ts      a branch deleted, restored or purged, with a cascade
+      projects.ts      `projectRetention`: a project deleted, restored or purged
+      purging.ts       a purge admitted (no unfinished job, no stored request naming one), waited for as an operation
+      settings.ts      pins, the policy of a project or a branch
+      policy.ts        a policy checked, as stored; unit test policy.test.ts
+      squashing.ts     a squash on demand: the policy and floor, a dry run, the run queued
+      jobs/            the job kinds, each step its own transaction, never failed
+        purge.ts       `purge`: versions in chunks, orphan indexes, the owners' records, the rest
+        squash.ts      `squash`: the keep rule, the deciding step under the project lock, the sweep by groups
+        seal.ts        `seal`: the versions since the last seal end the ones before them
+        runs.ts        a run's live branch, the time box of a step, the end of a run
+      store/tables.ts  the module's DDL, read once (`retentionTables`)
+      store/tables.sql sealed (the seal's mark per branch)
+      store/policy.ts  the commit-side enqueue (`afterCommit`), the policy in force, the policy setters
+      store/pins.ts    a revision pinned or unpinned
+      store/family.ts  a branch with its descendants, deleted ancestors, a project and its branches locked
+      store/purge.ts   a request naming a job, the purge job, versions in chunks, the last step
+      store/keep.ts    the keep rule (one statement)
+      store/squash.ts  the deciding step, the two-pass sweep
+      store/seal.ts    the unsealed range, a seal chunk, the mark moved
+    drafts/            full commit and revert, composed from the parts below; entry index.ts
+      types.ts         Uses, Locked (a Draft the caller locked), ChangeSet
+      fork.ts          `fork`: a branch at a revision
+      commit.ts        `commit`: whole, or a selection
+      revert.ts        `revert`: whole by detach (a job, refused while a job runs), or a selection in the call
+      part.ts          a part of the Draft committed or reverted, change sets pruned after it
+      draft.ts         `draft`: the Draft's version and whether it differs from Head
+      change-sets.ts   change sets written, listed, published or dropped as a part
   api/               the API (nothing below imports it)
     create.ts          `create`: the pool, the parts, the job kinds and the handler of each, one worker; init (the owners'
                        DDL in order) and close

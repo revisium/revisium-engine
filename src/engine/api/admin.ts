@@ -4,14 +4,14 @@ import { EngineError, type NewProject } from '../foundation/types/types.ts';
 import type { Q, Scope } from '../foundation/db/index.ts';
 import { writeTransaction, noted, pending } from '../versioning/calls/index.ts';
 import { identify } from '../foundation/schema-model/tree.ts';
-import { projectRetention } from '../operations/retention/retention.ts';
-import { afterCommit, projectList } from '../operations/retention/store/retention.ts';
+import { afterCommit, projectRetention } from '../operations/retention/index.ts';
 import {
   commitDraft,
   insertProject,
   listed,
   liveProject,
   lockDraft,
+  projectList,
   revisionOf,
 } from '../versioning/branches/index.ts';
 import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../data/tables/catalog.ts';

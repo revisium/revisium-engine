@@ -8,11 +8,13 @@ import { namedRefusal } from '../refusals.ts';
 import { absentTargets } from './targets.ts';
 import type { Stored } from './types.ts';
 
-type Landing = { edges: Edges; ctx: Ctx; moved: Moved[]; tables: Table[] };
+// `rows`: the stored rows that moved, by table uid (read once, for both checks of moved rows).
+type Landing = { edges: Edges; ctx: Ctx; moved: Moved[]; tables: Table[]; rows: Map<string, Stored[]> };
 
 // `other`: the Draft after a partial commit, the Head after a revert.
 export async function checkPartial(edges: Edges, ctx: Ctx, moved: Moved[], other: Ctx) {
-  const landing = { edges, ctx, moved, tables: await ctx.tables() };
+  const tables = await ctx.tables();
+  const landing = { edges, ctx, moved, tables, rows: await movedRows(ctx, moved, tables) };
   const add: Select[] = [
     ...(await targetsGone(landing, other)),
     ...(await referrersOfRemoved(landing)),
@@ -25,17 +27,22 @@ export async function checkPartial(edges: Edges, ctx: Ctx, moved: Moved[], other
   }
 }
 
-const movedRowsOf = (landing: Landing, tbl: string) =>
-  landing.moved.filter((m) => m.tbl === tbl && m.id !== null).map((m) => m.uid);
+async function movedRows(ctx: Ctx, moved: Moved[], tables: Table[]) {
+  const rows = new Map<string, Stored[]>();
+  for (const t of tables) {
+    const uids = moved.filter((m) => m.tbl === t.uid && m.id !== null).map((m) => m.uid);
+    rows.set(t.uid, uids.length ? await ctx.store.byUid(uids) : []);
+  }
+
+  return rows;
+}
 
 // A target that moved out is named by its referrers (referrersOfRemoved); the others by their name in `other`.
 async function targetsGone(landing: Landing, other: Ctx) {
   const add: Select[] = [];
   for (const t of landing.tables) {
-    const uids = movedRowsOf(landing, t.uid);
-    const absent = uids.length
-      ? await absentTargets(landing.ctx, landing.edges.targets(t.nodes, await landing.ctx.store.byUid(uids)))
-      : [];
+    const rows = landing.rows.get(t.uid)!;
+    const absent = rows.length ? await absentTargets(landing.ctx, landing.edges.targets(t.nodes, rows)) : [];
     const gone = absent.filter((g) => !landing.moved.some((m) => m.uid === g.id));
     const names = new Map((await other.store.names(gone.map((g) => g.id!))).map((n) => [n.uid, n.id]));
     add.push(...gone.map((g) => ({ table: g.table, id: names.get(g.id!) ?? g.id })));
@@ -62,11 +69,12 @@ async function fieldAddressesGone(landing: Landing) {
   const live = new Set((await fieldsOf(landing.ctx, landing.tables)).map((f) => f.addr));
   const cats = landing.moved.filter((m) => m.tbl === CATALOG).map((m) => m.uid);
   for (const t of landing.tables) {
-    for (const f of landing.edges.edgesOf(t.nodes).filter((x) => x.of)) {
-      const rows = [
-        ...(await landing.ctx.store.byUid(movedRowsOf(landing, t.uid))),
-        ...(await landing.ctx.store.byValue(t.uid, [f.of!], cats)),
-      ];
+    const fieldReferences = landing.edges.edgesOf(t.nodes).filter((x) => x.of);
+    if (!fieldReferences.length) {
+      continue;
+    }
+    for (const f of fieldReferences) {
+      const rows = [...landing.rows.get(t.uid)!, ...(await landing.ctx.store.byValue(t.uid, [f.of!], cats))];
       for (const r of rows) {
         const gap = gapOf(landing, t, f, r);
         landing.edges.each(t.nodes, r.data, (v, e) => {

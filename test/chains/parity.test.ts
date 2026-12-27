@@ -2,6 +2,10 @@
 // Names and writes the production core needs: `host:` tables (the host's own, e.g. its views) are ordinary tables that
 // `tables(at)` and a search over every table leave out unless asked; `expect: null` creates only; a project's first
 // branch takes any name (`root`) and is the one that cannot be deleted.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import pg from 'pg';
+import { SIDE, engine, until } from '../harness/db.ts';
 import { chain } from '../dsl/run.ts';
 import {
   batch,
@@ -131,3 +135,40 @@ chain('a project with root master: master cannot be deleted, a fork named main c
   projects(['after-purge', 'p']),
   branches(['main']),
 ]);
+
+// A read takes its options when it starts: a change of the object while the read waits on the database is not seen.
+async function changedWhileBlocked<T>(read: () => Promise<T>, change: () => void): Promise<T> {
+  const c = new pg.Client(SIDE);
+  await c.connect();
+  await c.query('begin');
+  await c.query('lock table revisium.ver in access exclusive mode');
+  const out = read();
+  const waiting = `select from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`;
+  await until('the read waits on the lock', async () => (await c.query(waiting)).rowCount);
+  change();
+  await c.query('commit');
+  await c.end();
+  return out;
+}
+
+void test('host tables: tables() and schema() read their options when they start', async () => {
+  const e = await engine();
+  const project = `options-read-${process.pid}`;
+  await e.createProject(project);
+  const p = await e.project(project);
+  await p.createTable('main', 'books', obj({ title: str }));
+  await p.createTable('main', 'host:views', obj({ title: str }));
+  const at = { branch: 'main', at: 'draft' } as const;
+  const listing: { host?: boolean } = {};
+  const listed = await changedWhileBlocked(
+    () => p.tables(at, listing),
+    () => (listing.host = true),
+  );
+  assert.deepEqual(listed, ['books']);
+  const shape: { bundle?: boolean } = {};
+  const read = await changedWhileBlocked(
+    () => p.schema(at, 'books', shape),
+    () => (shape.bundle = true),
+  );
+  assert.equal(JSON.stringify(read), JSON.stringify(await p.schema(at, 'books')));
+});

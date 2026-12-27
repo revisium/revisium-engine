@@ -1,5 +1,6 @@
 import type { Ctx, Event } from '../../../runtime/plugin-host/index.ts';
 import { uidOf } from '../addresses.ts';
+import { stageRemoval } from './removal.ts';
 import type { Hooks, Of } from './types.ts';
 
 export async function before(h: Hooks, ctx: Ctx, e: Event) {
@@ -37,6 +38,7 @@ async function beforeRow(h: Hooks, ctx: Ctx, e: Of<'row'>) {
   if (e.to !== null) {
     return;
   }
+  stageRemoval(h, ctx, { table: e.table, id: e.id, uids: h.old.get(e)!.map((r) => r.uid) });
   const repairs = (await h.edges.into(ctx, e.table)).some((f) => f.on !== 'restrict');
   // No writer in between the repairs and the removal.
   if (repairs) {

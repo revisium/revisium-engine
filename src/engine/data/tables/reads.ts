@@ -9,10 +9,12 @@ import type { Uses } from './types.ts';
 
 type Reads = Pick<Uses, 'db' | 'schemas'>;
 
-export const tablesAt = (db: pg.Pool, s: Scope, at: At, o: HostOption = {}) =>
-  snapshot(db, s, at, async (q, p) =>
-    (await catalog(q, p)).tables.map((r) => r.id).filter((name) => listedByDefault(name, o)),
+export const tablesAt = (db: pg.Pool, s: Scope, at: At, o: HostOption = {}) => {
+  const listing = { host: o.host };
+  return snapshot(db, s, at, async (q, p) =>
+    (await catalog(q, p)).tables.map((r) => r.id).filter((name) => listedByDefault(name, listing)),
   );
+};
 
 export const schemaAt = ({ engine, s }: { engine: Reads; s: Scope }, at: At, name: string, bundled: boolean) =>
   snapshot(engine.db, s, at, async (q, p) => {

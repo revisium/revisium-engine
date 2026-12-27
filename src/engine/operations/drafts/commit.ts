@@ -21,7 +21,7 @@ import { writeTransaction, drafted, draftVersion, noted } from '../../versioning
 import { branchInfo, commitDraft, insertFork, lockDraft } from '../../versioning/branches/index.ts';
 import { hasChanges } from '../../versioning/versions/index.ts';
 import { dropOrphanIndexes, tablesWrittenInDraft } from '../../data/indexes/index.ts';
-import { revisions } from '../merge/store/history.ts';
+import { revisions } from '../changes/index.ts';
 import type { Schemas } from '../../data/tables/catalog.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import type { WritePath } from '../../data/rows/write.ts';
@@ -73,7 +73,7 @@ async function part(
   return { ...(await newest(q, s, branch)), ...(along.length ? { along } : {}) };
 }
 // The revision a commit made, as `revisions` lists it.
-const newest = async (q: Q, s: Scope, branch: string) => (await revisions(q, s, branch, 1))[0];
+const newest = async (q: Q, s: Scope, branch: string) => (await revisions(q, s, branch, { limit: 1 }))[0];
 
 // The Draft becomes a revision by getting a rev row, with the message if any; the branch gets a fresh Draft number. A
 // Draft equal to Head (net) is refused, no_changes; a message above 2,048 bytes, invalid_data (db refusal.ts). With a

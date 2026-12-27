@@ -1,5 +1,4 @@
-// The bulk job kinds (patchMany, removeMany): a change of many rows; it reads its table once in a derive pass (jobs/generation.ts). The migration:
-// features/migration/job.ts; the recompute of a table's derived values: features/derive/dependants.ts.
+// The bulk job kinds (patchMany, removeMany): a change of many rows; it reads its table once in a derive pass.
 import { change as patched } from './rows.ts';
 import type { Kind, Row } from '../../runtime/jobs/jobs.ts';
 import { bulkMatch, removedAt } from '../../runtime/generations/store/generation.ts';

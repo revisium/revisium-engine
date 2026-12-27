@@ -31,6 +31,8 @@
         "src/engine/versioning/branches/**/*.ts",
         "src/engine/versioning/keys/**/*.ts",
         "src/engine/data/indexes/**/*.ts",
+        "src/engine/operations/migrations/**/*.ts",
+        "src/engine/operations/changes/**/*.ts",
         "src/audit/**/*.ts",
         "src/plugins/files/**/*.ts",
         "src/plugins/links/**/*.ts",

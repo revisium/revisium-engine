@@ -23,12 +23,12 @@ import {
 import { BUILTIN, catalog, kindOf, writeCatalog, type Schemas } from '../../data/tables/catalog.ts';
 import { changeSets } from '../partial/changesets.ts';
 import { items, type Item } from '../partial/partial.ts';
-import { graft, map, plain, underPattern } from '../../foundation/kit/data.ts';
+import { graft, map, plain } from '../../foundation/kit/data.ts';
 import { placed, refPaths, version } from '../../foundation/schema-model/definitions.ts';
 import { ID, expanded, fields, type Refs } from '../../foundation/schema-model/tree.ts';
 import { admitted, type InDraft } from '../../runtime/draft-guard/guards.ts';
-import { claimMigration } from '../migrations/job.ts';
-import { replay } from '../migrations/store/transform.ts';
+import { claimMigration, replay } from '../migrations/index.ts';
+import { logOps, stepsAfter, unitIn } from '../changes/index.ts';
 import { castFailed } from '../../runtime/generations/generation.ts';
 import { baseRev, mergedPoints, recordMerged } from './store/history.ts';
 import { setMigratedTables, sourcePoint } from '../../versioning/branches/index.ts';
@@ -45,16 +45,6 @@ export type Write = { tbl: string; uid: string; table: string; ours: V; to: V };
 
 const row = (id: string | null | undefined, data: any): V => (id ? { id, data } : null);
 const ROW_OPS = ['add', 'remove', 'move', 'cast', 'encode', 'decode'];
-
-// The steps of log `b` after log `a` when `a` is a prefix of `b` (by position and step id); null: the logs diverged.
-export const after = (a: LogEntry[] = [], b: LogEntry[] = []) =>
-  a.every((e, i) => b[i]?.g === e.g) ? b.slice(a.length) : null;
-export const ops = (l: LogEntry[] | null | undefined) => (l ?? []).flatMap((e) => e.ops);
-
-// A field merged and compared as one value: a union value, or a pair {table, row}.
-export const unitIn = (edges: Edges, ns: Parameters<Edges['pairOf']>[0]) => (path: Path) =>
-  ns.some((n) => n.schema.oneOf && n.path && n.path.length === path.length && underPattern(path, n.path)) ||
-  edges.pairOf(ns, path)?.length === path.length;
 
 // The writes that bring `theirs` into the Draft `ours`, and `mine`: the rows the target changed since the base;
 // unresolved conflicts refuse (merge_conflict).
@@ -149,7 +139,7 @@ async function plan(
     const picked = select?.filter(on);
     const notSelected = picked !== undefined && picked.length === 0;
     if (notSelected) {
-      if (cat) skipped.push([table, after(now.get(c.uid)?.data.log, c.to_data?.log)]);
+      if (cat) skipped.push([table, stepsAfter(now.get(c.uid)?.data.log, c.to_data?.log)]);
       return;
     }
     if (picked?.every((s) => s.path))
@@ -190,7 +180,10 @@ async function plan(
     else to = { id: mergedId(b.id, o.id, t.id), data: field(b.data, o.data, t.data, []) };
     const tookTheirSchema = cat && ourStored && to && t && same(to.data, t.data);
     if (tookTheirSchema)
-      steps.set(c.uid, { o: after(ourStored.data.log, t!.data.log), b: after(c.from_data?.log, t!.data.log) });
+      steps.set(c.uid, {
+        o: stepsAfter(ourStored.data.log, t!.data.log),
+        b: stepsAfter(c.from_data?.log, t!.data.log),
+      });
     // Written when it differs from the stored row, or when it was replayed (prepared again: formula values, notes).
     const unchanged = same(to, ourStored) && !(to && replayed.has(c.uid + 'o'));
     if (unchanged) return;
@@ -200,7 +193,7 @@ async function plan(
   // the source never computed it for: refused, unless the target's schema holds it as frozen and no row op precedes.
   const onto = async (tbl: string, rows: string | string[]) => {
     if (!rows.length) return [];
-    const l = ops(steps.get(tbl)!.o);
+    const l = logOps(steps.get(tbl)!.o);
     const table = names.get(tbl)!;
     const unreproducible = (x: LogOp, i: number) =>
       x.op === 'derived' && !x.on && (l.slice(0, i).some((y) => ROW_OPS.includes(y.op)) || !kept(tbl, x));
@@ -212,7 +205,7 @@ async function plan(
           `schema: merge before the field stops being a formula, or resolve the table by theirs`,
         [{ table, path: m.path }],
       );
-    const out = await replay(q, ours, l, rows);
+    const out = await replay(q, ours, { ops: l, rows });
     for (const r of out) {
       replayed.set(r.k, r.data);
       if (r.bad) failed.push({ table, id: r.id! ?? now.get(r.k.slice(0, -1))!.id! });
@@ -271,7 +264,7 @@ async function plan(
     const replayBase = both.length > 0 && s.b?.length;
     if (replayBase) {
       const bases = Object.fromEntries(both.filter((c) => c.from_id).map((c) => [c.uid + 'b', c.from_data]));
-      for (const r of await replay(q, ours, ops(s.b!), bases)) replayed.set(r.k, r.data);
+      for (const r of await replay(q, ours, { ops: logOps(s.b!), rows: bases })) replayed.set(r.k, r.data);
     }
     if (!s.o?.length) continue;
     const ownChange = (c: Changed) => c.tbl === tbl && c.to_id && !sourced.has(c.uid);

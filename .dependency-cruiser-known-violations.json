@@ -1,34 +1,6 @@
 [
   {
     "type": "dependency",
-    "from": "src/engine/operations/changes/diff.ts",
-    "to": "src/engine/operations/merge/merge.ts",
-    "unresolvedTo": "../merge/merge.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "changes-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/operations/changes/diff.ts",
-    "to": "src/engine/operations/merge/store/history.ts",
-    "unresolvedTo": "../merge/store/history.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "changes-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/api/context.ts",
     "to": "node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs",
     "unresolvedTo": "pg",
@@ -224,20 +196,6 @@
     "rule": {
       "severity": "error",
       "name": "jobs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/operations/migrations/save.ts",
-    "to": "src/engine/operations/packages/import.ts",
-    "unresolvedTo": "../packages/import.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "migrations-imports-only-its-list"
     }
   },
   {

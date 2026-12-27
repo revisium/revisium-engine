@@ -3,8 +3,7 @@
 import pg from 'pg';
 import { EngineError } from '../../foundation/types/types.ts';
 import type { Storage } from './storage.ts';
-import type { Kind } from '../jobs/jobs.ts';
-import { insertJob } from '../jobs/store/jobs.ts';
+import { insertJob, type StepKind } from '../jobs/index.ts';
 import { type Q, ENGINE, FORMAT, SNAPSHOT, ownedStep, stamp, stamps, transaction } from '../../foundation/db/index.ts';
 
 const refused = (why: string) => new EngineError('unsupported', why);
@@ -62,7 +61,7 @@ export const queueOwnerStep = (q: Q, branch: number, owner: string, step: string
 
 // Job kind `owner` (args `{ owner, step }`): an owner's upkeep step, one call per transaction until it is done. The step
 // of an owner this engine lacks fails and is retried like any step error (the first-use check refuses such an engine).
-export const ownerKind = (storages: Storage[]): Kind => ({
+export const ownerKind = (storages: Storage[]): StepKind => ({
   step(c, job) {
     const step = storages.find((s) => s.name === job.args.owner)?.jobs?.[job.args.step];
     if (!step) throw refused(`no upkeep step ${job.args.step} of owner ${job.args.owner} in this engine`);

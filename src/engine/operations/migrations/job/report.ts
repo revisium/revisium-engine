@@ -1,5 +1,5 @@
 import type { MigrateResult } from '../../../foundation/types/types.ts';
-import type { Plan } from '../../../runtime/jobs/jobs.ts';
+import type { Plan } from '../../../runtime/jobs/index.ts';
 import type { Target } from '../front/plan.ts';
 
 // `changed` counts, per input op, the rows it changes, then the rows it loses, then the rows the markers lose.

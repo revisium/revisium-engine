@@ -4,7 +4,7 @@ import { EMPTY } from '../../../foundation/kit/data.ts';
 import { ID, nodes, type Node } from '../../../foundation/schema-model/tree.ts';
 import { projected } from '../../../foundation/schema-model/stored.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
-import type { Job, Pass, Plan } from '../../../runtime/jobs/jobs.ts';
+import type { Job, Pass, Plan } from '../../../runtime/jobs/index.ts';
 import type { Ctx, Plugin } from '../../../runtime/plugin-host/plugin.ts';
 import { catalog, kindOf, writeCatalog, type Schemas } from '../../../data/tables/catalog.ts';
 import { catalogRowWithLog } from '../../../versioning/versions/index.ts';

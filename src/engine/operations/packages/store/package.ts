@@ -4,7 +4,7 @@ import sql from 'sql-template-tag';
 import { BULK_ON, CATALOG_SQL, lineageJoin, NOW, visibleAt } from '../../../versioning/versions/index.ts';
 import { constant, keyword, type Point, type Q } from '../../../foundation/db/index.ts';
 import { noted } from '../../../versioning/calls/index.ts';
-import type { Job } from '../../../runtime/jobs/jobs.ts';
+import type { Job } from '../../../runtime/jobs/index.ts';
 
 const CHUNK = 2000; // rows per `encode` step
 

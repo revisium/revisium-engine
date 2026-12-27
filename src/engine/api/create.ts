@@ -5,9 +5,18 @@
 import type { Engine, Hook } from '../foundation/types/types.ts';
 import type { ApiOf, Plugin, RootOf, AuditOf, Recorder } from '../runtime/plugin-host/plugin.ts';
 import { firstUse, ownerKind, upgradeOwners } from '../runtime/plugin-host/owners.ts';
-import type { Kind } from '../runtime/jobs/jobs.ts';
-import { Worker } from '../runtime/jobs/worker.ts';
-import { control } from '../runtime/jobs/control.ts';
+import {
+  Worker,
+  control,
+  jobTables,
+  stepHandler,
+  type JobHandler,
+  type JobHandlers,
+  type KindName,
+  type StepKind,
+  type StepKindName,
+} from '../runtime/jobs/index.ts';
+import { generationHandler, generationTables, type Kind } from '../runtime/generations/index.ts';
 import { derive } from '../data/derive/dependants.ts';
 import { migrate } from '../operations/migrations/index.ts';
 import { importer } from '../operations/packages/import.ts';
@@ -26,7 +35,7 @@ const SCAN_LIMIT = 10_000; // a table is big above SCAN_LIMIT versions
 const LEASE = 10_000;
 
 // The DDL of each module that owns tables, a table after the tables it references.
-const TABLES = [branchTables, versionTables, callTables];
+const TABLES = [branchTables, versionTables, callTables, jobTables, generationTables];
 
 // The handles carry the public methods of the plugins given (a list written in the call, or one kept `as const`) and the
 // `audit` member of the recorder given; the root also the plugins' root methods.
@@ -42,28 +51,26 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
   const db = pool(databaseUrl);
   const jobs = o.workerUrl ? pool(o.workerUrl) : db;
   const parts = compose(db, [...(plugins ?? [])], o.audit);
-  const kinds: Record<string, Kind> = {
-    migrate: migrate(parts),
-    patchMany: bulk(parts),
-    recompute: derive(parts.schemas),
+  const steps: Record<StepKindName, StepKind> = {
     purge: purge(parts.storages),
     squash,
     seal,
     owner: ownerKind(parts.storages),
+  };
+  const kinds: Record<string, Kind> = {
+    migrate: migrate(parts),
+    patchMany: bulk(parts),
+    recompute: derive(parts.schemas),
+    ...steps,
   };
   Object.assign(kinds, { upgrade: kinds.migrate, removeMany: kinds.patchMany });
   kinds.import = kinds.apply = importer(parts, kinds.migrate);
   const checked = firstUse(db, parts.storages);
   const worker = new Worker(
     jobs,
-    kinds,
-    runIndexJob,
-    parts,
-    o.worker ?? true,
-    o.lease ?? LEASE,
-    checked.ready,
-    parts.upkeep,
-    o.audit,
+    jobHandlers(generationHandler(jobs, parts, kinds), steps),
+    { upkeep: parts.upkeep, rec: o.audit },
+    { on: o.worker ?? true, lease: o.lease ?? LEASE, ready: checked.ready },
   );
   const work = control(db, worker, (fn) => writeTransaction(db, fn), kinds);
   // Every call: the stamps checked (once), then the host's hook.
@@ -105,4 +112,25 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
       if (jobs !== db) await jobs.end();
     },
   }) as Typed<P, Rec>;
+}
+
+// The handler of each kind: an index build after the commit that takes its job, a step kind's step, or the next step
+// of the job's generation; a kind this engine does not know goes through a generation too, which fails it.
+function jobHandlers(generation: JobHandler, steps: Record<StepKindName, StepKind>): JobHandlers {
+  const byKind: Record<KindName, JobHandler> = {
+    migrate: generation,
+    upgrade: generation,
+    patchMany: generation,
+    removeMany: generation,
+    import: generation,
+    apply: generation,
+    revert: generation,
+    recompute: generation,
+    index: async (c, job, lease) => () => runIndexJob(c, job, lease),
+    squash: stepHandler(steps.squash),
+    purge: stepHandler(steps.purge),
+    seal: stepHandler(steps.seal),
+    owner: stepHandler(steps.owner),
+  };
+  return { byKind, unregistered: generation };
 }

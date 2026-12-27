@@ -12,9 +12,8 @@ import {
 } from '../../foundation/types/types.ts';
 import type pg from 'pg';
 import { admit } from '../../runtime/draft-guard/guards.ts';
-import { enqueue, type Work as Control } from '../../runtime/jobs/control.ts';
-import type { Job, Kind } from '../../runtime/jobs/jobs.ts';
-import { dropJob } from '../../runtime/jobs/store/jobs.ts';
+import { dropJob, enqueue, type Job, type StepKind, type Work as Control } from '../../runtime/jobs/index.ts';
+import { advance, type Group } from '../../runtime/generations/index.ts';
 import { alive, branchInfo, fence } from '../../versioning/branches/index.ts';
 import { dropIndex, orphanIndex } from '../../data/indexes/index.ts';
 import {
@@ -44,7 +43,6 @@ import {
 } from './store/retention.ts';
 import { lockProject, point, SNAPSHOT, transaction, type Q, type Scope } from '../../foundation/db/index.ts';
 import { forgetRequests, writeTransaction } from '../../versioning/calls/index.ts';
-import { advance, type Group } from '../../runtime/generations/store/chunks.ts';
 import type { Storage } from '../../runtime/plugin-host/storage.ts';
 
 type Work = Pick<Control, 'operation' | 'gone'>;
@@ -251,7 +249,7 @@ export function projectRetention(db: pg.Pool, work: Work) {
 // The purge kind: the versions of its branches in chunks, collecting the tables whose catalog
 // rows go; then each physical index of a table no catalog version is left of, dropped after the step's commit; then the
 // owners' (contract/storage.ts) and the rest, in one transaction.
-export const purge = (storages: Storage[]): Kind => ({
+export const purge = (storages: Storage[]): StepKind => ({
   async step(q, job) {
     job.plan ??= { passes: [], tables: [] };
     const p = job.plan;
@@ -273,7 +271,7 @@ export const purge = (storages: Storage[]): Kind => ({
 // A squash run: the keep rule evaluated outside any lock; under the project lock and the
 // branch row, up to CHUNK unkept revisions rechecked and removed; then the sweep, group by group, two passes each; a
 // backlog takes more rounds. A changed policy or a deleted branch ends it. An automatic run removes its own job row.
-export const squash: Kind = {
+export const squash: StepKind = {
   async step(q, job) {
     job.plan ??= { passes: [] };
     const p = job.plan;
@@ -312,7 +310,7 @@ export const squash: Kind = {
 // run first reads it, ends the version before it (`ended`, the readers' hint; no Draft path writes it); then the mark
 // moves to that Head. Chunks for STEP_MS a step (a small commit: one step, both passes). A deleted branch ends it (a
 // later commit's seal covers the rest).
-export const seal: Kind = {
+export const seal: StepKind = {
   async step(q, job) {
     const branchGone = !(await liveBranch(q, job.branch));
     if (branchGone) return ended(q, job);

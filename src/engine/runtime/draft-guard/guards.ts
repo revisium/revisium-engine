@@ -1,7 +1,7 @@
 // The guard table: per public operation, the Draft states that refuse it. `admit` runs inside the transaction that
 // locked the branch row, so no job can start between the check and the change. Nothing else checks Draft state.
 import { EngineError } from '../../foundation/types/types.ts';
-import { UNFINISHED, firstJobIn, migrationHeld, staleTables, tableNames } from '../jobs/store/jobs.ts';
+import { UNFINISHED, firstJobIn, migrationHeld, staleTables, tableNames } from '../jobs/index.ts';
 import { lockDraft } from '../../versioning/branches/index.ts';
 import type { Ctx } from '../plugin-host/plugin.ts';
 import type { Q, Scope } from '../../foundation/db/index.ts';

@@ -3,10 +3,9 @@ import type pg from 'pg';
 import { admitted } from '../../runtime/draft-guard/guards.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { writeTransaction, noted } from '../../versioning/calls/index.ts';
-import { LONG } from '../../runtime/generations/generation.ts';
+import { revertJob } from '../../runtime/jobs/index.ts';
 import { tablesWrittenInDraft } from '../../data/indexes/index.ts';
-import { revertJob } from '../../runtime/jobs/store/jobs.ts';
-import { fence, forgetDraft, revertDraft } from '../../versioning/branches/index.ts';
+import { LONG, fence, forgetDraft, revertDraft } from '../../versioning/branches/index.ts';
 
 // Refused while a job is unfinished (cancel it first; a recompute finishes): the Draft gets the number below its own, so
 // all its rows are invisible at once; a revert job deletes them in chunks, then drops the indexes of the tables created

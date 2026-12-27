@@ -13,9 +13,10 @@ import type {
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import type { Point, Put, Q } from '../../foundation/db/index.ts';
 import type { CallRecorder } from '../../versioning/calls/index.ts';
-import type { JobRef, Outside, Own, Storage } from './storage.ts';
+import type { Enqueue, JobRef } from '../jobs/index.ts';
+import type { Outside, Own, Storage } from './storage.ts';
 
-export type { JobRef };
+export type { Enqueue, JobRef };
 
 // schema: refs resolved; raw: as stored; nodes: its tree (refs followed); version: changes with it or a definition.
 export type Table = { name: string; uid: string; schema: object; raw: object; nodes: Node[]; version: string };
@@ -106,7 +107,6 @@ export type ReadEdge = {
   back?: { table: string; link: string };
   name?: boolean;
 };
-export type Enqueue = { kind: string; key?: string; tables?: string[]; args?: object; dry?: boolean };
 
 // A kind: a built-in whose body is the plugin's code. A use `{ "$ref": <its ref>, "x-with": args }` stands
 // for `node(args)`: the arguments checked against `params` (an object schema; `"x-slot": true` marks a schema argument),

@@ -5,7 +5,7 @@ import pg from 'pg';
 import { EngineError, type Hook } from '../foundation/types/types.ts';
 import { DEFINITION, version } from '../foundation/schema-model/definitions.ts';
 import { admitted, type InDraft, type Guarded } from '../runtime/draft-guard/guards.ts';
-import { enqueue, type Work } from '../runtime/jobs/control.ts';
+import { enqueue, type Work } from '../runtime/jobs/index.ts';
 import type { Ctx, CtxOf, Event, Plugin, Recorder } from '../runtime/plugin-host/plugin.ts';
 import type { Outside, Own } from '../runtime/plugin-host/storage.ts';
 import { distinct, queueOwnerStep } from '../runtime/plugin-host/owners.ts';

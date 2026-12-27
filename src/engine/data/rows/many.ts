@@ -14,7 +14,7 @@ import { columned, queryRows, whereSql } from '../reads/store/query.ts';
 import { compileQuery } from '../reads/query.ts';
 import { versionsOf } from '../reads/rows.ts';
 import type { InDraft, Guarded } from '../../runtime/draft-guard/guards.ts';
-import type { Work } from '../../runtime/jobs/control.ts';
+import type { Work } from '../../runtime/jobs/index.ts';
 import { change } from './kinds.ts';
 import { plan } from './rows.ts';
 import type { Ctx, CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';

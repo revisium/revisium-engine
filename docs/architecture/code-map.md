@@ -53,8 +53,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       refusal.test.ts  unit test of the refusals
       store/
         tables.sql     format: the stamp of each owner of tables
-        schema.sql     sealed (the seal's mark per branch), job, lease, dirty + mark_dirty, idx, set_left: the tables of
-                       modules that have no tables.sql of their own yet
+        schema.sql     sealed (the seal's mark per branch), idx, set_left: the tables of modules that have no tables.sql
+                       of their own yet
         schema.ts      the schema: `format`, the owners' DDL in the order api/create.ts gives it (a table after the
                        tables it references), then schema.sql; made by `init`, dropped by `reset`
         stamps.ts      the statements on `format` and an owner's DDL step
@@ -125,33 +125,65 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/pointers.ts the commit statement (the caller adds what it also queues), a partial commit's revision and
                        Head, a job's switch of the Draft pointer, a full revert's pointer and cleanup
       store/migration.ts the Draft's migration (`migrated`, `migrated_tables`), whether a Draft is edited
-      store/locks.ts   the branch row locks: a Draft's (fair: the shared advisory lock first), a writer's, `fence`
+      store/locks.ts   the branch row locks: a Draft's (fair: the shared advisory lock first), a writer's, `fence` and
+                       how long a job's step waits at it (SHORT, LONG)
   runtime/           what runs work
-    jobs/              the job mechanism, no feature imported: the kinds come from the composition root
-      jobs.ts          types: Job, Kind, Plan, Pass, Row, Copy; KINDS: the one table of kind traits: lane, step kind,
-                       cancellable, guarded, listed
-      worker.ts        class Worker: the loop, one step per transaction under the job's lease, lanes taking turns,
-                       the final synchronous commit, retries and failure, `hold` (init), stop
-      steps.ts         jobs without a generation: a step kind (retention); the index job is `runIndexJob`, given to
-                       the worker by the composition root
-      control.ts       enqueue (in the caller's transaction, keyed jobs coalesce), wait, cancel, the job list and info
-      store/jobs.ts    the job table: queue, pick (lanes from KINDS), the worker's job statements, cancel/wait/info, a finished
-                       job's removal, the guard table's reads, `stale`, table names
+    jobs/              the job mechanism, no feature imported: the composition root gives the worker the handler of each
+                       kind; entry index.ts (re-exports only)
+      types.ts         Job, JobRef, Enqueue, Plan, Pass; JobKind (a done job's result), StepKind (a step kind's step);
+                       JobHandler (one step in the worker's transaction, the work after its commit), JobHandlers (one per
+                       kind, and the handler of a kind this engine does not know)
+      kinds.ts         KINDS: the one table of kind traits: lane, step kind, cancellable, guarded, listed; KindName,
+                       StepKindName
+      states.ts        the unfinished states, the tries before a job fails
+      worker.ts        class Worker: the loop, the lanes taking turns, the idle wait, `hold` (init), stop
+      attempt.ts       one attempt at a job: its lease and heartbeat, its client, a failure retried or failing the job
+      step.ts          one step of a job: the transaction, its call context, the kind's handler, the commit under the
+                       lease (the final one synchronous), fresh statistics after a big step
+      stepped.ts       the handler of a step kind (retention, an owner's upkeep): one call per transaction until done
+      queue.ts         `enqueue`: in the caller's transaction, keyed jobs coalesce
+      control.ts       the jobs API of an engine: wait, a call's operation, cancel, a purge's end, the job list, one job
+      info.ts          a job as `JobInfo`: its public state and phase, its progress; unit test info.test.ts
+      store/queue.ts   a new job, a keyed job's quiet spell, the finished jobs pruned, a full revert's job, a job removed
+      store/worker.ts  the pick (lanes from KINDS), the claim of a try, the job taken and locked, failure and retry, a
+                       job saved, a step saved, a job done
+      store/views.ts   what callers see: a job's end and kind, cancel, the job rows (`JobRow`), table names
+      store/guards.ts  the guard table's reads, the first unfinished job that is not upkeep, what a Draft owes (`stale`)
+      store/literals.ts kinds by trait and the unfinished states as SQL literals
       store/leases.ts  leases of job attempts and index builders: rows with a holder and an expiry, renewed while the holder
                        works
+      store/tables.ts  the module's DDL, read once (`jobTables`)
+      store/tables.sql job (its unique and partial indexes), lease
     plugin-host/       plugin.ts (Plugin, Event, Ctx, Moved, Table, ReadEdge, the typed reads `Reads`; Recorder, what the
                        `audit` option takes); storage.ts (storage a plugin or module owns); owners.ts (storage owned by
                        plugins and modules: what `init` runs for each owner, the check before the first call)
     draft-guard/guards.ts
                        the guard table: one row per public operation → Draft states that refuse it (job, stale, migration),
                        evaluated inside the transaction after the branch lock (`admitted`: lock, then admit)
-    generations/
-      generation.ts    generation G above the Draft: start, passes (transform, derive, drain, the kind's own), replay, switch,
-                       sweep, clean
-      store/generation.ts SQL of a job's generation: copy (pages), rows at G, estimate, fold/fold down/drop, the replay
-                       record (`dirty`, `later`), the bulk kind's match
-      store/chunks.ts  a group of revisions walked in chunks: page (the CTE), advance (next chunk, second pass, done); the job
-                       chunk sizes and a pass's next page (`from`)
+    generations/       generation G above the Draft while users write; entry index.ts (re-exports only)
+      types.ts         Kind (what a kind adds to a generation), Row, Copy, Path (what the composition root hands it),
+                       Generation, Step
+      handler.ts       `generationHandler`: the step of a job's generation by its state
+      step.ts          `stepAt`: a step's context at G
+      start.ts         start: the fence, G taken, the kind's plan, the rows it expects to read
+      advance.ts       the passes in order (the kind's own, transform, drain, derive), then the approach to the switch
+      passes.ts        a transform page, a derive page, rows through the kind's change and the write path (`apply`)
+      replay.ts        the replay of the rows written at D meanwhile (`drain`), per table under a savepoint
+      switch.ts        replays until few rows are left, stalls counted; the switch under the fence, or a fold down
+      sweep.ts         the rows left at D folded into G, then the kind's DDL and done
+      clean.ts         a failed, cancelled or dry job's rows deleted, a revert's orphan indexes dropped, its end
+      failing.ts       `castFailed`, the rows that refuse a job (a preview lists them)
+      groups.ts        a walked group's next position (`advance`); unit test groups.test.ts
+      store/points.ts  a job's Draft D and its generation G as points
+      store/copy.ts    a page of Draft rows, or rows written meanwhile, copied into G through a kind's transform (SQL text)
+      store/rows.ts    rows at G (a derive page, by uid), the estimate of a job's rows, a removal at a point, the rows a
+                       job removed at G, ids freed
+      store/fold.ts    G taken, the sweep's fold, the fold down, a clean page, the kept times
+      store/dirty.ts   the replay record (`dirty`, `later`)
+      store/chunks.ts  a group of revisions walked in chunks: page (the CTE), its size and cursor; the job chunk sizes and a
+                       pass's next page (`from`)
+      store/tables.ts  the module's DDL, read once (`generationTables`)
+      store/tables.sql dirty, the `mark_dirty` trigger on ver
   data/              tables and rows
     tables/catalog.ts  the one classifier of catalog rows (table, `project:` or `builtin:` definition; `set:` reserved),
                        `writeCatalog` (the one write of catalog rows); class Schemas (one Ajv, validators per resolved schema,
@@ -202,6 +234,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        stored rows (`change`); patch/patchMany/removeMany: rows/many.ts
       kinds.ts         the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a removal:
                        staged chunks, then a verify pass)
+      store/bulk.ts    the rows a bulk job changes, as the SQL its generation reads them by
     derive/dependants.ts
                        read edges (a plugin's `reads`, cross-row formulas), dependants recomputed through the write path (a
                        rename: name reads only); one probe (`PROBE`; over it the `recompute` job kind: a table; failed: its
@@ -283,7 +316,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     drafts/            commit.ts (fork, commit (whole or partial), revert, the Draft's version, change sets and their
                        publish or drop); revert.ts (full revert by detach, refused while a job runs)
   api/               the API (nothing below imports it)
-    create.ts          `create`: the pool, the parts, the job kinds registered, one worker; init (the owners' DDL in order) and close
+    create.ts          `create`: the pool, the parts, the job kinds and the handler of each, one worker; init (the owners'
+                       DDL in order) and close
     context.ts         the parts of an engine (`compose`: classes Schemas and Edges, the hooks in order built-ins → references →
                        indexes → plugins, the write path) and a context at a point (`ctxOf`, `inTx`, `inDraft`)
     project.ts         the handle of a project: one line per public method, each a feature's call; plugin `api` merged per handle

@@ -1,0 +1,102 @@
+import sql, { empty, raw } from 'sql-template-tag';
+import { type Q, constant, keyword } from '../../../foundation/db/index.ts';
+import type { Job } from '../types.ts';
+import { TRIES } from '../states.ts';
+import { OPEN, STEPS, UPKEEP } from './literals.ts';
+import { taking, type Lease } from './leases.ts';
+
+// A retry waits a second per failed try, up to this.
+const LONGEST_WAIT = raw(`interval '60s'`);
+
+// The transaction it runs in commits without waiting for the flush.
+const ASYNC = sql`select set_config('synchronous_commit', 'off', true)`;
+
+// Each job behind the earlier ones of its branch and lane, after the job served `last`, the lanes taking turns; an
+// index job outside that order.
+export const pickStatement = (last: string, draftFirst: boolean) => sql`
+  select id
+  from job j
+  where state in ${OPEN} and retry_at <= now()
+    and (
+      kind = 'index'
+      or not exists (
+        select from job o
+        where o.branch = j.branch and o.id < j.id and o.state in ${OPEN} and o.kind <> 'index'
+          and (o.kind in ${UPKEEP}) = (j.kind in ${UPKEEP})
+      )
+    )
+  order by (kind in ${UPKEEP}) = ${draftFirst}, id <= ${last}, id
+  limit 50`;
+
+export const pick = async (q: Q, last: string, draftFirst: boolean) =>
+  (await q.query(pickStatement(last, draftFirst))).rows as { id: string }[];
+
+// False: another attempt holds the job.
+export const claimJob = async (q: Q, id: string, l: Lease) =>
+  !!(
+    await q.query(sql`
+      with l as (${taking(`job:${id}`, l)})
+      update job set tries = tries + 1, started = coalesce(started, now())
+      from (${ASYNC}) unflushed
+      where id = ${id} and exists (select from l)
+    `)
+  ).rowCount;
+
+const lockedJob = (q: Q, id: string, mode: 'update' | 'no key update') =>
+  q.query<Job>(sql`select * from job where id = ${id} for ${keyword(mode)}`);
+
+// Bigint arrives as text.
+export const takeJob = async (q: Q, id: string): Promise<Job> => {
+  const job = (await lockedJob(q, id, 'no key update')).rows[0];
+  if (job) {
+    Object.assign(job, { scanned: Number(job.scanned), applied: Number(job.applied) });
+  }
+  return job;
+};
+
+export const lockJob = (q: Q, id: string) => lockedJob(q, id, 'update');
+
+export const stateOf = async (q: Q, id: string) =>
+  (await q.query(sql`select state from job where id = ${id}`)).rows[0] as { state: string } | undefined;
+
+export const unflushed = (q: Q) => q.query(ASYNC);
+
+export const clearTries = (q: Q, id: string) => q.query(sql`update job set tries = 0 where id = ${id}`);
+
+// The error is the job's only when it ends it; until then it is the retry's, with the count. A step kind, a sweep and
+// a cleanup are never failed: their back-off stops growing at LONGEST_WAIT.
+export function failJob(q: Q, id: string, error: object, refused: boolean) {
+  const ends = sql`(${refused} or tries >= ${constant(TRIES)}) and state in ('new', 'run') and kind not in ${STEPS}`;
+  return q.query(sql`
+    update job set error = case when ${ends} then ${error}::json else error end,
+      state = case when ${ends} then (case when kind = 'index' then 'failed' else 'clean' end) else state end,
+      retry = case when ${ends} then null else json_build_object('count', tries, 'error', ${error}::json) end,
+      retry_at = case when ${ends} then now() else now() + least(tries * interval '1 second', ${LONGEST_WAIT}) end
+    where id = ${id}
+  `);
+}
+
+export const saveJob = (q: Q, j: Job) =>
+  q.query(sql`
+    update job set state = ${j.state}, base = ${j.base}, seq = ${j.seq}, plan = ${j.plan}, pass = ${j.pass}, cursor = ${j.cursor},
+      scanned = ${j.scanned}, applied = ${j.applied}, error = ${j.error}, total = ${j.total}, tries = 0, retry = null
+    where id = ${j.id}
+  `);
+
+// `swept`: only from state sweep, its error kept; else an index job, its error cleared.
+const jobDone = (q: Q, id: string, swept: boolean) =>
+  q.query(sql`
+    update job set state = 'done', tries = 0, retry = null${swept ? empty : sql`, error = null`}
+    where id = ${id}${swept ? sql` and state = 'sweep'` : empty}
+  `);
+
+export const sweptDone = (q: Q, id: string) => jobDone(q, id, true);
+
+export const indexDone = (q: Q, id: string) => jobDone(q, id, false);
+
+export const saveStep = (q: Q, job: Job, done: boolean) =>
+  q.query(sql`
+    update job set state = case when ${done} then 'done' else 'step' end, plan = ${job.plan}, scanned = ${job.scanned},
+      applied = ${job.applied}, tries = 0, error = null, retry = null
+    where id = ${job.id}
+  `);

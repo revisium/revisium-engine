@@ -30,6 +30,8 @@
         "src/engine/versioning/versions/**/*.ts",
         "src/engine/versioning/branches/**/*.ts",
         "src/engine/versioning/keys/**/*.ts",
+        "src/engine/runtime/jobs/**/*.ts",
+        "src/engine/runtime/generations/**/*.ts",
         "src/engine/data/indexes/**/*.ts",
         "src/engine/operations/migrations/**/*.ts",
         "src/engine/operations/changes/**/*.ts",

@@ -9,8 +9,8 @@ import {
   type Row,
   type Written,
 } from '../../foundation/types/types.ts';
-import type { Guarded, InDraft } from '../../runtime/draft-guard/guards.ts';
-import type { Ctx, CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
+import type { Guarded, InDraft } from '../../runtime/draft-guard/index.ts';
+import type { Ctx, CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Put, Scope } from '../../foundation/db/index.ts';
 import { pending } from '../../versioning/calls/index.ts';
 import { rowsRefused } from '../../foundation/kit/data.ts';

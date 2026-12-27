@@ -4,11 +4,19 @@
 import pg from 'pg';
 import { EngineError, type Hook } from '../foundation/types/types.ts';
 import { DEFINITION, version } from '../foundation/schema-model/definitions.ts';
-import { admitted, type InDraft, type Guarded } from '../runtime/draft-guard/guards.ts';
+import { admitted, type InDraft, type Guarded } from '../runtime/draft-guard/index.ts';
 import { enqueue, type Work } from '../runtime/jobs/index.ts';
-import type { Ctx, CtxOf, Event, Plugin, Recorder } from '../runtime/plugin-host/plugin.ts';
-import type { Outside, Own } from '../runtime/plugin-host/storage.ts';
-import { distinct, queueOwnerStep } from '../runtime/plugin-host/owners.ts';
+import {
+  queueOwnerStep,
+  refuseSharedNames,
+  type Ctx,
+  type CtxOf,
+  type Event,
+  type Plugin,
+  type Recorder,
+  type Outside,
+  type Own,
+} from '../runtime/plugin-host/index.ts';
 import { type Q, type Scope, SNAPSHOT, transaction } from '../foundation/db/index.ts';
 import { writeTransaction, type Upkeep } from '../versioning/calls/index.ts';
 import { leaveSets } from '../operations/partial/store/changesets.ts';
@@ -28,7 +36,7 @@ import { derivation } from '../data/derive/dependants.ts';
 // is owned like a plugin's.
 export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
   const storages = [...plugins.flatMap((p) => p.storage ?? []), ...(rec ? [rec.storage] : [])];
-  distinct(storages);
+  refuseSharedNames(storages);
   const schemas = new Schemas(plugins);
   const edges = new Edges(plugins);
   const hooks: Plugin[] = [];

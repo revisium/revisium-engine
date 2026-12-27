@@ -13,7 +13,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import type { ValidateFunction } from 'ajv';
 import type { Select } from '../../foundation/types/types.ts';
-import type { Ctx, Event, Found, Plugin } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx, Event, Found, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import { removeAt } from '../../runtime/generations/index.ts';
 import { lockBranchKeys, lockRowKeys, type Point, type Put, type Q } from '../../foundation/db/index.ts';

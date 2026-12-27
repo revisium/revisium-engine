@@ -13,9 +13,9 @@ import {
 } from '../../foundation/types/types.ts';
 import { changeSets } from '../partial/changesets.ts';
 import { partial, type Item } from '../partial/partial.ts';
-import { admit, admitted, type InDraft, type Guarded } from '../../runtime/draft-guard/guards.ts';
+import { admit, admitted, type InDraft, type Guarded } from '../../runtime/draft-guard/index.ts';
 import type { Work } from '../../runtime/jobs/index.ts';
-import type { CtxOf, Plugin } from '../../runtime/plugin-host/plugin.ts';
+import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import { type Point, type Q, type Scope, lockProject, snapshot, point } from '../../foundation/db/index.ts';
 import { writeTransaction, drafted, draftVersion, noted } from '../../versioning/calls/index.ts';
 import { branchInfo, commitDraft, insertFork, lockDraft } from '../../versioning/branches/index.ts';

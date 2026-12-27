@@ -1,6 +1,6 @@
 // Full revert of a branch's Draft.
 import type pg from 'pg';
-import { admitted } from '../../runtime/draft-guard/guards.ts';
+import { admitted } from '../../runtime/draft-guard/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { writeTransaction, noted } from '../../versioning/calls/index.ts';
 import { revertJob } from '../../runtime/jobs/index.ts';

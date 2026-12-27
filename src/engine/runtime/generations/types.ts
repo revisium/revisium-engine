@@ -2,8 +2,7 @@ import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/types.ts';
 import type { Put, Q } from '../../foundation/db/index.ts';
-import type { Ctx, CtxOf, Found } from '../plugin-host/plugin.ts';
-import type { Storage } from '../plugin-host/storage.ts';
+import type { Ctx, CtxOf, Found, Storage } from '../plugin-host/index.ts';
 import type { Job, JobKind, Pass, Plan } from '../jobs/index.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };

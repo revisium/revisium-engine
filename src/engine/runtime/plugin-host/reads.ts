@@ -1,0 +1,21 @@
+import type { Backlink, BacklinkCount } from '../../foundation/types/types.ts';
+
+export type Found = { uid: string; tbl: string; id: string; data: any; note?: any; created?: string }; // created: `referring`
+
+// A field of a table that may hold a value.
+export type Ref = { table: string; uid: string; path: string };
+
+// A field path is in the plugin form: 'a.b', 'a[]', 'a[].b'.
+export type Reads = {
+  byId(tbl: string, ids: string[]): Promise<Found[]>;
+  byUid(uids: string[]): Promise<Found[]>;
+  byValue(tbl: string, paths: string[], values: string[], cap?: number): Promise<Found[]>;
+  referring(tbl: string, path: string, values: string[], limit: number): Promise<Found[]>;
+  absent(tbl: string | undefined, uids: string[]): Promise<string[]>;
+  lastNames(uids: string[]): Promise<{ uid: string; id: string }[]>;
+  names(uids: string[]): Promise<{ uid: string; id: string }[]>;
+  counts(refs: Ref[], id: string, cap?: number): Promise<BacklinkCount[]>;
+  referrers(refs: Ref[], id: string, after?: Backlink, limit?: number): Promise<Backlink[]>;
+  everHeld(tbl: string, ids: string[]): Promise<{ id: string; data: any }[]>;
+  writtenMatching(tbl: string, jsonpaths: string[]): Promise<string[]>;
+};

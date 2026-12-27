@@ -31,6 +31,8 @@
         "src/engine/versioning/branches/**/*.ts",
         "src/engine/versioning/keys/**/*.ts",
         "src/engine/runtime/jobs/**/*.ts",
+        "src/engine/runtime/plugin-host/**/*.ts",
+        "src/engine/runtime/draft-guard/**/*.ts",
         "src/engine/runtime/generations/**/*.ts",
         "src/engine/data/indexes/**/*.ts",
         "src/engine/operations/migrations/**/*.ts",

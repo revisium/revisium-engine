@@ -8,7 +8,7 @@ import { liveAt, rowsByUid, uidAmong, UP_TO_DRAFT, visibleAt } from '../../../ve
 import { keyword, type Point, type Q } from '../../../foundation/db/index.ts';
 import { seq } from '../../../foundation/kit/data.ts';
 import { format, segments } from '../../../foundation/schema-model/tree.ts';
-import type { Found, Reads, Ref } from '../../../runtime/plugin-host/plugin.ts';
+import type { Found, Reads, Ref } from '../../../runtime/plugin-host/index.ts';
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // The values among `xs` that are uuids (another value is never a row's uid).

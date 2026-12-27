@@ -8,7 +8,7 @@
 // integrity.ts (hooks, referrers, partial), convert.ts (a migration's per-field conversion), query.ts (queries on links).
 import { EngineError, type ErrorCode, type Path, type Select } from '../../foundation/types/types.ts';
 import { get, map, underPattern } from '../../foundation/kit/data.ts';
-import type { Ctx, Plugin } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';
 import { catalog } from '../tables/catalog.ts';
 import { fields, format, type Node } from '../../foundation/schema-model/tree.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';

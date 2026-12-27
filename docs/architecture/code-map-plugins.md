@@ -150,7 +150,7 @@ sources, with no build, through the export condition `@revisium/source` (`custom
 `create(url, [links, formulas, files])`. The base registers `keyword` with ajv. For each Draft change it calls `prepare`
 (change rows or schema before validation) → `before` (locks) → write → `after` (verify or follow up) in the same
 transaction. It calls `beforeCommit` before a commit (`init` runs a storage owner's `ddl` when it has no stamp:
-[plugins.md](plugins.md#owned-storage)), and merges `api` (`backlinks`,
+[owned-storage.md](owned-storage.md)), and merges `api` (`backlinks`,
 `upload`) into the engine. `create` is typed by its plugins, so those methods are in the handle's type only when the
 plugin is passed. Contract: [plugins.md](plugins.md).
 

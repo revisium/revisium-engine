@@ -156,7 +156,8 @@ Each page relies only on the pages before it.
 10. **[Merge](architecture/merge.md).** Three-way and field-level from a chosen base; the changes are ordinary Draft
     writes through every hook; one conflict refuses the whole merge.
 11. **[Plugins](architecture/plugins.md).** A plugin owns a schema keyword and ships built-ins; the base calls its
-    hooks around every row write, in the same transaction. The internal contract, not a public API in 1.0.
+    hooks around every row write, in the same transaction. The internal contract, not a public API in 1.0; tables a
+    plugin or the audit module owns: [owned storage](architecture/owned-storage.md).
 12. **[Files](architecture/files.md).** Pending files and uploads, holds, freed keys, usage, and file versions.
 13. **[Audit](architecture/audit.md).** An optional module that records who did what in tables of its own, in the
     transaction of each call, at a chosen level.

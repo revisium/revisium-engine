@@ -5,7 +5,7 @@ import type { Q } from '../../../foundation/db/index.ts';
 import { holdMigration } from '../../../versioning/branches/index.ts';
 import { logLoss } from '../../../versioning/versions/index.ts';
 import type { Job } from '../../../runtime/jobs/index.ts';
-import type { Plugin } from '../../../runtime/plugin-host/plugin.ts';
+import type { Plugin } from '../../../runtime/plugin-host/index.ts';
 import { castFailed, type Copy, type Kind } from '../../../runtime/generations/index.ts';
 import type { Schemas } from '../../../data/tables/catalog.ts';
 import type { Edges } from '../../../data/refs/edges.ts';

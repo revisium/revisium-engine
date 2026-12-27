@@ -11,7 +11,7 @@ import {
   type Wait,
 } from '../../foundation/types/types.ts';
 import type pg from 'pg';
-import { admit } from '../../runtime/draft-guard/guards.ts';
+import { admit } from '../../runtime/draft-guard/index.ts';
 import { dropJob, enqueue, type Job, type StepKind, type Work as Control } from '../../runtime/jobs/index.ts';
 import { advance, type Group } from '../../runtime/generations/index.ts';
 import { alive, branchInfo, fence } from '../../versioning/branches/index.ts';
@@ -43,7 +43,7 @@ import {
 } from './store/retention.ts';
 import { lockProject, point, SNAPSHOT, transaction, type Q, type Scope } from '../../foundation/db/index.ts';
 import { forgetRequests, writeTransaction } from '../../versioning/calls/index.ts';
-import type { Storage } from '../../runtime/plugin-host/storage.ts';
+import type { Storage } from '../../runtime/plugin-host/index.ts';
 
 type Work = Pick<Control, 'operation' | 'gone'>;
 type Cascade = { cascade?: boolean };

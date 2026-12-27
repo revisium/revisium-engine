@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { EngineError, type Op, type Path } from '../../foundation/types/types.ts';
 import { followOps } from '../../foundation/kit/data.ts';
 import { INDEXES, nodes } from '../../foundation/schema-model/tree.ts';
-import type { Ctx, Event } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx, Event } from '../../runtime/plugin-host/index.ts';
 import { CATALOG, getRow } from '../../versioning/versions/index.ts';
 import { isTime } from '../../versioning/keys/index.ts';
 import { kindOf } from '../tables/catalog.ts';

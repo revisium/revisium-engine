@@ -3,8 +3,16 @@
 // Options of the worker: `workerUrl`, a connection string of its own (else it shares the pool);
 // `lease`, how long a job stays with a worker that stopped renewing it (its process died), in ms.
 import type { Engine, Hook } from '../foundation/types/types.ts';
-import type { ApiOf, Plugin, RootOf, AuditOf, Recorder } from '../runtime/plugin-host/plugin.ts';
-import { firstUse, ownerKind, upgradeOwners } from '../runtime/plugin-host/owners.ts';
+import {
+  firstUse,
+  ownerKind,
+  upgradeOwners,
+  type ApiOf,
+  type Plugin,
+  type RootOf,
+  type AuditOf,
+  type Recorder,
+} from '../runtime/plugin-host/index.ts';
 import {
   Worker,
   control,
@@ -80,8 +88,8 @@ export default function create<const P extends readonly Plugin[] = [], Rec exten
   };
   const core = { ...parts, work, scanLimit: o.scanLimit ?? SCAN_LIMIT, admit };
   return Object.assign(scoped(core, DEFAULT, 'default', admin(core)), {
-    // The engine's tables made if missing, with project `default`, then each owner's (api/owners.ts); tables there in
-    // this engine's format are kept as they are; any other state is refused. Safe beside other engines on the database.
+    // The engine's tables made if missing, with project `default`, then each owner's; tables there in this engine's
+    // format are kept as they are; any other state is refused. Safe beside other engines on the database.
     async init() {
       await writeTransaction(db, async (c) => {
         await setupLock(c);

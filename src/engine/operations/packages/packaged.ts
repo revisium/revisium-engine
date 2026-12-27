@@ -2,7 +2,7 @@ import type { Wait } from '../../foundation/types/types.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { buildingJobs } from '../../data/indexes/index.ts';
 import type pg from 'pg';
-import type { InDraft } from '../../runtime/draft-guard/guards.ts';
+import type { InDraft } from '../../runtime/draft-guard/index.ts';
 import type { Work } from '../../runtime/jobs/index.ts';
 import { runDraftJob } from '../migrations/index.ts';
 import { admitImport, type Args as Package } from './import.ts';

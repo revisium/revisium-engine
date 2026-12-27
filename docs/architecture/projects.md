@@ -138,7 +138,7 @@ own data, such as saved views, kept beside the content.
 
 - `init` runs under a setup lock. On an empty schema it makes the engine's tables and project `default`; on tables in
   this engine's format it keeps them. Tables in another engine format, or without a stamp, are `unsupported` and stay
-  as they are. Then it makes or upgrades the tables of each owner: [plugins.md](plugins.md#owned-storage).
+  as they are. Then it makes or upgrades the tables of each owner: [owned-storage.md](owned-storage.md#rules).
 - Before its first call and its worker's first job, an engine compares the stamps in the database with its own set:
   the engine format and one stamp per owner it was created with, none more. A difference refuses every call with
   `unsupported` and keeps the worker from taking jobs, until `init` runs. An engine with the audit module on a database

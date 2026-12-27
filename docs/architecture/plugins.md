@@ -9,9 +9,9 @@ A plugin owns **one schema keyword** (`x-link`, `x-formula`, …) and ships the 
 finds the keyword in resolved table schemas and calls the plugin's hooks around every Draft change, inside the write
 transaction. The base does not know what a plugin does.
 
-Back to [How the engine works](../ARCHITECTURE.md). Code: `src/engine/runtime/plugin-host/plugin.ts` (the contract and
-the recorder), `plugin-host/storage.ts` (owned storage), `calls/facts.ts` (the facts a recorder takes),
-`src/plugins/authoring.ts` (what a plugin may import).
+Back to [How the engine works](../ARCHITECTURE.md). Code: `src/engine/runtime/plugin-host/` (the contract, what `ctx`
+gives, the events), `src/plugins/authoring.ts` (what a plugin may import). Owned storage and the recorder:
+[owned-storage.md](owned-storage.md).
 
 ## Example: a slug plugin
 
@@ -126,13 +126,20 @@ indexes, then the plugins in the order given to `create`.
 | merge | catalog, then rows per table through `prepare(rows)` → validate → `before` → write; removals; then every `after` |
 | a read | `project`, after references show ids |
 
+`checkPartial(ctx, moved, other)` sees both sides of a partial change: on a partial commit `ctx.p` is the new
+revision and `other` the Draft; on a partial revert `ctx.p` is the Draft and `other` the Head. `moved` lists the tables
+and rows whose state at `ctx.p` changed.
+
 A migration's rows go through the row hooks only when a plugin with `prepare` has its keyword in the new schema.
 `preview` runs the migrate order and rolls back. More dependants of a write than [Limits](../API.md#limits) allows in the call make a recompute job.
 
 **Events** (`e.kind`):
 - `rows` `{ table, schema, nodes, rows: { id, uid?, data, note? }[], by?, restore?, before? }`. Data is in stored form: a
   reference holds the row's uid. `by` is the keyword of the plugin whose own write this is; `restore` marks a package's
-  rows. A plugin may set a row's `note`, stored and versioned with the row.
+  rows. A plugin may set a row's `note`, stored and versioned with the row. `prepare` may replace `e.rows` (the rows of
+  a write, of a migration, the merged rows of a partial commit or revert); a replaced row keeps the properties
+  `prepare` does not edit, `uid` and `note` among them. On an `import` or `apply`, `ctx.p` is the job's generation,
+  so `before` holds each row as the Draft held it before the change.
 - `row` `{ table, id, to | null, before? }`: a rename or removal; `before` lists all rows removed with it.
 - `table` `{ table, to | null }`: a table renamed or deleted.
 - `schema` `{ table, schema, nodes, ops?, was? }`: createTable, a migration, a merge; `was` is the tree before.
@@ -172,33 +179,8 @@ nodes handed to hooks are cached and read-only.
 
 ## Owned storage
 
-A plugin or the audit module may own tables: `storage` in the plugin.
-
-A sketch, not compilable code: parameter types are left out. The exact type is in `src/engine/runtime/plugin-host/storage.ts`.
-
-```ts
-type Storage<S> = {
-  name: string;                       // its stamp in table `format`, the prefix of every table it owns
-  format: number;                     // the format its code reads and writes
-  ddl: string;                        // its tables and indexes at `format`
-  upgrades?: Record<number, string>;  // n → n + 1: SQL run on a database stamped n
-  open(q, p?): S;                     // its typed store over the transaction's client
-  jobs?: Record<string, (c, job) => Promise<boolean>>;   // upkeep steps (job kind `owner`): true = done
-  admin?(base): object;               // its methods on the root handle only
-  reset?(): void; switched?(q, job); cleaned?(q, job); purged?(q, gone);   // lifecycle, below
-};
-```
-
-- **The table gate.** An owner's SQL names only its own tables and the core tables of the storage contract: `project`,
-  `branch`, `lineage`, `rev`, `ver`, `job`. The table gate (`tools/sql-gate.ts`) checks it. A core format change to one of those is a step
-  for every owner.
-- **Stamps and upgrades.** `init` checks every owner's stamp first; any refusal means nothing runs. Then, per owner, it
-  runs `ddl` (no stamp) or `upgrades` from the stamp (a lower one), and raises the stamp, all in one transaction. A
-  stamp above `format`, a missing step, tables of an owner the engine was created without, or two owners of one name
-  are `unsupported`. The check at first use: [projects.md](projects.md#the-format-check-at-first-use).
-- **Lifecycle.** `switched` and `cleaned` run in the transaction of a job's switch or cleanup, `purged` in a purge's
-  last step, `reset` after the test reset. Upkeep steps run as keyed jobs of kind `owner`, one call per transaction
-  until a step returns true.
+A plugin or the audit module may own tables: `storage` in the plugin. The contract, `init`'s stamps and upgrades,
+upkeep jobs and the recorder: [owned-storage.md](owned-storage.md).
 
 ## Root methods
 
@@ -207,18 +189,9 @@ A plugin adds methods to handles in two ways:
   `write(branch, fn, exclusive?)` (a locked Draft transaction, admitted like any write), and `query` / `call` over owned
   storage. Export the methods' type and type the plugin by it (`Plugin<LinksApi>`): `create` is typed by its plugins.
 - `storage.admin(base)` returns methods for the **root handle only**, such as the files plugin's `freed`,
-  `forgetFreed` and `usage(projects?)`; the plugin's second type names them (`Plugin<FilesApi, FilesAdmin>`). A root
-  method wins over an every-handle method of the same name, in the type too (the root's `usage`).
+  `forgetFreed` and `usage(projects?)`: [owned-storage.md](owned-storage.md#rules).
 
 Both are guarded like every method: the host's hook is asked first, and a request id replays a `call`.
-
-## The recorder
-
-`create(url, plugins, { audit })` takes a `Recorder`: `{ storage, takes(kind), record(q, call, facts, queue), api(base) }`.
-The engine notes facts of the kinds `takes` accepts and hands them to `record` before each write transaction commits.
-`api` returns `{ project, engine }`: the `audit` member of every project handle and the root's own (its admin methods
-included), typed by `Recorder<AuditApi, AuditAdmin>`. Facts and the flush rule:
-[audit.md](audit.md#facts-and-where-each-is-noted).
 
 ## The shipped plugins
 
@@ -236,10 +209,7 @@ The keyword `x-sys` is also read by the base: validation, queries, sorts and ind
 - A hook that throws rolls back the whole call: nothing of it is kept.
 - A kind in a union arm, a dictionary value or a recursion is refused.
 - A plugin keyword, an unknown, missing or ill-typed argument are refused.
-- `init` makes and stamps every owner; a second `init` and a second engine change nothing.
-- An upgrade runs each step once, in order; a failing step rolls back every owner, stamps too.
-- A higher stamp, a missing step, an unknown owner, an earlier engine format are refused before anything runs; shared
-  names fail `create`.
+- A row `prepare` replaces keeps every property `prepare` does not edit, `uid` and `note` among them.
 
 ## Limits
 

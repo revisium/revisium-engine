@@ -29,7 +29,7 @@ import type {
   Select,
   Wait,
 } from '../foundation/types/types.ts';
-import type { Ctx } from '../runtime/plugin-host/plugin.ts';
+import type { Ctx } from '../runtime/plugin-host/index.ts';
 import { type Scope, snapshot } from '../foundation/db/index.ts';
 import { guard, pending } from '../versioning/calls/index.ts';
 import { VALUE_FIELDS, checked, type Count } from '../data/reads/store/query.ts';

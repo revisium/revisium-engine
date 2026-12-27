@@ -10,7 +10,7 @@ import {
   type Select,
 } from '../../foundation/types/types.ts';
 import { FIRST_N, seq, uniq } from '../../foundation/kit/data.ts';
-import type { Ctx, Event, Moved, Plugin, Table } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx, Event, Moved, Plugin, Table } from '../../runtime/plugin-host/index.ts';
 import { format, rewith } from '../../foundation/schema-model/tree.ts';
 import { valuePath } from '../../versioning/keys/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';

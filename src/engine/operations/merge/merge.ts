@@ -1,7 +1,10 @@
-import type { At, MergeOptions, Operation } from '../../foundation/types/types.ts';
+import { EngineError, type At, type MergeOptions, type Operation } from '../../foundation/types/types.ts';
 import type { Point, Scope } from '../../foundation/db/index.ts';
-import { admitted } from '../../runtime/draft-guard/index.ts';
-import type { Ctx } from '../../runtime/plugin-host/index.ts';
+import { admitted, type InDraft } from '../../runtime/draft-guard/index.ts';
+import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';
+import type { Schemas } from '../../data/tables/catalog.ts';
+import type { Edges } from '../../data/refs/edges.ts';
+import type { WritePath } from '../../data/rows/write.ts';
 import { noted, pending } from '../../versioning/calls/index.ts';
 import { setMigratedTables, sourcePoint } from '../../versioning/branches/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';
@@ -13,8 +16,14 @@ import { rulesOf, treesOf } from './rules.ts';
 import { migratedTables, refuseHeldIds, refuseIdsHeldTwice, refuseUnfitRows, verifyEvents } from './write/checks.ts';
 import { writeRows } from './write/rows.ts';
 import { writeTables } from './write/tables.ts';
-import { fromDraft, type Request, type Uses, type Writing } from './write/writing.ts';
+import type { Writing } from './write/writing.ts';
 import { recordMerged } from './store/history.ts';
+
+type Uses = { plugins: Plugin[]; schemas: Schemas; edges: Edges; path: WritePath; inDraft: InDraft };
+
+// A merge of `from` into the Draft of `branch`; `from` is a copy of the caller's value as it was when the merge was
+// called, so admission, the source point and the record agree.
+type Request = { s: Scope; branch: string; from: At; opts: MergeOptions };
 
 // Admitted under the target's lock (guard table); a source Draft is locked and admitted too, so the plan reads it as one
 // state. It finishes in the call (no job); the index builds of the tables it changed are `pending`.
@@ -24,30 +33,24 @@ export async function merge(
   sides: { branch: string; from: At },
   opts: MergeOptions,
 ): Promise<Operation<{ changes: number }>> {
-  const req: Request = { s, ...sides, opts };
+  const req: Request = { s, branch: sides.branch, from: { ...sides.from }, opts };
   return engine.inDraft(s, req.branch, 'merge', (ctx) => mergeInto(engine, ctx, req), true);
 }
 
 async function mergeInto(engine: Uses, ctx: Ctx, req: Request) {
   const theirs = await sourceOf(ctx, req);
-  const trees = await treesOf(engine, ctx, theirs);
+  const trees = await treesOf(engine.schemas, ctx, theirs);
   const { writes, mine } = await plan(ctx.q, { ours: ctx.p, theirs }, req.opts, rulesOf(engine, trees));
   await refuseHeldIds(ctx, writes);
   await claimSchemaChanges(ctx, writes);
-  const m: Writing = { engine, ctx, req, events: [] };
-  const schemas = await writeTables(
-    m,
-    writes.filter((w) => w.tbl === CATALOG),
-    trees.before,
-  );
+  const m: Writing = { path: engine.path, ctx, events: [] };
+  const catalogWrites = writes.filter((w) => w.tbl === CATALOG);
+  const schemas = await writeTables(m, engine.schemas, catalogWrites, trees.before);
   refuseUnfitRows(writes, mine, schemas);
-  await recordMerged(ctx.q, ctx.p, theirs, !req.opts.select && !fromDraft(req.from));
-  await writeRows(
-    m,
-    writes.filter((w) => w.tbl !== CATALOG),
-    schemas,
-  );
-  await verifyEvents(m, req.opts);
+  await recordMerged(ctx.q, ctx.p, theirs, !req.opts.select && !isDraft(req.from));
+  const rowWrites = writes.filter((w) => w.tbl !== CATALOG);
+  await writeRows(m, rowWrites, schemas, (table) => tableMissing(req, table));
+  await verifyEvents(m, !!req.opts.select);
   await (await changeSets(ctx.q, ctx.p)).prune();
   await refuseIdsHeldTwice(ctx, writes, schemas);
   const resolved = req.opts.resolve?.length ?? 0;
@@ -56,7 +59,7 @@ async function mergeInto(engine: Uses, ctx: Ctx, req: Request) {
 }
 
 async function sourceOf(ctx: Ctx, req: Request): Promise<Point> {
-  if (fromDraft(req.from)) {
+  if (isDraft(req.from)) {
     await admitted(ctx.q, req.s, req.from.branch, 'merge', true);
   }
 
@@ -71,3 +74,12 @@ async function claimSchemaChanges(ctx: Ctx, writes: Write[]): Promise<void> {
     await setMigratedTables(ctx.q, ctx.p.branch, migrated);
   }
 }
+
+// Rows into a table the target lacks: the selection left it out, or the sides conflict.
+const tableMissing = (req: Request, table: string) =>
+  new EngineError(req.opts.select ? 'incomplete_selection' : 'merge_conflict', `table missing in ${req.branch}`, [
+    { table },
+  ]);
+
+// A source Draft is admitted too and never makes the merge whole.
+const isDraft = (from: At): from is { branch: string; at: 'draft' } => 'at' in from && from.at === 'draft';

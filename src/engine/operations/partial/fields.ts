@@ -2,17 +2,17 @@ import type { Path } from '../../foundation/types/types.ts';
 import { EngineError } from '../../foundation/types/types.ts';
 import { graft } from '../../foundation/kit/data.ts';
 import type { Put } from '../../foundation/db/index.ts';
-import type { Change, Rows, Run, Uses } from './run.ts';
+import type { Change, Drafted, Rows, Run, Uses } from './run.ts';
 import type { Taken } from './taken.ts';
 import type { Writes } from './store/partial.ts';
 
-// A row built from fields: `from`'s selected fields grafted onto the `to` row.
-type Grafting = { to: Rows; from: Rows; paths: Map<string, Path[]> };
+// A row built from fields: `from`'s selected fields grafted onto the `to` row, prepared by its compiled table.
+type Grafting = { to: Rows; from: Rows; paths: Map<string, Path[]>; drafted: Drafted };
 
 type FieldRow = Writes['fields'][number];
 
 // A commit builds the Head row with the Draft's fields; a revert the Draft row with Head's.
-export async function rowsFromFields(engine: Uses, run: Run, taken: Taken): Promise<FieldRow[]> {
+export async function rowsFromFields(engine: Uses, drafted: Drafted, run: Run, taken: Taken): Promise<FieldRow[]> {
   const [to, from] = run.commit ? [taken.prev, taken.now] : [taken.now, taken.prev];
   const out: FieldRow[] = [];
   for (const x of taken.fielded) {
@@ -20,7 +20,7 @@ export async function rowsFromFields(engine: Uses, run: Run, taken: Taken): Prom
       tbl: x.tbl,
       uid: x.uid,
       id: x.id!,
-      ...(await rowFromFields(engine, run, x, { to, from, paths: taken.paths })),
+      ...(await rowFromFields(engine, run, x, { to, from, paths: taken.paths, drafted })),
     });
   }
 
@@ -30,7 +30,7 @@ export async function rowsFromFields(engine: Uses, run: Run, taken: Taken): Prom
 // Plugins `prepare` the row, then it must be valid (a union discriminator taken alone is not).
 async function rowFromFields(engine: Uses, run: Run, x: Change, g: Grafting) {
   const table = run.names.get(x.tbl)!;
-  const t = run.tables.find((d) => d.uid === x.tbl)!;
+  const t = g.drafted.get(x.tbl)!;
   const data = g.paths.get(x.uid)!.reduce((d, p) => graft(d, g.from.get(x.uid)!.data, p), g.to.get(x.uid)!.data);
   const { e, valid } = await engine.path.prepareRows(
     engine.ctxOf(run.c, run.draft),

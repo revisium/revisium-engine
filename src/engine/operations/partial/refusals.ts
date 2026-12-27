@@ -2,15 +2,19 @@ import { EngineError, type Path, type Select } from '../../foundation/types/type
 import { get, uniq } from '../../foundation/kit/data.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';
-import type { Change, Run } from './run.ts';
+import type { Change, Drafted, Run } from './run.ts';
 import type { Taken } from './taken.ts';
 
+// The link pair {table, row} a path of a Draft table lies in, if any: one unit.
+type PairAt = (tbl: string, path: Path) => Path | undefined;
+
 // What the base knows a selection needs before anything is written: refused, incomplete_selection.
-export function refuseIncomplete(edges: Edges, run: Run, taken: Taken): void {
+export function refuseIncomplete(edges: Edges, drafted: Drafted, run: Run, taken: Taken): void {
+  const pairAt: PairAt = (tbl, path) => edges.pairOf(drafted.get(tbl)?.nodes ?? [], path);
   const missing = [
     ...(run.commit ? newTablesLeftOut(run, taken) : []),
     ...migrationLeftOut(run, taken),
-    ...taken.fielded.flatMap((x) => fieldsNeed(edges, run, taken, x)),
+    ...taken.fielded.flatMap((x) => fieldsNeed(pairAt, run, taken, x)),
   ];
   if (missing.length) {
     throw new EngineError(
@@ -39,9 +43,8 @@ function migrationLeftOut(run: Run, taken: Taken): Select[] {
 
 // A field of a new, removed or renamed row needs the row; a pair {table, row} is one unit; a path into an array needs
 // the array.
-function fieldsNeed(edges: Edges, run: Run, taken: Taken, x: Change): Select[] {
+function fieldsNeed(pairAt: PairAt, run: Run, taken: Taken, x: Change): Select[] {
   const table = run.names.get(x.tbl)!;
-  const nodes = run.tables.find((t) => t.uid === x.tbl)?.nodes ?? [];
   const arrayAt = (path: Path) =>
     Array.isArray(get(taken.now.get(x.uid)?.data, path)) || Array.isArray(get(taken.prev.get(x.uid)?.data, path));
   const out: Select[] = [];
@@ -50,7 +53,7 @@ function fieldsNeed(edges: Edges, run: Run, taken: Taken, x: Change): Select[] {
   }
 
   for (const p of taken.paths.get(x.uid)!) {
-    const pair = edges.pairOf(nodes, p);
+    const pair = pairAt(x.tbl, p);
     if (pair && pair.length < p.length) {
       out.push({ table, id: x.id!, path: p.slice(0, pair.length) });
     }

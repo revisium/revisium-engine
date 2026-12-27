@@ -9,6 +9,7 @@ const ROW_OPS = ['add', 'remove', 'move', 'cast', 'encode', 'decode'];
 // Replayed per table with steps: the target and base views of a row both sides changed; every other row the target
 // added or changed since the base.
 export async function replaySteps(pl: Planning): Promise<void> {
+  const sourced = new Set(pl.changes.map((c) => c.uid));
   for (const [tbl, s] of pl.steps) {
     const both = pl.changes.filter((c) => changedOnBoth(pl, tbl, c));
     if (both.length > 0 && s.b?.length) {
@@ -16,7 +17,7 @@ export async function replaySteps(pl: Planning): Promise<void> {
     }
 
     if (s.o?.length) {
-      await replayTargetRows(pl, tbl, both);
+      await replayTargetRows(pl, tbl, targetRows(pl, tbl, both, sourced), both);
     }
   }
 }
@@ -33,8 +34,8 @@ async function replayBases(pl: Planning, s: Steps, both: Changed[]): Promise<voi
 }
 
 // A row both sides changed is kept as replayed for its merge; any other is a write.
-async function replayTargetRows(pl: Planning, tbl: string, both: Changed[]): Promise<void> {
-  const out = await replayOnTarget(pl, tbl, targetRows(pl, tbl, both));
+async function replayTargetRows(pl: Planning, tbl: string, rows: string | string[], both: Changed[]): Promise<void> {
+  const out = await replayOnTarget(pl, tbl, rows);
   const bothUids = new Set(both.map((c) => c.uid));
   for (const r of out) {
     if (bothUids.has(r.k)) {
@@ -46,13 +47,12 @@ async function replayTargetRows(pl: Planning, tbl: string, both: Changed[]): Pro
 }
 
 // A table a definition's steps were placed on: every row (the table's uid); else the rows the target added or changed
-// that the source did not, and those both changed.
-function targetRows(pl: Planning, tbl: string, both: Changed[]): string | string[] {
+// that the source did not (`sourced`: the uids of the source's changes), and those both changed.
+function targetRows(pl: Planning, tbl: string, both: Changed[], sourced: Set<string>): string | string[] {
   if (pl.placedOn.has(tbl)) {
     return tbl;
   }
 
-  const sourced = new Set(pl.changes.map((c) => c.uid));
   const ownChange = (c: Changed) => c.tbl === tbl && c.to_id && !sourced.has(c.uid);
   return [...pl.mine.filter(ownChange).map((c) => c.uid), ...both.map((c) => c.uid)];
 }
@@ -72,7 +72,7 @@ async function replayOnTarget(pl: Planning, tbl: string, rows: string | string[]
       pl.failed.push({ table, id: r.id ?? pl.now.get(r.k.slice(0, -1))!.id! });
     }
 
-    if (r.lost && !pl.opts.allowLoss) {
+    if (r.lost && !pl.allowLoss) {
       pl.lost.push({ table, id: r.id! });
     }
   }

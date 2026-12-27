@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { LogEntry, LogOp, MergeOptions, Path, Resolution, Select } from '../../../foundation/types/types.ts';
+import type { LogEntry, LogOp, Path, Resolution, Select } from '../../../foundation/types/types.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { Refs } from '../../../foundation/schema-model/tree.ts';
 import type { changedRows, rowsAt } from '../../../versioning/versions/index.ts';
@@ -27,13 +27,14 @@ export type Rules = {
 // Steps per table whose catalog row is at the source's state: after the target's log (o) and the base's (b).
 export type Steps = { o: LogEntry[] | null; b: LogEntry[] | null };
 
-// A plan under way: what it read, and what it found so far.
-export type Planning = Sides & {
+// A plan under way: what it read and still uses (the target's Draft `ours` and its catalog), and what it found so far.
+export type Planning = {
   q: Q;
-  opts: MergeOptions;
+  ours: Point;
+  catalog: Stored[];
+  allowLoss: boolean;
   rules: Rules;
   names: Map<string, string>;
-  catalogs: { base: Stored[]; theirs: Stored[]; ours: Stored[] };
   changes: Changed[];
   now: Awaited<ReturnType<typeof rowsAt>>;
   select: Item[] | undefined;

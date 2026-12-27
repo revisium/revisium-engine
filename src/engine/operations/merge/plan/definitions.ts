@@ -14,9 +14,9 @@ type Definitions = { steps: [string, Steps][]; refs: Refs };
 export function placeDefinitions(pl: Planning): void {
   const defs = {
     steps: [...pl.steps].filter(([d]) => kindOf(pl.names.get(d)!) === 'def'),
-    refs: pl.rules.refsFrom(pl.catalogs.ours),
+    refs: pl.rules.refsFrom(pl.catalog),
   };
-  for (const t of pl.catalogs.ours.filter((r) => kindOf(r.id) === 'table')) {
+  for (const t of pl.catalog.filter((r) => kindOf(r.id) === 'table')) {
     placeOn(pl, t, defs);
   }
 }

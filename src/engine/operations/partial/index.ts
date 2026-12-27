@@ -1,4 +1,4 @@
-export { partial, type Part } from './partial.ts';
+export { partial } from './partial.ts';
 export { items, type Item } from './selection.ts';
 export { changeSets } from './changesets.ts';
 export { leaveSets } from './store/changesets.ts';

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import { EngineError, type MergeOptions } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/types.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG, taken, uidsById } from '../../../versioning/versions/index.ts';
 import type { Changed, Write } from '../plan/planning.ts';
@@ -49,10 +49,10 @@ export function refuseUnfitRows(writes: Write[], mine: Changed[], schemas: Map<s
 }
 
 // Every `after` against the merged state; a link to a row the selection leaves out: select it too.
-export async function verifyEvents(m: Writing, opts: MergeOptions): Promise<void> {
+export async function verifyEvents(m: Writing, selected: boolean): Promise<void> {
   for (const e of m.events) {
-    await m.engine.path.verify(m.ctx, [e]).catch((x) => {
-      const leftOut = x.code === 'dangling_ref' && e.kind === 'rows' && opts.select;
+    await m.path.verify(m.ctx, [e]).catch((x) => {
+      const leftOut = x.code === 'dangling_ref' && e.kind === 'rows' && selected;
       throw leftOut ? new EngineError('incomplete_selection', x.message, x.subjects) : x;
     });
   }

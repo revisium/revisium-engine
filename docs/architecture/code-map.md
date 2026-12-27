@@ -309,8 +309,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        Draft as a waited job)
       store/package.ts SQL of export and import: the revision exported; load, reconcile, encode, unstage, report at G
     partial/           partial commit and revert of a selection; change sets; entry index.ts
-      partial.ts       `partial`: commit or revert of a selection (`Part`) as a sequence of the parts below
-      run.ts           what it reads first under the branch lock: the Draft's changes, table names at Head and Draft
+      partial.ts       `partial`: commit or revert of a selection as a sequence of the parts below
+      run.ts           the request (`Part`) and what it reads under the branch lock: the Draft's changes, table names
+                       at Head and Draft; the Draft's compiled tables, read once the selection is resolved
       selection.ts     `items`, `Item`: the one selection resolver for partial, change sets and merge
       taken.ts         what a selection takes: whole versions, fields, tables, what goes along, the versions read
       refusals.ts      what the base knows a selection needs before a write (`incomplete_selection`)
@@ -324,7 +325,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/tables.ts  the module's DDL, read once (`partialTables`)
       store/tables.sql set_left (rows that left a change set)
     merge/             merge and cherry-pick; entry index.ts
-      merge.ts         `merge`: admitted under the target lock; the plan, then the executor's steps
+      merge.ts         `merge`: the request (a copy of `from`) and the source's admission under the target lock; the
+                       plan, then the executor's steps
       rules.ts         what the plan asks of the schemas (derived paths, units, frozen markers), from the trees
       plan/            the writes that bring the source into the target's Draft
         plan.ts        `plan`: catalog rows, then the steps (placed, replayed), then rows; its refusals
@@ -337,7 +339,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         definitions.ts a definition's steps placed on the target's own use sites
         replay.ts      the steps replayed on base and target rows; unreproducible formulas refused
       write/           the plan as ordinary Draft writes
-        writing.ts     the executor's state and types (`Uses`, `Request`)
+        writing.ts     the writers' state: the write path, the context, the events so far
         moves.ts       removals and renames in an order that frees ids
         tables.ts      catalog writes and schema events
         rows.ts        row writes per table through the write path

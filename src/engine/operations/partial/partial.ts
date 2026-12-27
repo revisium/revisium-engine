@@ -7,33 +7,28 @@ import { hasChanges } from '../../versioning/versions/index.ts';
 import { rowsFromFields } from './fields.ts';
 import { checkLanding } from './landing.ts';
 import { refuseIncomplete } from './refusals.ts';
-import { startRun, uidsOf, type Run, type Uses } from './run.ts';
-import type { Item } from './selection.ts';
+import { draftTables, startRun, uidsOf, type Part, type Run, type Uses } from './run.ts';
 import { takeSelection, type Taken } from './taken.ts';
-import { nextRev, publish, unmerge, unpublish } from './store/partial.ts';
-
-// A partial commit or revert of a selection; a commit's revision keeps `message`.
-export type Part = { select: Select[] | Item[]; commit: boolean; message?: string };
+import { nextRev, publish, unmerge, unpublish, type Writes } from './store/partial.ts';
 
 // `branch`: the id of a branch the caller has locked (lockDraft). Returns what the selection took along.
 export async function partial(engine: Uses, c: pg.PoolClient, branch: number, part: Part): Promise<Select[]> {
-  const run = await startRun(engine, c, branch, part.commit);
+  const run = await startRun(c, branch, part);
   const taken = await takeSelection(run, part.select);
-  refuseIncomplete(engine.edges, run, taken);
+  const drafted = await draftTables(engine, run);
+  refuseIncomplete(engine.edges, drafted, run, taken);
   await unmerge(c, run.branch);
-  const result = part.commit
-    ? await commitTaken(engine, run, taken, part.message)
-    : await revertTaken(engine, run, taken);
+  const writes = { whole: wholeUids(taken), fields: await rowsFromFields(engine, drafted, run, taken) };
+  const result = run.commit ? await commitTaken(engine, run, taken, writes) : await revertTaken(run, taken, writes);
   await checkLanding(engine, run, taken, result);
   return taken.along;
 }
 
 // The selected versions move to the next free number below the Draft's; the fields get a version built from them.
-async function commitTaken(engine: Uses, run: Run, taken: Taken, message?: string): Promise<Point> {
+async function commitTaken(engine: Uses, run: Run, taken: Taken, writes: Writes): Promise<Point> {
   const r = await nextRev(run.c, run.branch);
-  const fields = await rowsFromFields(engine, run, taken);
-  await publish(run.c, run.draft, r, { whole: wholeUids(taken), fields });
-  await insertRev(run.c, { branch: run.branch, rev: r }, engine.afterCommit(run.branch), message);
+  await publish(run.c, run.draft, r, writes);
+  await insertRev(run.c, { branch: run.branch, rev: r }, engine.afterCommit(run.branch), run.message);
   noted('commit', () => ({ branch: run.branch, rev: r, parent: run.head.rev, partial: counts(taken) }));
   await moveHead(run.c, run.branch, r, taken.inMigration);
   const result = { branch: run.branch, rev: r };
@@ -45,9 +40,8 @@ async function commitTaken(engine: Uses, run: Run, taken: Taken, message?: strin
 }
 
 // The selected versions leave the Draft; the fields get their Head values back.
-async function revertTaken(engine: Uses, run: Run, taken: Taken): Promise<Point> {
-  const fields = await rowsFromFields(engine, run, taken);
-  await unpublish(run.c, run.draft, { whole: wholeUids(taken), fields });
+async function revertTaken(run: Run, taken: Taken, writes: Writes): Promise<Point> {
+  await unpublish(run.c, run.draft, writes);
   noted('revert', () => ({ branch: run.branch, draft: run.draft.rev, partial: counts(taken) }));
   if (taken.inMigration) {
     await dropMigration(run.c, run.branch);

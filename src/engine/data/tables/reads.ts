@@ -14,16 +14,11 @@ export const tablesAt = (db: pg.Pool, s: Scope, at: At, o: HostOption = {}) =>
     (await catalog(q, p)).tables.map((r) => r.id).filter((name) => listedByDefault(name, o)),
   );
 
-export const schemaAt = (
-  { db, schemas }: Reads,
-  s: Scope,
-  of: { at: At; table: string },
-  o: { bundle?: boolean } = {},
-) =>
-  snapshot(db, s, of.at, async (q, p) => {
-    const r = await tableRow(q, p, of.table);
-    if (o.bundle) {
-      return info(r, bundle(r.data.schema, await schemas.refsAt(q, p)));
+export const schemaAt = ({ engine, s }: { engine: Reads; s: Scope }, at: At, name: string, bundled: boolean) =>
+  snapshot(engine.db, s, at, async (q, p) => {
+    const r = await tableRow(q, p, name);
+    if (bundled) {
+      return info(r, bundle(r.data.schema, await engine.schemas.refsAt(q, p)));
     }
 
     return info(r);

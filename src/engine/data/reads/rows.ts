@@ -1,6 +1,6 @@
 // Reads of rows at a point, each in one snapshot: a row, a page in id order, a query or its count (admitted alike:
 // admission.ts), a text search over tables. Rows are shown as readers see them (`shown`): every reference by the id its
-// row has at that point (features/refs/encode.ts `readable`), then each plugin's projection (system fields).
+// row has at that point (`readable`), then each plugin's projection (system fields).
 import type pg from 'pg';
 import type { At, Paging, Query, Row, RowTimes, SearchOptions } from '../../foundation/types/types.ts';
 import { served } from './admission.ts';

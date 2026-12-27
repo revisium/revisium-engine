@@ -118,7 +118,7 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     renameTable: (branch: string, name: string, to: string, o?: Expect) => moveTable(core, s, { branch, name, to }, o),
     deleteTable: (branch: string, name: string, o?: Expect) => moveTable(core, s, { branch, name, to: null }, o),
     tables: (at: At, o?: HostOption) => tablesAt(db, s, at, o),
-    schema: (at: At, name: string, o: { bundle?: boolean } = {}) => schemaAt(core, s, { at, table: name }, o),
+    schema: (at: At, name: string, o: { bundle?: boolean } = {}) => schemaAt(own, at, name, Boolean(o.bundle)),
 
     // A migration is a job (operations/migrations); a dry one is the same job, its rows dropped at the end.
     migrate: (branch: string, ops: Op[], o?: SaveOptions) =>

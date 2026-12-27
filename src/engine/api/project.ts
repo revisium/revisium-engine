@@ -63,7 +63,7 @@ import {
   schemaAt,
   tableOnly,
   tablesAt,
-} from '../data/tables/catalog.ts';
+} from '../data/tables/index.ts';
 import { ensureIndex, indexesOf } from '../data/indexes/index.ts';
 import { migrating, upgrade } from '../operations/migrations/index.ts';
 import { exported, packaged } from '../operations/packages/index.ts';
@@ -114,11 +114,11 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     revision: (rev: string) => revisionOf(db, rev, s).then(({ project: _, ...r }) => r),
 
     createTable: (branch: string, name: string, schema: object | Built) =>
-      createTable(core, s, branch, name, documentOf(schema)),
-    renameTable: (branch: string, name: string, to: string, o?: Expect) => moveTable(core, s, branch, name, to, o),
-    deleteTable: (branch: string, name: string, o?: Expect) => moveTable(core, s, branch, name, null, o),
+      createTable(core, s, { branch, name, schema: documentOf(schema) }),
+    renameTable: (branch: string, name: string, to: string, o?: Expect) => moveTable(core, s, { branch, name, to }, o),
+    deleteTable: (branch: string, name: string, o?: Expect) => moveTable(core, s, { branch, name, to: null }, o),
     tables: (at: At, o?: HostOption) => tablesAt(db, s, at, o),
-    schema: (at: At, name: string, o: { bundle?: boolean } = {}) => schemaAt(core, s, at, name, o),
+    schema: (at: At, name: string, o: { bundle?: boolean } = {}) => schemaAt(own, at, name, Boolean(o.bundle)),
 
     // A migration is a job (operations/migrations); a dry one is the same job, its rows dropped at the end.
     migrate: (branch: string, ops: Op[], o?: SaveOptions) =>
@@ -142,9 +142,9 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
 
     createDefinition: (branch: string, ...a: DefinitionArgs<never>) => {
       const [name, schema] = named(a);
-      return createDefinition(core, s, branch, name, documentOf(schema));
+      return createDefinition(core, s, { branch, name, schema: documentOf(schema) });
     },
-    deleteDefinition: (branch: string, name: string, o?: Expect) => deleteDefinition(core, s, branch, name, o),
+    deleteDefinition: (branch: string, name: string, o?: Expect) => deleteDefinition(core, s, { branch, name }, o),
     upgrade: (branch: string, o?: Wait) => upgrade(core, s, branch, o),
     definition: (at: At, name: string) => definitionAt(core, s, at, name),
     definitions: (at: At) => definitionsAt(core, s, at),

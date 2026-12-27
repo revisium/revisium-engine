@@ -3,7 +3,7 @@ import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Job } from '../../../runtime/jobs/index.ts';
 import type { Kind } from '../../../runtime/generations/index.ts';
 import { projectOf } from '../../../versioning/branches/index.ts';
-import { BUILTIN, catalog, kindOf } from '../../../data/tables/catalog.ts';
+import { BUILTIN, catalog, kindOf } from '../../../data/tables/index.ts';
 import type { Migrating, Target } from '../../migrations/index.ts';
 import { builtins, checked, match } from './catalog.ts';
 import { complete, manifest, partOf, pieces, read } from './package.ts';

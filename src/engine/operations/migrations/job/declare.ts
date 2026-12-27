@@ -2,8 +2,8 @@ import type pg from 'pg';
 import type { Q } from '../../../foundation/db/index.ts';
 import { writeTransaction } from '../../../versioning/calls/index.ts';
 import type { Job } from '../../../runtime/jobs/index.ts';
-import type { Schemas } from '../../../data/tables/catalog.ts';
-import type { Edges } from '../../../data/refs/edges.ts';
+import type { Schemas } from '../../../data/tables/index.ts';
+import type { Edges } from '../../../data/refs/index.ts';
 import { registerIndexes, specsOfTable } from '../../../data/indexes/index.ts';
 
 type Uses = { db: pg.Pool; schemas: Schemas; edges: Edges };

@@ -1,6 +1,6 @@
 import type { Path } from '../../foundation/types/types.ts';
 import { underPattern } from '../../foundation/kit/data.ts';
-import type { Edges } from '../../data/refs/edges.ts';
+import type { Edges } from '../../data/refs/index.ts';
 
 type Nodes = Parameters<Edges['pairOf']>[0];
 

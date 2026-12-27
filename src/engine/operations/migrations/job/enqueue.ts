@@ -2,7 +2,7 @@ import { EngineError, type Op, type SchemaPatch } from '../../../foundation/type
 import { atNode, ordered } from '../../../foundation/schema-model/tree.ts';
 import { noted } from '../../../versioning/calls/index.ts';
 import type { Ctx, Enqueue } from '../../../runtime/plugin-host/index.ts';
-import { BUILTIN, catalog } from '../../../data/tables/catalog.ts';
+import { BUILTIN, catalog } from '../../../data/tables/index.ts';
 import { planChange, type Args } from '../front/front.ts';
 import type { RefsOf } from '../front/plan.ts';
 

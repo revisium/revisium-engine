@@ -3,7 +3,7 @@ import type { Path } from '../../../foundation/types/types.ts';
 import { underPattern } from '../../../foundation/kit/data.ts';
 import { fields, type Node } from '../../../foundation/schema-model/tree.ts';
 import { rowsAt } from '../../../versioning/versions/index.ts';
-import { repair } from '../../../data/refs/edges.ts';
+import { repair } from '../../../data/refs/index.ts';
 import { valueAt } from './points.ts';
 import type { Reading } from './reading.ts';
 import type { Sides } from './aligned.ts';

@@ -1,7 +1,7 @@
 import { EngineError, type Op } from '../../../foundation/types/types.ts';
 import { identify, issuedIds, type Refs } from '../../../foundation/schema-model/tree.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
-import { DEF, kindOf } from '../../../data/tables/catalog.ts';
+import { DEF, kindOf } from '../../../data/tables/index.ts';
 import { documentOps } from './document-ops.ts';
 import { plan, type Planned, type RefsOf } from './plan.ts';
 

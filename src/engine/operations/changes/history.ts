@@ -11,7 +11,7 @@ import { readPage } from '../../foundation/kit/page.ts';
 import { type Point, type Q, type Scope, snapshot } from '../../foundation/db/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';
 import { revisionBefore } from '../../versioning/branches/index.ts';
-import { tableOnly } from '../../data/tables/catalog.ts';
+import { tableOnly } from '../../data/tables/index.ts';
 import { historyRows, lastUidOf, type HistoryRow } from './store/history.ts';
 
 type Read = { table: string; o: HistoryOptions; withRows: boolean };

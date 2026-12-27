@@ -3,8 +3,8 @@ import type { At, IndexInfo } from '../../foundation/types/types.ts';
 import { segments } from '../../foundation/schema-model/tree.ts';
 import { type Scope, snapshot } from '../../foundation/db/index.ts';
 import type pg from 'pg';
-import type { Schemas } from '../tables/catalog.ts';
-import type { Edges } from '../refs/edges.ts';
+import type { Schemas } from '../tables/index.ts';
+import type { Edges } from '../refs/index.ts';
 import { entriesOf, specsOf, specsOfTable, type Entry, type Spec } from './entries.ts';
 import { indexStates, type IndexState } from './store/registry.ts';
 

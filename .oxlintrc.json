@@ -34,6 +34,8 @@
         "src/engine/runtime/plugin-host/**/*.ts",
         "src/engine/runtime/draft-guard/**/*.ts",
         "src/engine/runtime/generations/**/*.ts",
+        "src/engine/data/tables/**/*.ts",
+        "src/engine/data/refs/**/*.ts",
         "src/engine/data/indexes/**/*.ts",
         "src/engine/operations/migrations/**/*.ts",
         "src/engine/operations/changes/**/*.ts",

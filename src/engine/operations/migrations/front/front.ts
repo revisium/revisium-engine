@@ -1,7 +1,7 @@
 import type { Op, SchemaPatch } from '../../../foundation/types/types.ts';
 import { patch } from '../../../foundation/kit/data.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
-import { expectVersion } from '../../../data/tables/catalog.ts';
+import { expectVersion } from '../../../data/tables/index.ts';
 import { planDocument, planDocuments } from './document.ts';
 import { plan, type Planned, type RefsOf } from './plan.ts';
 

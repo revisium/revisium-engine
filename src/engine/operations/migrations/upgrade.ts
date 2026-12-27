@@ -6,7 +6,7 @@ import { writeTransaction } from '../../versioning/calls/index.ts';
 import { CATALOG, getRow } from '../../versioning/versions/index.ts';
 import { admit } from '../../runtime/draft-guard/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
-import { writeCatalog } from '../../data/tables/catalog.ts';
+import { writeCatalog } from '../../data/tables/index.ts';
 import { migrating, type Uses } from './save.ts';
 
 type Shipped = [id: string, doc: object][];

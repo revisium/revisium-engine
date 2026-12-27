@@ -13,7 +13,7 @@ import {
   projects,
   revisionOf,
 } from '../versioning/branches/index.ts';
-import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../data/tables/catalog.ts';
+import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../data/tables/index.ts';
 import type { Core } from './context.ts';
 import { DEFAULT, scoped } from './project.ts';
 

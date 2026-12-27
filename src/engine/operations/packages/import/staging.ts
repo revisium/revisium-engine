@@ -4,7 +4,7 @@ import { isDeepStrictEqual as same } from 'node:util';
 import { nodes } from '../../../foundation/schema-model/tree.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG, moveRow } from '../../../versioning/versions/index.ts';
-import { kindOf, writeCatalog } from '../../../data/tables/catalog.ts';
+import { kindOf, writeCatalog } from '../../../data/tables/index.ts';
 import type { Migrating } from '../../migrations/index.ts';
 import { aligned } from './catalog.ts';
 import type { Line, Matched } from './types.ts';

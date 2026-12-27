@@ -3,7 +3,7 @@ import { EngineError, type Path } from '../../foundation/types/types.ts';
 import { format } from '../../foundation/schema-model/tree.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { keyAt, type Key } from '../../versioning/keys/index.ts';
-import { noTable, type Schemas } from '../tables/catalog.ts';
+import { noTable, type Schemas } from '../tables/index.ts';
 import type { Spec } from './entries.ts';
 import { tablesNamed, type NamedTable } from './store/catalog.ts';
 import { buildingJobs, registerIndexes } from './store/registry.ts';

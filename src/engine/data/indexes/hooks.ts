@@ -5,7 +5,7 @@ import { INDEXES, nodes } from '../../foundation/schema-model/tree.ts';
 import type { Ctx, Event } from '../../runtime/plugin-host/index.ts';
 import { CATALOG, getRow } from '../../versioning/versions/index.ts';
 import { isTime } from '../../versioning/keys/index.ts';
-import { kindOf } from '../tables/catalog.ts';
+import { kindOf } from '../tables/index.ts';
 import { entriesOf, listPath, refuseEntry, specsOf, type Entry } from './entries.ts';
 
 type SchemaEvent = Extract<Event, { kind: 'schema' }>;

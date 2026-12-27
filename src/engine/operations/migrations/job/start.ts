@@ -6,10 +6,9 @@ import { projected } from '../../../foundation/schema-model/stored.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { Job, Pass, Plan } from '../../../runtime/jobs/index.ts';
 import type { Ctx, Plugin } from '../../../runtime/plugin-host/index.ts';
-import { catalog, kindOf, writeCatalog, type Schemas } from '../../../data/tables/catalog.ts';
+import { catalog, kindOf, writeCatalog, type Schemas } from '../../../data/tables/index.ts';
 import { catalogRowWithLog } from '../../../versioning/versions/index.ts';
-import type { Edges } from '../../../data/refs/edges.ts';
-import { convert } from '../../../data/refs/convert.ts';
+import { convert, type Edges } from '../../../data/refs/index.ts';
 import type { WritePath } from '../../../data/rows/write.ts';
 import { planChange } from '../front/front.ts';
 import type { Target } from '../front/plan.ts';
@@ -97,7 +96,12 @@ async function addConversionsAndMarkers(staging: Staging, trees: Tree[], inputOp
     if (kindOf(t.name) === 'table') {
       const before = staging.before(t)!;
       const marks = markers(keywords, before, trees[i].nodes);
-      const conversions = await convert(staging.engine.edges, staging.ctx, before, trees[i].nodes, t.rows);
+      const conversions = await convert(
+        staging.engine.edges,
+        staging.ctx,
+        { was: before, now: trees[i].nodes },
+        t.rows,
+      );
       t.rows.push(...conversions, ...marks);
       t.src.push(...conversions.map(() => -1), ...marks.map(() => inputOps));
     }

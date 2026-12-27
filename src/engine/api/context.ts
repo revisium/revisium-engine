@@ -1,6 +1,6 @@
 // What every call of an engine stands on: its parts (the classes Schemas and Edges, the hooks, the write path) and a
 // context at a point. The hooks the write path calls, in this order: the built-ins check, references
-// (features/refs/integrity.ts), declared indexes, then the plugins in theirs.
+// (data/refs/hooks/integrity.ts), declared indexes, then the plugins in theirs.
 import pg from 'pg';
 import { EngineError, type Hook } from '../foundation/types/types.ts';
 import { DEFINITION, version } from '../foundation/schema-model/definitions.ts';
@@ -25,11 +25,10 @@ import { versionsOf } from '../data/reads/rows.ts';
 import { alive } from '../versioning/branches/index.ts';
 import { afterCommit } from '../operations/retention/index.ts';
 import { CATALOG, catalogRowWithLog, getRow } from '../versioning/versions/index.ts';
-import { Schemas, kindOf, writeCatalog } from '../data/tables/catalog.ts';
+import { Schemas, kindOf, writeCatalog } from '../data/tables/index.ts';
 import { dropOrphanIndexes, indexHooks, registerIndexes, specsOfTable } from '../data/indexes/index.ts';
 import { writePath } from '../data/rows/write.ts';
-import { Edges } from '../data/refs/edges.ts';
-import { counts, integrity, linksFrom, references, referrers } from '../data/refs/integrity.ts';
+import { Edges, counts, integrity, linksFrom, references, referrers } from '../data/refs/index.ts';
 import { derivation } from '../data/derive/dependants.ts';
 
 // The parts of an engine over pool `db`; each feature takes the parts it uses. The recorder's storage (an audit module's)
@@ -98,10 +97,10 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
       lock: (keys, exclusive) => path.lock(ctx, keys, exclusive),
       own: (s) => s.open(q, p),
       refs: {
-        referrers: (t, id, after, limit) => referrers(edges, ctx, t, id, { after, limit }),
-        counts: (t, id, upTo) => counts(edges, ctx, t, id, upTo),
-        references: (t, field, after, limit) => references(edges, ctx, t, field, { after, limit }),
-        linksFrom: (t, id) => linksFrom(edges, ctx, t, id),
+        referrers: (t, id, after, limit) => referrers(edges, ctx, { table: t, id }, { after, limit }),
+        counts: (t, id, upTo) => counts(edges, ctx, { table: t, id }, upTo),
+        references: (t, field, after, limit) => references(edges, ctx, { table: t, field }, { after, limit }),
+        linksFrom: (t, id) => linksFrom(edges, ctx, { table: t, id }),
         dependants: (name, changed) => derived.dependants(ctx, name, changed),
         edges: () => edges.visible(ctx),
       },

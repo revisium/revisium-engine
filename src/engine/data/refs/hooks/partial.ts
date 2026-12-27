@@ -62,11 +62,13 @@ async function fieldAddressesGone(landing: Landing) {
   const live = new Set((await fieldsOf(landing.ctx, landing.tables)).map((f) => f.addr));
   const cats = landing.moved.filter((m) => m.tbl === CATALOG).map((m) => m.uid);
   for (const t of landing.tables) {
-    for (const f of landing.edges.edgesOf(t.nodes).filter((x) => x.of)) {
-      const rows = [
-        ...(await landing.ctx.store.byUid(movedRowsOf(landing, t.uid))),
-        ...(await landing.ctx.store.byValue(t.uid, [f.of!], cats)),
-      ];
+    const fieldReferences = landing.edges.edgesOf(t.nodes).filter((x) => x.of);
+    if (!fieldReferences.length) {
+      continue;
+    }
+    const movedRows = await landing.ctx.store.byUid(movedRowsOf(landing, t.uid));
+    for (const f of fieldReferences) {
+      const rows = [...movedRows, ...(await landing.ctx.store.byValue(t.uid, [f.of!], cats))];
       for (const r of rows) {
         const gap = gapOf(landing, t, f, r);
         landing.edges.each(t.nodes, r.data, (v, e) => {

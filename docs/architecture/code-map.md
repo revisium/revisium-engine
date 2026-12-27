@@ -239,7 +239,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       hooks/removal.ts removal policies on the final set: restrict, clear, remove-item; the repair cap
       hooks/retarget.ts every catalog document's links to a renamed table rewritten
       hooks/targets.ts stored targets absent at the point, `dangling_ref`
-      hooks/partial.ts `checkPartial`: what a partial commit or revert leaves broken, as selections to add
+      hooks/partial.ts `checkPartial`: what a partial commit or revert leaves broken, as selections to add; unit
+                       test hooks/partial.test.ts
       hooks/types.ts   Hooks (the parts and the state `before` keeps), Write, Propagation
     indexes/           declared indexes and the physical indexes on `ver`; entry index.ts (re-exports only)
       entries.ts       Spec, Entry, the search spec; `x-indexes` entries read into specs against a table's node tree,

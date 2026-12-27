@@ -23,7 +23,15 @@ import { shown, versionsOf } from '../reads/rows.ts';
 import type { WritePath } from './write.ts';
 
 export const LIST = 2_000; // ids in one row call (an id list, a batch)
-type Uses = { plugins: Plugin[]; schemas: Schemas; edges: Edges; path: WritePath; ctxOf: CtxOf; inDraft: InDraft };
+type Uses = {
+  plugins: Plugin[];
+  schemas: Schemas;
+  edges: Edges;
+  path: WritePath;
+  ctxOf: CtxOf;
+  inDraft: InDraft;
+  inDraftExclusively: InDraft;
+};
 
 // Rows authored by a client, of one or more tables, as one unit: names encoded against the batch and the store, every
 // table prepared (a formula's forward read sees the batch's rows) and staged, then every table verified (its dependants,
@@ -130,18 +138,17 @@ export const writeRows = (
   const checked = rows.some((r) => r.expect !== undefined);
   // A create-only row needs no exclusive lock: of two creates at once, the second's insert is refused (conflict).
   const versioned = rows.some((r) => typeof r.expect === 'string');
-  return engine.inDraft(
-    s,
-    branch,
-    op,
-    async (ctx) => {
-      if (rows.length > LIST) throw new EngineError('too_large', `more than ${LIST} rows: import is for that`);
-      if (checked) await expect(engine, ctx, await engine.schemas.table(ctx.q, ctx.p, name), name, rows);
-      const out = await writeAuthored(engine, ctx, [{ table: name, rows: rows.map(({ expect: _, ...r }) => r) }]);
-      return written(engine, ctx, out);
-    },
-    versioned,
-  );
+  const change = async (ctx: Ctx) => {
+    if (rows.length > LIST) throw new EngineError('too_large', `more than ${LIST} rows: import is for that`);
+    if (checked) await expect(engine, ctx, await engine.schemas.table(ctx.q, ctx.p, name), name, rows);
+    const out = await writeAuthored(engine, ctx, [{ table: name, rows: rows.map(({ expect: _, ...r }) => r) }]);
+    return written(engine, ctx, out);
+  };
+  if (versioned) {
+    return engine.inDraftExclusively(s, branch, op, change);
+  }
+
+  return engine.inDraft(s, branch, op, change);
 };
 
 // A rename writes the row only: references hold its identity.
@@ -154,81 +161,69 @@ export async function moveIn(
   to: string | null,
   o: Expect = {},
 ): Promise<Written> {
-  return engine.inDraft(
-    s,
-    branch,
-    to === null ? 'remove' : 'rename',
-    async (ctx) => {
-      const t = await engine.schemas.table(ctx.q, ctx.p, name);
-      await expect(engine, ctx, t, name, [{ id, ...o }]);
-      const moved = () => moveRow(ctx.q, ctx.p, { tbl: t.uid, id }, to);
-      const uid = await engine.path.around(ctx, { kind: 'row', table: name, id, to }, moved);
-      return one(await written(engine, ctx, [{ t, rows: [{ id: to ?? id, uid }] }]));
-    },
-    o.expect !== undefined,
-  );
+  const op = to === null ? 'remove' : 'rename';
+  const change = async (ctx: Ctx) => {
+    const t = await engine.schemas.table(ctx.q, ctx.p, name);
+    await expect(engine, ctx, t, name, [{ id, ...o }]);
+    const moved = () => moveRow(ctx.q, ctx.p, { tbl: t.uid, id }, to);
+    const uid = await engine.path.around(ctx, { kind: 'row', table: name, id, to }, moved);
+    return one(await written(engine, ctx, [{ t, rows: [{ id: to ?? id, uid }] }]));
+  };
+  if (o.expect !== undefined) {
+    return engine.inDraftExclusively(s, branch, op, change);
+  }
+
+  return engine.inDraft(s, branch, op, change);
 }
 
 // A new row (own identity, history, times) with the stored data of `id` (its expected version: the source's): links and
 // references as they are, files shared (`restore`).
 export const copyRow = (engine: Uses, s: Scope, branch: string, name: string, id: string, to: string, o: Expect = {}) =>
-  engine.inDraft(
-    s,
-    branch,
-    'copy',
-    async (ctx) => {
-      const t = await engine.schemas.table(ctx.q, ctx.p, name);
-      await expect(engine, ctx, t, name, [{ id, ...o }]);
-      const [src] = await byIds(ctx, t, name, [id]);
-      const taken = (await ctx.store.byId(t.uid, [to])).length > 0;
-      if (taken) throw new EngineError('exists', `row exists: ${to}`, [{ table: name, id: to }]);
-      const copy = { uid: randomUUID(), id: to, data: src.data };
-      await engine.path.write(ctx, [{ name, rows: [copy] }], { event: { restore: true } });
-      return one(await written(engine, ctx, [{ t, rows: [copy] }]));
-    },
-    true,
-  );
+  engine.inDraftExclusively(s, branch, 'copy', async (ctx) => {
+    const t = await engine.schemas.table(ctx.q, ctx.p, name);
+    await expect(engine, ctx, t, name, [{ id, ...o }]);
+    const [src] = await byIds(ctx, t, name, [id]);
+    const taken = (await ctx.store.byId(t.uid, [to])).length > 0;
+    if (taken) throw new EngineError('exists', `row exists: ${to}`, [{ table: name, id: to }]);
+    const copy = { uid: randomUUID(), id: to, data: src.data };
+    await engine.path.write(ctx, [{ name, rows: [copy] }], { event: { restore: true } });
+    return one(await written(engine, ctx, [{ t, rows: [copy] }]));
+  });
 
 // Rows of several tables as one unit: every expect checked first, then every row given once and every
 // removed row present, puts through writeAuthored (they may link each other), then the removals staged and verified
 // together (features/rows/write.ts replace).
 export const batch = (engine: Uses, s: Scope, branch: string, changes: Batch) =>
-  engine.inDraft(
-    s,
-    branch,
-    'batch',
-    async (ctx) => {
-      const all = changes.flatMap((x) =>
-        [...(x.put ?? []), ...(x.remove ?? [])].map((r) => JSON.stringify({ table: x.table, id: r.id })),
-      );
-      if (all.length > LIST)
-        throw new EngineError('too_large', `more than ${LIST} rows in one batch: import is for that`);
-      for (const x of changes) {
-        // versions before existence: every expect of the tables there is, then a missing table
-        const t = await engine.schemas.table(ctx.q, ctx.p, x.table).catch(() => undefined);
-        if (t) await expect(engine, ctx, t, x.table, [...(x.put ?? []), ...(x.remove ?? [])]);
-      }
-      const ts: Compiled[] = [];
-      for (const x of changes) ts.push(await engine.schemas.table(ctx.q, ctx.p, x.table));
-      const seen = new Set<string>();
-      const twice = all.find((k) => seen.size === seen.add(k).size); // the first row given a second time
-      if (twice) throw rowsRefused('exists', 'a row is given twice in one batch', [JSON.parse(twice)]);
-      const removed = (x: Batch[number]) => (x.remove ?? []).map((r) => r.id);
-      for (const [i, x] of changes.entries()) await byIds(ctx, ts[i], x.table, removed(x)); // existence before validity
-      const puts = await writeAuthored(
-        engine,
-        ctx,
-        changes.map((x) => ({ table: x.table, rows: (x.put ?? []).map((r) => ({ id: r.id, data: r.data })) })),
-      );
-      const gone = [];
-      for (const [i, x] of changes.entries())
-        gone.push({
-          name: x.table,
-          was: await byIds(ctx, ts[i], x.table, removed(x)), // as the puts left them
-          out: [],
-        });
-      await engine.path.replace(ctx, gone);
-      return written(engine, ctx, puts, true);
-    },
-    true,
-  );
+  engine.inDraftExclusively(s, branch, 'batch', async (ctx) => {
+    const all = changes.flatMap((x) =>
+      [...(x.put ?? []), ...(x.remove ?? [])].map((r) => JSON.stringify({ table: x.table, id: r.id })),
+    );
+    if (all.length > LIST)
+      throw new EngineError('too_large', `more than ${LIST} rows in one batch: import is for that`);
+    for (const x of changes) {
+      // versions before existence: every expect of the tables there is, then a missing table
+      const t = await engine.schemas.table(ctx.q, ctx.p, x.table).catch(() => undefined);
+      if (t) await expect(engine, ctx, t, x.table, [...(x.put ?? []), ...(x.remove ?? [])]);
+    }
+    const ts: Compiled[] = [];
+    for (const x of changes) ts.push(await engine.schemas.table(ctx.q, ctx.p, x.table));
+    const seen = new Set<string>();
+    const twice = all.find((k) => seen.size === seen.add(k).size); // the first row given a second time
+    if (twice) throw rowsRefused('exists', 'a row is given twice in one batch', [JSON.parse(twice)]);
+    const removed = (x: Batch[number]) => (x.remove ?? []).map((r) => r.id);
+    for (const [i, x] of changes.entries()) await byIds(ctx, ts[i], x.table, removed(x)); // existence before validity
+    const puts = await writeAuthored(
+      engine,
+      ctx,
+      changes.map((x) => ({ table: x.table, rows: (x.put ?? []).map((r) => ({ id: r.id, data: r.data })) })),
+    );
+    const gone = [];
+    for (const [i, x] of changes.entries())
+      gone.push({
+        name: x.table,
+        was: await byIds(ctx, ts[i], x.table, removed(x)), // as the puts left them
+        out: [],
+      });
+    await engine.path.replace(ctx, gone);
+    return written(engine, ctx, puts, true);
+  });

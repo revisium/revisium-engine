@@ -32,7 +32,7 @@ type Uses = {
   edges: Edges;
   path: WritePath;
   ctxOf: CtxOf;
-  inDraft: InDraft;
+  inDraftExclusively: InDraft;
   work: Work;
   scanLimit: number;
 };
@@ -54,30 +54,22 @@ export async function many(
   how: How,
   o: Wait & Expect = {},
 ): Promise<Operation | Written> {
-  const out = await engine.inDraft(
-    s,
-    branch,
-    op,
-    async (ctx) => {
-      const t = await engine.schemas.table(ctx.q, ctx.p, name);
-      const { found, select } =
-        'ids' in rows
-          ? await selectByIds(engine, ctx, t, name, rows.ids, o)
-          : await selectByFilter(engine, ctx, t, rows);
-      const args: any = {
-        ...('patch' in how ? await plan(engine, ctx, t, how.patch) : { table: name, ...how }),
-        ...select,
-      };
-      const changedNow = found !== null && found.length <= BULK;
-      if (!changedNow) return ctx.enqueue({ kind: op, tables: [t.uid], args });
-      const changed = found.map((r) => change(args, r as any));
-      const written = await engine.path.replace(ctx, [{ name, was: found, out: changed }]);
-      if (op !== 'patch') return { done: true, result: { rows: written }, ...pending() };
-      const [version] = await versionsOf(engine, ctx.q, ctx.p, t.nodes, [found[0].uid]);
-      return { version, ...pending() };
-    },
-    true,
-  );
+  const out = await engine.inDraftExclusively(s, branch, op, async (ctx) => {
+    const t = await engine.schemas.table(ctx.q, ctx.p, name);
+    const { found, select } =
+      'ids' in rows ? await selectByIds(engine, ctx, t, name, rows.ids, o) : await selectByFilter(engine, ctx, t, rows);
+    const args: any = {
+      ...('patch' in how ? await plan(engine, ctx, t, how.patch) : { table: name, ...how }),
+      ...select,
+    };
+    const changedNow = found !== null && found.length <= BULK;
+    if (!changedNow) return ctx.enqueue({ kind: op, tables: [t.uid], args });
+    const changed = found.map((r) => change(args, r as any));
+    const written = await engine.path.replace(ctx, [{ name, was: found, out: changed }]);
+    if (op !== 'patch') return { done: true, result: { rows: written }, ...pending() };
+    const [version] = await versionsOf(engine, ctx.q, ctx.p, t.nodes, [found[0].uid]);
+    return { version, ...pending() };
+  });
   return typeof out === 'string' ? engine.work.operation(s, out, o) : out;
 }
 

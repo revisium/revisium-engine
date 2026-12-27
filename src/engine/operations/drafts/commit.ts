@@ -12,7 +12,7 @@ import {
   type Wait,
 } from '../../foundation/types/types.ts';
 import { changeSets, partial, type Item } from '../partial/index.ts';
-import { admit, admitted, type InDraft, type Guarded } from '../../runtime/draft-guard/index.ts';
+import { admit, admittedExclusively, type InDraft, type Guarded } from '../../runtime/draft-guard/index.ts';
 import type { Work } from '../../runtime/jobs/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import { type Point, type Q, type Scope, lockProject, snapshot, point } from '../../foundation/db/index.ts';
@@ -33,7 +33,7 @@ type Uses = {
   edges: Edges;
   path: WritePath;
   ctxOf: CtxOf;
-  inDraft: InDraft;
+  inDraftExclusively: InDraft;
   work: Work;
   afterCommit: (branch: number) => Sql;
 };
@@ -83,9 +83,18 @@ export const commit = (engine: Uses, s: Scope, branch: string, o: CommitOptions 
     o.dry,
   );
 const commitPart = async (engine: Uses, q: pg.PoolClient, s: Scope, branch: string, o: CommitOptions) =>
-  part(engine, q, s, branch, await admitted(q, s, branch, 'commit', true), o.select!, 'commit', o) as Promise<Revision>;
+  part(
+    engine,
+    q,
+    s,
+    branch,
+    await admittedExclusively(q, s, branch, 'commit'),
+    o.select!,
+    'commit',
+    o,
+  ) as Promise<Revision>;
 async function commitAll(engine: Uses, q: pg.PoolClient, s: Scope, branch: string, o: CommitOptions) {
-  const p = await admitted(q, s, branch, 'commit', true);
+  const p = await admittedExclusively(q, s, branch, 'commit');
   const head = await point(q, s, { branch, at: 'head' });
   if (!(await hasChanges(q, head, p))) throw new EngineError('no_changes', `the Draft of ${branch} equals its Head`);
   for (const pl of engine.plugins) await pl.beforeCommit?.(engine.ctxOf(q, p));
@@ -113,7 +122,7 @@ export async function revert(
 ): Promise<Operation> {
   if (!select) return engine.work.operation(s, await revertAll(engine.db, s, branch), o);
   await revertPart(engine, async (q) => {
-    const p = await admitted(q, s, branch, 'revert(select)', true);
+    const p = await admittedExclusively(q, s, branch, 'revert(select)');
     const written = await tablesWrittenInDraft(q, p);
     await part(engine, q, s, branch, p, select, 'revert(select)');
     return [written, null];
@@ -136,16 +145,10 @@ const setsWrite = (
   op: Guarded,
   edit: (sets: Awaited<ReturnType<typeof changeSets>>) => Promise<unknown>,
 ) =>
-  engine.inDraft(
-    s,
-    branch,
-    op,
-    async (ctx) => {
-      await edit(await changeSets(ctx.q, ctx.p));
-      return drafted(ctx.q, ctx.p);
-    },
-    true,
-  );
+  engine.inDraftExclusively(s, branch, op, async (ctx) => {
+    await edit(await changeSets(ctx.q, ctx.p));
+    return drafted(ctx.q, ctx.p);
+  });
 export const createChangeSet = (engine: Uses, s: Scope, branch: string, name: string) =>
   setsWrite(engine, s, branch, 'createChangeSet', (sets) => sets.create(name));
 export const addToChangeSet = (engine: Uses, s: Scope, branch: string, name: string, select: Select[]) =>
@@ -156,7 +159,7 @@ export const changeSetsOf = (db: pg.Pool, s: Scope, branch: string) =>
   snapshot(db, s, { branch, at: 'draft' }, async (q, p) => (await changeSets(q, p)).list());
 export const publishChangeSet = (engine: Uses, s: Scope, branch: string, name: string, message?: string) =>
   writeTransaction(engine.db, async (q) => {
-    const p = await admitted(q, s, branch, 'publishChangeSet', true);
+    const p = await admittedExclusively(q, s, branch, 'publishChangeSet');
     const items = (await changeSets(q, p)).items(name);
     if (!items.length) throw new EngineError('no_changes', `change set ${name} has no changes`);
     return part(engine, q, s, branch, p, items, 'publishChangeSet', { ended: name, message }) as Promise<Revision>;

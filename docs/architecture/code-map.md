@@ -174,7 +174,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     draft-guard/       which operation a Draft state admits; entry index.ts (re-exports only)
       guards.ts        the guard table: one row per public operation → the Draft states that refuse it; Guarded
       rules.ts         the Draft states that refuse: an unfinished job, a migration, a change of many rows, stale tables
-      admit.ts         `admit`, evaluated inside the transaction after the branch lock; `admitted`: lock, then admit
+      admit.ts         `admit`, evaluated inside the transaction after the branch lock; `admitted`: lock, then admit;
+                       `admittedExclusively`: the same under the exclusive lock
       types.ts         InDraft: a Draft change in a transaction of its own, implemented by the composition root
     generations/       generation G above the Draft while users write; entry index.ts (re-exports only)
       types.ts         Kind (what a kind adds to a generation), Row, Copy, Path (what the composition root hands it),
@@ -358,7 +359,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     create.ts          `create`: the pool, the parts, the job kinds and the handler of each, one worker; init (the owners'
                        DDL in order) and close
     context.ts         the parts of an engine (`compose`: classes Schemas and Edges, the hooks in order built-ins → references →
-                       indexes → plugins, the write path) and a context at a point (`ctxOf`, `inTx`, `inDraft`)
+                       indexes → plugins, the write path) and a context at a point (`ctxOf`, `inTx`, `inDraft`,
+                       `inDraftExclusively`)
     project.ts         the handle of a project: one line per public method, each a feature's call; plugin `api` merged per handle
                        (`revisionsPage`: a page of `revisions`)
     admin.ts           the root's own methods: projects (list, create with a seed, a handle) and their retention

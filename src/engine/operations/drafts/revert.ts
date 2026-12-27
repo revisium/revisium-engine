@@ -1,6 +1,6 @@
 // Full revert of a branch's Draft.
 import type pg from 'pg';
-import { admitted } from '../../runtime/draft-guard/index.ts';
+import { admittedExclusively } from '../../runtime/draft-guard/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { writeTransaction, noted } from '../../versioning/calls/index.ts';
 import { revertJob } from '../../runtime/jobs/index.ts';
@@ -12,7 +12,7 @@ import { LONG, fence, forgetDraft, revertDraft } from '../../versioning/branches
 // in it (jobs/generation.ts `clean`). The Draft owes nothing then. Returns the job.
 export const revert = (db: pg.Pool, s: Scope, branch: string): Promise<string> =>
   writeTransaction(db, async (c) => {
-    const p = await admitted(c, s, branch, 'revert', true);
+    const p = await admittedExclusively(c, s, branch, 'revert');
     await fence(c, p.branch, LONG);
     const written = await tablesWrittenInDraft(c, p);
     await revertDraft(c, p.branch);

@@ -8,7 +8,7 @@ import { runDraftJob } from '../migrations/index.ts';
 import { admitImport, type Args as Package } from './import.ts';
 
 // A package into a Draft (import.ts); an apply's report is its result.
-type Uses = { db: pg.Pool; inDraft: InDraft; work: Work };
+type Uses = { db: pg.Pool; inDraft: InDraft; inDraftExclusively: InDraft; work: Work };
 
 export const packaged = (engine: Uses, s: Scope, branch: string, args: Package, o: Wait) =>
   runDraftJob(

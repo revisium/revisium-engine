@@ -202,8 +202,13 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
 
   // Plugins add public methods (e.g. a keyword's own queries) through `api`, once per handle: bound to its project.
   const read = <T>(at: At, fn: (ctx: Ctx) => Promise<T>) => snapshot(db, s, at, (q, p) => fn(core.ctxOf(q, p)));
-  const write = <T extends object>(branch: string, fn: (ctx: Ctx) => Promise<T>, exclusive?: boolean) =>
-    core.inDraft(s, branch, 'plugin', async (ctx) => ({ ...(await fn(ctx)), ...pending() }), exclusive);
+  const write = <T extends object>(branch: string, fn: (ctx: Ctx) => Promise<T>, exclusive?: boolean) => {
+    const change = async (ctx: Ctx) => ({ ...(await fn(ctx)), ...pending() });
+    if (exclusive) {
+      return core.inDraftExclusively(s, branch, 'plugin', change);
+    }
+    return core.inDraft(s, branch, 'plugin', change);
+  };
   const base = { read, write, project: projectName, ...core.outside(s) };
   // The recorder's `audit` member: its project one, on the root its engine one.
   const audit = core.rec?.api(base);

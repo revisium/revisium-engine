@@ -13,9 +13,14 @@ export async function admit(q: Q, branch: number, op: Guarded) {
 }
 
 // Admitted in the transaction that locked the branch row, so no job starts between the check and the change.
-// oxlint-disable-next-line max-params -- the Draft (scope, branch), the operation and the lock mode of every Draft change
-export async function admitted(q: Q, s: Scope, branch: string, op: Guarded, exclusive = false) {
-  const p = await lockDraft(q, s, branch, exclusive);
+export async function admitted(q: Q, s: Scope, branch: string, op: Guarded) {
+  const p = await lockDraft(q, s, branch);
+  await admit(q, p.branch, op);
+  return p;
+}
+
+export async function admittedExclusively(q: Q, s: Scope, branch: string, op: Guarded) {
+  const p = await lockDraft(q, s, branch, true);
   await admit(q, p.branch, op);
   return p;
 }

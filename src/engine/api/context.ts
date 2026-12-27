@@ -4,7 +4,7 @@
 import pg from 'pg';
 import { EngineError, type Hook } from '../foundation/types/types.ts';
 import { DEFINITION, version } from '../foundation/schema-model/definitions.ts';
-import { admitted, type InDraft, type Guarded } from '../runtime/draft-guard/index.ts';
+import { admitted, admittedExclusively, type InDraft, type Guarded } from '../runtime/draft-guard/index.ts';
 import { enqueue, type Work } from '../runtime/jobs/index.ts';
 import {
   queueOwnerStep,
@@ -110,17 +110,12 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
   };
 
   // A Draft change of `branch` of project `s` in transaction `c`, after the branch row is locked and the guard table admits `op`.
-  const inTx = async <T>(
-    c: pg.PoolClient,
-    s: Scope,
-    branch: string,
-    op: Guarded,
-    fn: (ctx: Ctx) => Promise<T>,
-    exclusive = false,
-  ) => fn(ctxOf(c, await admitted(c, s, branch, op, exclusive)));
-  // The same in a transaction of its own.
-  const inDraft: InDraft = (s, branch, op, fn, exclusive = false) =>
-    writeTransaction(db, (c) => inTx(c, s, branch, op, fn, exclusive));
+  const inTx = async <T>(c: pg.PoolClient, s: Scope, branch: string, op: Guarded, fn: (ctx: Ctx) => Promise<T>) =>
+    fn(ctxOf(c, await admitted(c, s, branch, op)));
+  // The same in a transaction of its own; exclusively: under the exclusive branch lock.
+  const inDraft: InDraft = (s, branch, op, fn) => writeTransaction(db, (c) => inTx(c, s, branch, op, fn));
+  const inDraftExclusively: InDraft = (s, branch, op, fn) =>
+    writeTransaction(db, async (c) => fn(ctxOf(c, await admittedExclusively(c, s, branch, op))));
 
   // A touched Draft's change-set rows that it made no longer a change leave their sets; the recorder's upkeep steps
   // are jobs.
@@ -149,6 +144,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
     ctxOf,
     inTx,
     inDraft,
+    inDraftExclusively,
     writeTransaction: <T>(fn: (c: pg.PoolClient) => Promise<T>) => writeTransaction(db, fn),
     rec,
     upkeep,

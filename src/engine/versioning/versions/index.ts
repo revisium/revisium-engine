@@ -5,6 +5,7 @@ export {
   UP_TO_DRAFT,
   headOf,
   inCut,
+  pointSeen,
   lineageJoin,
   liveAt,
   uidAmong,
@@ -13,7 +14,7 @@ export {
 } from './store/visibility.ts';
 export { VERSION, continues } from './store/tokens.ts';
 export { BULK_OFF, BULK_ON, INSERT_VERSION, NOW, ON_VERSION_CONFLICT, keptUpdated } from './store/writing.ts';
-export { unmerged } from './store/merged.ts';
+export { mergedSourcePoints, recordMerge, unmerged, wholeMergePoints } from './store/merged.ts';
 export { seen } from './store/text.ts';
 export { catalogRowWithLog, catalogRows, getRow, listRows, moveRow, noRow, putRows, wrote } from './rows.ts';
 export { lossy, rowsAt, rowsByUid, taken, uidsById, versionedRows } from './store/rows.ts';

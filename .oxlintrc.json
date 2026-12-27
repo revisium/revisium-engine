@@ -37,6 +37,8 @@
         "src/engine/data/indexes/**/*.ts",
         "src/engine/operations/migrations/**/*.ts",
         "src/engine/operations/changes/**/*.ts",
+        "src/engine/operations/partial/**/*.ts",
+        "src/engine/operations/merge/**/*.ts",
         "src/audit/**/*.ts",
         "src/plugins/files/**/*.ts",
         "src/plugins/links/**/*.ts",

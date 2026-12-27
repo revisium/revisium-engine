@@ -34,6 +34,7 @@ import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps } fro
 import { callTables, writeTransaction } from '../versioning/calls/index.ts';
 import { branchTables } from '../versioning/branches/index.ts';
 import { versionTables } from '../versioning/versions/index.ts';
+import { partialTables } from '../operations/partial/index.ts';
 import { compose } from './context.ts';
 import { runIndexJob } from '../data/indexes/index.ts';
 import { admin, newProject } from './admin.ts';
@@ -43,7 +44,7 @@ const SCAN_LIMIT = 10_000; // a table is big above SCAN_LIMIT versions
 const LEASE = 10_000;
 
 // The DDL of each module that owns tables, a table after the tables it references.
-const TABLES = [branchTables, versionTables, callTables, jobTables, generationTables];
+const TABLES = [branchTables, versionTables, callTables, jobTables, generationTables, partialTables];
 
 // The handles carry the public methods of the plugins given (a list written in the call, or one kept `as const`) and the
 // `audit` member of the recorder given; the root also the plugins' root methods.

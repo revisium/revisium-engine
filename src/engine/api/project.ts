@@ -35,8 +35,8 @@ import { guard, pending } from '../versioning/calls/index.ts';
 import { VALUE_FIELDS, checked, type Count } from '../data/reads/store/query.ts';
 import { count, get, list, query, searchAt } from '../data/reads/rows.ts';
 import { findAt } from '../data/reads/find.ts';
-import { merge } from '../operations/merge/merge.ts';
-import { compare, diff, historyAt, revisionOf, revisionsOf } from '../operations/changes/index.ts';
+import { merge } from '../operations/merge/index.ts';
+import { compare, diff, historyAt } from '../operations/changes/index.ts';
 import { exported } from '../operations/packages/export.ts';
 import { retention } from '../operations/retention/retention.ts';
 import {
@@ -51,7 +51,8 @@ import {
   removeFromChangeSet,
   revert,
 } from '../operations/drafts/commit.ts';
-import { branches } from '../versioning/branches/index.ts';
+import { branches, revisionOf, revisions } from '../versioning/branches/index.ts';
+import { readPage } from '../foundation/kit/page.ts';
 import {
   createDefinition,
   createTable,
@@ -91,6 +92,11 @@ function named<O>(a: DefinitionArgs<O>): [string, object | Built, O | undefined]
   return [a[0].name, a[0], a[1] as O | undefined];
 }
 
+function revisionsPage({ db }: Core, s: Scope, branch: string, o: Paging = {}) {
+  const read = (n: number) => revisions(db, s, branch, { limit: n, after: o.after });
+  return readPage(o.limit, read, (r) => r.rev);
+}
+
 export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
   const { db, work } = core;
   const engine = {
@@ -99,12 +105,12 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     commit: (branch: string, o?: CommitOptions) => commit(core, s, branch, o),
     revert: (branch: string, o: { select?: Select[] } & Wait = {}) => revert(core, s, branch, o.select, o),
     // Not into a branch with an unfinished job, nor from a Draft with one (its values may be stale): merge.ts.
-    merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, branch, from, o),
+    merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, { branch, from }, o),
     draft: (branch: string) => draft(db, s, branch),
     diff: (from: At, to: At, o?: { summary?: boolean }) => diff(db, s, { from, to }, o),
     compare: (from: At, to: At, o?: CompareOptions) => compare(core, s, { from, to }, o),
     history: (at: At, name: string, o?: HistoryOptions) => historyAt(db, s, { at, table: name }, o),
-    revisions: (branch: string, o?: Paging) => revisionsOf(db, s, branch, o),
+    revisions: (branch: string, o?: Paging) => revisionsPage(core, s, branch, o),
     revision: (rev: string) => revisionOf(db, rev, s).then(({ project: _, ...r }) => r),
 
     createTable: (branch: string, name: string, schema: object | Built) =>

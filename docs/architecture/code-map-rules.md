@@ -108,9 +108,9 @@ branch lock, nowhere in a reader.
 - Purge is a job of the subtree root: versions in chunks, orphan indexes dropped after the step's commit, then the rest
   in one statement; the files plugin then releases a purged project's file holds into `freed`.
 
-**Merge** (`merge.ts`). Base = the newest revision both sides see. The source's changes since it (the diff query) are
-compared per uid with the target Draft and written as ordinary Draft writes through every hook. Change sets are not
-merged.
+**Merge** (`merge.ts`). Base = the newest revision both sides see, or a newer source point of a whole merge the target
+holds ([the base](merge.md#the-base)). The source's changes since it (the diff query) are compared per uid with the
+target Draft and written as ordinary Draft writes through every hook. Change sets are not merged.
 
 **Schema node tree** (`schema-model/tree.ts`). Every walk over a schema uses `nodes`: plugin `fields`, refs, ref places,
 document ids, and the refusal below. Paths are segments inside (`'*'` = array element / dictionary value), formatted

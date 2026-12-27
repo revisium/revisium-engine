@@ -19,7 +19,7 @@ import {
 } from '../runtime/plugin-host/index.ts';
 import { type Q, type Scope, SNAPSHOT, transaction } from '../foundation/db/index.ts';
 import { writeTransaction, type Upkeep } from '../versioning/calls/index.ts';
-import { leaveSets } from '../operations/partial/store/changesets.ts';
+import { leaveSets } from '../operations/partial/index.ts';
 import { reads } from '../data/reads/store/reads.ts';
 import { versionsOf } from '../data/reads/rows.ts';
 import { alive } from '../versioning/branches/index.ts';

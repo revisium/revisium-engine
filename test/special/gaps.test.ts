@@ -19,6 +19,7 @@ import {
 } from '../dsl/actions.ts';
 import { session } from '../dsl/run.ts';
 import { formula, link, num, obj, str } from '../dsl/schema.ts';
+import { formulas } from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, side, until, type Eng } from '../harness/db.ts';
 
 after(closeAll);
@@ -156,4 +157,72 @@ void test('after 20 stalled replays a migration switches with up to 5,000 rows w
     title: 'Book 299',
     isbn: 20299,
   });
+});
+
+// A merge reads its source once, when it is called: a caller that turns `from` from a Draft to Head while the merge runs
+// (here inside a plugin's `before`) leaves it a merge from a Draft, which is never whole, so the next merge sees the
+// source's later edits.
+let turnToHead: { at: 'draft' | 'head' } | undefined;
+const turner = {
+  keyword: 'x-turner',
+  before: async (_ctx: unknown, e: { kind: string }) => {
+    if (turnToHead && e.kind === 'schema') {
+      turnToHead.at = 'head';
+      turnToHead = undefined;
+    }
+  },
+} as unknown as Plugin;
+
+void test('a merge from a Draft stays one when the caller changes `from` meanwhile: the next merge sees later edits', async () => {
+  await engine();
+  const e = create(DB, [...PLUGINS, turner]);
+  try {
+    await e.init();
+    await e.createProject('turned', { tables: { lamps: obj({ price: num }) } });
+    const p = await e.project('turned');
+    await p.put('main', 'lamps', 'lamp', { price: 1 });
+    await p.commit('main');
+    await p.fork('feature', { branch: 'main', at: 'head' });
+    await p.createTable('feature', 'desks', obj({ width: num }));
+    await p.put('feature', 'lamps', 'lamp', { price: 2 });
+    const from: { branch: string; at: 'draft' | 'head' } = { branch: 'feature', at: 'draft' };
+    turnToHead = from;
+    await p.merge('main', from);
+    assert.equal(from.at, 'head', 'the caller changed `from` while the merge ran');
+    await p.commit('main');
+    await p.put('feature', 'lamps', 'lamp', { price: 3 });
+    await assert.rejects(p.merge('main', { branch: 'feature', at: 'draft' }), (x: EngineError) => {
+      assert.equal(x.code, 'merge_conflict');
+      assert.deepEqual(x.subjects, [{ table: 'lamps', id: 'lamp', path: ['price'] }]);
+      return true;
+    });
+  } finally {
+    await e.close();
+  }
+});
+
+// A partial commit resolves its selection before it compiles the Draft's schemas: an unknown table is not_found even
+// when a table of the Draft does not compile here (its kind belongs to a plugin this engine lacks).
+void test('a partial commit of an unknown table is not_found before any schema of the Draft is compiled', async () => {
+  await engine();
+  const e = create(DB, [...PLUGINS]);
+  const bare = create(
+    DB,
+    PLUGINS.filter((x) => x !== formulas),
+    { worker: false },
+  );
+  try {
+    await e.init();
+    await e.createProject('unknown-first');
+    const p = await e.project('unknown-first');
+    await p.createTable('main', 'priced', obj({ price: num, net: formula('price * 2') }));
+    const unaware = await bare.project('unknown-first');
+    await assert.rejects(unaware.commit('main', { select: [{ table: 'no-such-table' }] }), (x: EngineError) => {
+      assert.equal(x.code, 'not_found');
+      return true;
+    });
+  } finally {
+    await bare.close();
+    await e.close();
+  }
 });

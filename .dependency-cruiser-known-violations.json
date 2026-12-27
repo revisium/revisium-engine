@@ -29,20 +29,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/operations/partial/partial.ts",
-    "to": "node_modules/.pnpm/pg@8.23.1/node_modules/pg/esm/index.mjs",
-    "unresolvedTo": "pg",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/data/refs/integrity.ts",
     "to": "src/engine/data/derive/dependants.ts",
     "unresolvedTo": "../derive/dependants.ts",

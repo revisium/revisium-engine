@@ -117,6 +117,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       projects.ts      `alive`: a live project, else not_found
       listing.ts       the branch list (`branches`, `branchInfo`), `listed` (deletedAt once deleted)
       locks.ts         `lockDraft` (the `expectDraft` check through calls), `sourcePoint` (a merge's source held)
+      revisions.ts     `revisions` (a branch's revisions, newest first), `revisionOf` (one revision with its next and forks)
+      cursor.ts        `revisionBefore`: the revision a history or revisions page continues before
       store/tables.ts  the module's DDL, read once (`branchTables`)
       store/tables.sql seq (steps by 2^32), project, branch (+ migrated, migrated_tables, sets; deleted, retention), stale,
                        rev (+ pin), lineage
@@ -125,6 +127,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/pointers.ts the commit statement (the caller adds what it also queues), a partial commit's revision and
                        Head, a job's switch of the Draft pointer, a full revert's pointer and cleanup
       store/migration.ts the Draft's migration (`migrated`, `migrated_tables`), whether a Draft is edited
+      store/revisions.ts revisions of a branch, one revision; `isAncestorPoint`: whether a point is an ancestor of
+                       another
       store/locks.ts   the branch row locks: a Draft's (fair: the shared advisory lock first), a writer's, `fence` and
                        how long a job's step waits at it (SHORT, LONG)
   runtime/           what runs work
@@ -292,12 +296,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         origins.ts     origins derived at read (formula, migration, removal, authored; unknown off a forward read)
         points.ts, exact.ts (lossless JSON numbers)
       history.ts       `historyAt`: the history of a row or table along the lineage
-      revisions.ts     `revisions`, `revisionsOf`, `revisionOf`
-      cursor.ts        the revision a history or revisions page continues before
       log.ts           `stepsAfter`, `logOps`: a migration log after another (merge replays them too)
       units.ts         `unitIn`: a field compared and merged as one value
       store/history.ts the versions of a uid along the lineage, changed fields
-      store/revisions.ts revisions of a branch, one revision; whether a point is an ancestor of another
       log.test.ts, compare/walk.test.ts, compare/exact.test.ts, compare/points.test.ts unit tests of the pure parts
     packages/          export.ts (export: a revision as a package (manifest, catalog, row pieces in id order, files); lossy
                        numbers refused); import.ts (import and apply: the `import` and `apply` job kinds: admission, catalog
@@ -331,6 +332,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     context.ts         the parts of an engine (`compose`: classes Schemas and Edges, the hooks in order built-ins → references →
                        indexes → plugins, the write path) and a context at a point (`ctxOf`, `inTx`, `inDraft`)
     project.ts         the handle of a project: one line per public method, each a feature's call; plugin `api` merged per handle
+                       (`revisionsPage`: a page of `revisions`)
     admin.ts           the root's own methods: projects (list, create with a seed, a handle) and their retention
 ```
 

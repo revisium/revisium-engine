@@ -4,8 +4,8 @@ import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { CtxOf, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { catalog, noTable, type Schemas } from '../../../data/tables/catalog.ts';
 import type { Edges } from '../../../data/refs/edges.ts';
+import { isAncestorPoint } from '../../../versioning/branches/index.ts';
 import { stepsAfter } from '../log.ts';
-import { isAncestorPoint } from '../store/revisions.ts';
 
 export type Uses = { db: pg.Pool; plugins: Plugin[]; schemas: Schemas; edges: Edges; ctxOf: CtxOf };
 

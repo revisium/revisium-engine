@@ -1,6 +1,6 @@
 import sql from 'sql-template-tag';
 import { type Point, type Q, type Scope, revNumber } from '../../../foundation/db/index.ts';
-import { inCut } from '../../../versioning/versions/index.ts';
+import { inCut } from '../../versions/index.ts';
 
 // The parent is the revision before it on its branch; for the first, the fork point.
 const LISTED = sql`

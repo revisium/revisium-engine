@@ -11,7 +11,7 @@ import type { Args } from './front/front.ts';
 import { migrationToEnqueue } from './job/enqueue.ts';
 import { emptyReport } from './job/report.ts';
 
-export type Uses = { db: pg.Pool; schemas: Schemas; inDraft: InDraft; work: Work };
+export type Uses = { db: pg.Pool; schemas: Schemas; inDraft: InDraft; inDraftExclusively: InDraft; work: Work };
 
 // `before` runs in the transaction that enqueues the job.
 export type SchemaChange = {

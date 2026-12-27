@@ -284,6 +284,7 @@ const CORE_TABLES = [
   'src/engine/versioning/versions/store/tables.sql',
   'src/engine/foundation/db/store/schema.sql',
   'src/engine/versioning/calls/store/tables.sql',
+  'src/engine/operations/retention/store/tables.sql',
 ];
 function gatePasses(files: Record<string, string>): boolean {
   const dir = mkdtempSync(join(tmpdir(), 'owner-gate-'));

@@ -183,7 +183,7 @@ export class Schemas {
 }
 export type Compiled = Awaited<ReturnType<Schemas['table']>>;
 
-type Changes = { db: pg.Pool; schemas: Schemas; path: WritePath; inDraft: InDraft };
+type Changes = { db: pg.Pool; schemas: Schemas; path: WritePath; inDraft: InDraft; inDraftExclusively: InDraft };
 
 // `project:`, `builtin:` and `set:` names are definitions and change sets (catalog rows too), not tables.
 function plainNames(...names: (string | null)[]) {
@@ -246,7 +246,7 @@ export const createTable = (
 
 // Not while a job runs (the guard table): replaying catalog changes into its generation is not supported.
 export async function moveTable(
-  { inDraft, path }: Pick<Changes, 'inDraft' | 'path'>,
+  { inDraft, inDraftExclusively, path }: Pick<Changes, 'inDraft' | 'inDraftExclusively' | 'path'>,
   s: Scope,
   branch: string,
   name: string,
@@ -257,19 +257,18 @@ export async function moveTable(
   plainNames(to);
   const op = to === null ? 'deleteTable' : 'renameTable';
   const checked = o.expect !== undefined;
-  return inDraft(
-    s,
-    branch,
-    op,
-    async (ctx) => {
-      expectVersion((await catalog(ctx.q, ctx.p)).content, name, o.expect);
-      await path.around(ctx, { kind: 'table', table: name, to }, () =>
-        moveRow(ctx.q, ctx.p, { tbl: CATALOG, id: name }, to),
-      );
-      return drafted(ctx.q, ctx.p);
-    },
-    checked,
-  );
+  const change = async (ctx: Ctx) => {
+    expectVersion((await catalog(ctx.q, ctx.p)).content, name, o.expect);
+    await path.around(ctx, { kind: 'table', table: name, to }, () =>
+      moveRow(ctx.q, ctx.p, { tbl: CATALOG, id: name }, to),
+    );
+    return drafted(ctx.q, ctx.p);
+  };
+  if (checked) {
+    return inDraftExclusively(s, branch, op, change);
+  }
+
+  return inDraft(s, branch, op, change);
 }
 
 export const createDefinition = (
@@ -285,28 +284,28 @@ export const createDefinition = (
   });
 
 export const deleteDefinition = (
-  { inDraft }: Pick<Changes, 'inDraft'>,
+  { inDraft, inDraftExclusively }: Pick<Changes, 'inDraft' | 'inDraftExclusively'>,
   s: Scope,
   branch: string,
   name: string,
   o: Expect = {},
-) =>
-  inDraft(
-    s,
-    branch,
-    'deleteDefinition',
-    async (ctx) => {
-      const id = DEF + name;
-      const content = (await catalog(ctx.q, ctx.p)).content;
-      expectVersion(content, id, o.expect);
-      const users = content.filter((r) => refsIn(r.data.schema).includes(id)).map((r) => ({ table: r.id }));
-      if (users.length)
-        throw new EngineError('in_use', `definition ${name} is used by ${users.map((u) => u.table).join(', ')}`, users);
-      await moveRow(ctx.q, ctx.p, { tbl: CATALOG, id }, null);
-      return drafted(ctx.q, ctx.p);
-    },
-    o.expect !== undefined,
-  );
+) => {
+  const change = async (ctx: Ctx) => {
+    const id = DEF + name;
+    const content = (await catalog(ctx.q, ctx.p)).content;
+    expectVersion(content, id, o.expect);
+    const users = content.filter((r) => refsIn(r.data.schema).includes(id)).map((r) => ({ table: r.id }));
+    if (users.length)
+      throw new EngineError('in_use', `definition ${name} is used by ${users.map((u) => u.table).join(', ')}`, users);
+    await moveRow(ctx.q, ctx.p, { tbl: CATALOG, id }, null);
+    return drafted(ctx.q, ctx.p);
+  };
+  if (o.expect !== undefined) {
+    return inDraftExclusively(s, branch, 'deleteDefinition', change);
+  }
+
+  return inDraft(s, branch, 'deleteDefinition', change);
+};
 
 // Reads of documents as their saves take them (types.ts `SchemaInfo`), each with its catalog row's version.
 const info = (r: Stored, schema = r.data.schema): SchemaInfo => ({

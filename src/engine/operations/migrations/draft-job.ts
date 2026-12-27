@@ -5,7 +5,7 @@ import type { Plan, Work } from '../../runtime/jobs/index.ts';
 import type { Ctx, Enqueue } from '../../runtime/plugin-host/index.ts';
 import type { Guarded, InDraft } from '../../runtime/draft-guard/index.ts';
 
-type Uses = { inDraft: InDraft; work: Work };
+type Uses = { inDraft: InDraft; inDraftExclusively: InDraft; work: Work };
 
 // `make` refuses what it can now and returns nothing when there is nothing to do; `pending`: the jobs building the
 // indexes the job's plan declared.
@@ -16,7 +16,7 @@ export type DraftJob = {
   pending?: (plan: Plan) => Promise<string[]>;
 };
 
-export async function runDraftJob({ inDraft, work }: Uses, s: Scope, request: DraftJob, o: Wait = {}) {
+export async function runDraftJob(engine: Uses, s: Scope, request: DraftJob, o: Wait = {}) {
   const enqueued = async (ctx: Ctx) => {
     const e = await request.make(ctx);
     const id = e && (await ctx.enqueue(e));
@@ -24,6 +24,14 @@ export async function runDraftJob({ inDraft, work }: Uses, s: Scope, request: Dr
     untouched();
     return id;
   };
-  const id = await inDraft(s, request.branch, request.op, enqueued, request.op === 'import');
-  return work.operation(s, id, o, request.pending);
+  const id = await inDraftFor(engine, request.op)(s, request.branch, request.op, enqueued);
+  return engine.work.operation(s, id, o, request.pending);
+}
+
+function inDraftFor({ inDraft, inDraftExclusively }: Uses, op: Guarded): InDraft {
+  if (op === 'import') {
+    return inDraftExclusively;
+  }
+
+  return inDraft;
 }

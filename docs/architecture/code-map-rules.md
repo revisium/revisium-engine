@@ -92,7 +92,7 @@ staged before any is verified, so policies see the final set.
   upTo + 1 rows (a footer's "10,000+").
 - `batch` is `writeAuthored` of the puts, then `replace` of the removals, in one transaction.
 
-**Retention** (`retention.ts`, `store/retention.ts`). A deleted branch or project has a `deleted` time (a project's
+**Retention** (`operations/retention/`). A deleted branch or project has a `deleted` time (a project's
 delete stamps its live branches with the same time), checked where a name or a revision id is resolved and in the
 branch lock, nowhere in a reader.
 - A squash deletes revisions and the versions no kept revision shows (kept: some kept revision c with seq ≤ c < ended),

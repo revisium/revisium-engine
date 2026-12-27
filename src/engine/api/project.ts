@@ -37,8 +37,7 @@ import { count, get, list, query, searchAt } from '../data/reads/rows.ts';
 import { findAt } from '../data/reads/find.ts';
 import { merge } from '../operations/merge/index.ts';
 import { compare, diff, historyAt } from '../operations/changes/index.ts';
-import { exported } from '../operations/packages/export.ts';
-import { retention } from '../operations/retention/retention.ts';
+import { retention } from '../operations/retention/index.ts';
 import {
   addToChangeSet,
   changeSetsOf,
@@ -50,7 +49,7 @@ import {
   publishChangeSet,
   removeFromChangeSet,
   revert,
-} from '../operations/drafts/commit.ts';
+} from '../operations/drafts/index.ts';
 import { branches, revisionOf, revisions } from '../versioning/branches/index.ts';
 import { readPage } from '../foundation/kit/page.ts';
 import {
@@ -67,7 +66,7 @@ import {
 } from '../data/tables/catalog.ts';
 import { ensureIndex, indexesOf } from '../data/indexes/index.ts';
 import { migrating, upgrade } from '../operations/migrations/index.ts';
-import { packaged } from '../operations/packages/packaged.ts';
+import { exported, packaged } from '../operations/packages/index.ts';
 import { batch, copyRow, moveIn, one, writeRows } from '../data/rows/authored.ts';
 import { many } from '../data/rows/many.ts';
 import type { Core } from './context.ts';
@@ -99,14 +98,15 @@ function revisionsPage({ db }: Core, s: Scope, branch: string, o: Paging = {}) {
 
 export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
   const { db, work } = core;
+  const own = { engine: core, s, project: projectName }; // the project the Draft and package operations act in
   const engine = {
     branches: (o: { deleted?: boolean } = {}) => branches(db, s, o.deleted),
-    fork: (name: string, from: At) => fork(db, s, name, from),
-    commit: (branch: string, o?: CommitOptions) => commit(core, s, branch, o),
-    revert: (branch: string, o: { select?: Select[] } & Wait = {}) => revert(core, s, branch, o.select, o),
+    fork: (name: string, from: At) => fork(own, name, from),
+    commit: (branch: string, o?: CommitOptions) => commit(own, branch, o),
+    revert: (branch: string, o?: { select?: Select[] } & Wait) => revert(own, branch, o),
     // Not into a branch with an unfinished job, nor from a Draft with one (its values may be stale): merge.ts.
     merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, { branch, from }, o),
-    draft: (branch: string) => draft(db, s, branch),
+    draft: (branch: string) => draft(own, branch),
     diff: (from: At, to: At, o?: { summary?: boolean }) => diff(db, s, { from, to }, o),
     compare: (from: At, to: At, o?: CompareOptions) => compare(core, s, { from, to }, o),
     history: (at: At, name: string, o?: HistoryOptions) => historyAt(db, s, { at, table: name }, o),
@@ -149,15 +149,14 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     definition: (at: At, name: string) => definitionAt(core, s, at, name),
     definitions: (at: At) => definitionsAt(core, s, at),
 
-    createChangeSet: (branch: string, name: string) => createChangeSet(core, s, branch, name),
-    addToChangeSet: (branch: string, name: string, select: Select[]) => addToChangeSet(core, s, branch, name, select),
+    createChangeSet: (branch: string, name: string) => createChangeSet(own, branch, name),
+    addToChangeSet: (branch: string, name: string, select: Select[]) => addToChangeSet(own, branch, name, select),
     removeFromChangeSet: (branch: string, name: string, select: Select[]) =>
-      removeFromChangeSet(core, s, branch, name, select),
-    changeSets: (branch: string) => changeSetsOf(db, s, branch),
+      removeFromChangeSet(own, branch, name, select),
+    changeSets: (branch: string) => changeSetsOf(own, branch),
     publishChangeSet: (branch: string, name: string, o?: { message?: string }) =>
-      publishChangeSet(core, s, branch, name, o?.message),
-    dropChangeSet: (branch: string, name: string, o: { revert?: boolean } = {}) =>
-      dropChangeSet(core, s, branch, name, o.revert ?? false),
+      publishChangeSet(own, branch, name, o),
+    dropChangeSet: (branch: string, name: string, o?: { revert?: boolean }) => dropChangeSet(own, branch, name, o),
 
     put: (branch: string, name: string, id: string, data: unknown, o: PutExpect = {}) =>
       writeRows(core, s, branch, 'put', name, [{ id, data, ...o }]).then(one),
@@ -186,12 +185,12 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     find: (at: At, definition: string, o?: FindOptions) =>
       findAt(core, s, at, definition, o && checked(o, VALUE_FIELDS)),
 
-    // One committed revision as a folder (export.ts); a package into a Draft (import.ts), as a job.
-    export: (at: At, dir: string, o?: { filesUrl?: string }) => exported(core, s, projectName, at, dir, o),
+    // One committed revision as a folder (packages export/); a package into a Draft (packages import/), as a job.
+    export: (at: At, dir: string, o?: { filesUrl?: string }) => exported(own, at, dir, o),
     import: (branch: string, dir: string, digest: string, o: Wait = {}) =>
-      packaged(core, s, branch, { dir, digest, exact: true }, o),
+      packaged(own, branch, { dir, digest, exact: true }, o),
     apply: (branch: string, dir: string, digest: string, { wait, ...o }: ApplyOptions = {}) =>
-      packaged(core, s, branch, { dir, digest, ...o }, { wait }),
+      packaged(own, branch, { dir, digest, ...o }, { wait }),
 
     ensureIndex: async (name: string, path: Path, kind: 'sort' | 'search' = 'sort') => {
       await ensureIndex(core, s, { table: name, path, kind });
@@ -202,8 +201,13 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
 
   // Plugins add public methods (e.g. a keyword's own queries) through `api`, once per handle: bound to its project.
   const read = <T>(at: At, fn: (ctx: Ctx) => Promise<T>) => snapshot(db, s, at, (q, p) => fn(core.ctxOf(q, p)));
-  const write = <T extends object>(branch: string, fn: (ctx: Ctx) => Promise<T>, exclusive?: boolean) =>
-    core.inDraft(s, branch, 'plugin', async (ctx) => ({ ...(await fn(ctx)), ...pending() }), exclusive);
+  const write = <T extends object>(branch: string, fn: (ctx: Ctx) => Promise<T>, exclusive?: boolean) => {
+    const change = async (ctx: Ctx) => ({ ...(await fn(ctx)), ...pending() });
+    if (exclusive) {
+      return core.inDraftExclusively(s, branch, 'plugin', change);
+    }
+    return core.inDraft(s, branch, 'plugin', change);
+  };
   const base = { read, write, project: projectName, ...core.outside(s) };
   // The recorder's `audit` member: its project one, on the root its engine one.
   const audit = core.rec?.api(base);

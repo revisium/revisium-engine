@@ -1,6 +1,6 @@
 import { EngineError, type At, type MergeOptions, type Operation } from '../../foundation/types/types.ts';
 import type { Point, Scope } from '../../foundation/db/index.ts';
-import { admitted, type InDraft } from '../../runtime/draft-guard/index.ts';
+import { admittedExclusively, type InDraft } from '../../runtime/draft-guard/index.ts';
 import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Schemas } from '../../data/tables/catalog.ts';
 import type { Edges } from '../../data/refs/edges.ts';
@@ -19,7 +19,7 @@ import { writeTables } from './write/tables.ts';
 import type { Writing } from './write/writing.ts';
 import { recordMerged } from './store/history.ts';
 
-type Uses = { plugins: Plugin[]; schemas: Schemas; edges: Edges; path: WritePath; inDraft: InDraft };
+type Uses = { plugins: Plugin[]; schemas: Schemas; edges: Edges; path: WritePath; inDraftExclusively: InDraft };
 
 // A merge of `from` into the Draft of `branch`; `from` is a copy of the caller's value as it was when the merge was
 // called, so admission, the source point and the record agree.
@@ -34,7 +34,7 @@ export async function merge(
   opts: MergeOptions,
 ): Promise<Operation<{ changes: number }>> {
   const req: Request = { s, branch: sides.branch, from: { ...sides.from }, opts };
-  return engine.inDraft(s, req.branch, 'merge', (ctx) => mergeInto(engine, ctx, req), true);
+  return engine.inDraftExclusively(s, req.branch, 'merge', (ctx) => mergeInto(engine, ctx, req));
 }
 
 async function mergeInto(engine: Uses, ctx: Ctx, req: Request) {
@@ -60,7 +60,7 @@ async function mergeInto(engine: Uses, ctx: Ctx, req: Request) {
 
 async function sourceOf(ctx: Ctx, req: Request): Promise<Point> {
   if (isDraft(req.from)) {
-    await admitted(ctx.q, req.s, req.from.branch, 'merge', true);
+    await admittedExclusively(ctx.q, req.s, req.from.branch, 'merge');
   }
 
   return sourcePoint(ctx.q, req.s, req.from);

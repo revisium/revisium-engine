@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { Q, Scope } from '../../../foundation/db/index.ts';
+import { keyword, type Q, type Scope } from '../../../foundation/db/index.ts';
 import { FOREVER_SQL } from '../../versions/index.ts';
 
 // A project with its first branch `root` (and its lineage row), in one statement; returns its scope.
@@ -25,3 +25,9 @@ export const liveProject = (q: Q, name: string) =>
 
 export const projectIsLive = async (q: Q, project: number): Promise<boolean> =>
   Boolean((await q.query(sql`select from project where id = ${project} and deleted is null`)).rowCount);
+
+// The projects, live or deleted, by name.
+export const projectList = (q: Q, deleted: boolean) =>
+  q.query(
+    sql`select name, deleted from project where deleted is ${keyword(deleted ? 'not null' : 'null')} order by name`,
+  );

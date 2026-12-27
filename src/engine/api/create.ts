@@ -27,9 +27,9 @@ import {
 import { generationHandler, generationTables, type Kind } from '../runtime/generations/index.ts';
 import { derive } from '../data/derive/dependants.ts';
 import { migrate } from '../operations/migrations/index.ts';
-import { importer } from '../operations/packages/import.ts';
+import { importer } from '../operations/packages/index.ts';
 import { bulk } from '../data/rows/kinds.ts';
-import { purge, squash, seal } from '../operations/retention/retention.ts';
+import { purge, retentionTables, squash, seal } from '../operations/retention/index.ts';
 import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps } from '../foundation/db/index.ts';
 import { callTables, writeTransaction } from '../versioning/calls/index.ts';
 import { branchTables } from '../versioning/branches/index.ts';
@@ -44,7 +44,7 @@ const SCAN_LIMIT = 10_000; // a table is big above SCAN_LIMIT versions
 const LEASE = 10_000;
 
 // The DDL of each module that owns tables, a table after the tables it references.
-const TABLES = [branchTables, versionTables, callTables, jobTables, generationTables, partialTables];
+const TABLES = [branchTables, versionTables, callTables, jobTables, generationTables, partialTables, retentionTables];
 
 // The handles carry the public methods of the plugins given (a list written in the call, or one kept `as const`) and the
 // `audit` member of the recorder given; the root also the plugins' root methods.

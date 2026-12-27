@@ -1,7 +1,4 @@
 // Retention numbers. Sections, all by default or named:
-//   pages  — the sweep over one revision of 1M row versions (pass 0) and one of 1M tombstones (pass 1): versions
-//            visited, heap fetches, index tuples and buffers per chunk, summed (this backend's pending counters: the
-//            difference across the sweep inside its transaction; they are not reset at commit until flushed).
 //   steady — keepLast 10, 100 rows per commit: a run at (10k rows, 20 revisions) vs (1M rows, 1000), paired.
 //   groups — two removed groups fixed, the kept writes between them ×100: versions read.
 //   writer — a writer committing during a run's decision, 100 vs 100k kept revisions: its longest wait.
@@ -9,11 +6,9 @@
 //   purge  — versions per second of a purge at 100k and 1M.
 // Limit for steady, groups, writer and commit: the larger case costs at most 2× the smaller.
 // Usage: tsx bench/retention.ts [section…]. SCALE (default 1) multiplies the row and revision counts (0.01 for a quick run).
-// Not counted.
+// Not counted. The sweep's per-chunk work: operations/retention/store/squash.perf.test.ts.
 import pg from 'pg';
 import type { Engine, Project } from '@revisium/engine';
-import { forget, sweep } from '../src/engine/operations/retention/store/retention.ts';
-import type { Group } from '../src/engine/runtime/generations/store/chunks.ts';
 import { DB, SIDE, make, putAll } from './engine.ts';
 
 const SCALE = Number(process.env.SCALE ?? 1),
@@ -59,19 +54,6 @@ async function rows(b: number, tbl: string, n: number, prefix = 'r') {
   c.release();
   await q('analyze ver');
 }
-// Every row of table tbl with an id starting with prefix removed in the Draft of branch b, by one statement.
-async function tombstones(b: number, tbl: string, prefix: string) {
-  const c = await db.connect();
-  await c.query(`begin; set local revisium.bulk = 'on'`);
-  await c.query(
-    `with d as (update ver set ended = (select draft from branch where id = $1) where branch = $1 and tbl = $2 and id like $3 || '%' and ended is null returning uid)
-    insert into ver (tbl, uid, seq, branch) select $2, uid, (select draft from branch where id = $1), $1 from d`,
-    [b, tbl, prefix],
-  );
-  await c.query('commit');
-  c.release();
-  await q('analyze ver');
-}
 async function shop(e: Engine, name: string, n: number) {
   await e.createProject(name, { tables: { t: T } });
   const p = await e.project(name),
@@ -93,82 +75,21 @@ const change = async (p: Project, n: number, total: number, k: number) =>
   );
 
 const sections: Record<string, () => Promise<void>> = {
-  async pages() {
-    const e = engine(false);
-    await e.reset();
-    const { p, b } = await shop(e, 'pages', 0),
-      tbl = await tableOf(b, 't');
-    await p.pin((await p.revisions('main')).items[0].rev, 'base');
-    await p.put('main', 't', 'z', { x: 2 });
-    await rows(b, tbl, scaled(1_000_000));
-    const r1 = (await p.commit('main')).rev;
-    await p.put('main', 't', 'z', { x: 3 });
-    await tombstones(b, tbl, 'r');
-    const r2 = (await p.commit('main')).rev;
-    await p.put('main', 't', 'z', { x: 4 });
-    const r3 = (await p.commit('main')).rev;
-    const c = await db.connect();
-    await c.query('begin');
-    const [g] = (await forget(c, b, [String(r1), String(r2)], String(r3))).groups;
-    await c.query('commit');
-    const STATS = `select coalesce(sum(pg_stat_get_xact_blocks_fetched(c.oid)), 0)::bigint as buffers,
-      coalesce(sum(pg_stat_get_xact_tuples_fetched(c.oid)) filter (where c.oid = 'ver'::regclass), 0)::bigint as heap,
-      coalesce(sum(pg_stat_get_xact_tuples_returned(c.oid)) filter (where c.relkind = 'i'), 0)::bigint as index,
-      coalesce(sum(pg_stat_get_xact_tuples_returned(c.oid)) filter (where c.relkind = 'r'), 0)::bigint as seq
-      from pg_class c where c.oid in ('ver'::regclass, 'rev'::regclass) or c.oid in (select indexrelid from pg_index where indrelid in ('ver'::regclass, 'rev'::regclass))`;
-    for (const pass of [0, 1]) {
-      const group: Group = { ...g, pass, cursor: null },
-        sum = { chunks: 0, visited: 0, deleted: 0, buffers: 0, heap: 0, index: 0, seq: 0, ms: 0 },
-        per: number[] = [];
-      for (;;) {
-        const t = process.hrtime.bigint();
-        await c.query('begin');
-        const s0 = (await c.query(STATS)).rows[0],
-          r = await sweep(c, b, group),
-          s = (await c.query(STATS)).rows[0]; // pending counters: the delta inside one transaction
-        await c.query('commit');
-        ((sum.ms += ms(t)), sum.chunks++, (sum.visited += r.n), (sum.deleted += r.deleted));
-        for (const k of ['buffers', 'heap', 'index', 'seq'] as const) sum[k] += Number(s[k]) - Number(s0[k]);
-        per.push((Number(s.index) - Number(s0.index)) / Math.max(r.n, 1)); // flat from first to last chunk: no work grows with the cursor
-        if (!r.cursor) break;
-        group.cursor = r.cursor;
-      }
-      out[`pages: pass ${pass} (${pass ? '1M tombstones' : '1M rows'} in one revision)`] = {
-        ...sum,
-        ms: Math.round(sum.ms),
-        'index tuples / visited': +(sum.index / sum.visited).toFixed(2),
-        'buffers / visited': +(sum.buffers / sum.visited).toFixed(2),
-        'index tuples / version, first and last 100 chunks': [per.slice(0, 100), per.slice(-101, -1)].map(
-          (x) => +(x.reduce((a, b) => a + b, 0) / x.length).toFixed(2),
-        ),
-      };
-    }
-    c.release();
-    const left = (
-      await q(
-        `select count(*)::int as n from ver v where v.branch = $1 and not exists (select from rev r where r.branch = $1 and r.seq >= v.seq and r.seq < coalesce(v.ended, 9e18))`,
-        [b],
-      )
-    )[0].n;
-    out['pages: versions no kept revision shows'] = left;
-    await e.deleteProject('pages');
-    const t = process.hrtime.bigint(),
-      n = (await q('select count(*)::int as n from ver where branch = $1', [b]))[0].n;
-    const w = engine(true);
-    await w.purgeProject('pages');
-    out['purge: 1M-scale project (versions, ms, versions/s)'] = [n, Math.round(ms(t)), Math.round(n / (ms(t) / 1000))];
-  },
-
   async purge() {
     const e = engine(true);
-    await e.reset();
-    await shop(e, 'purge100k', scaled(100_000));
-    const b = await branchOf('purge100k'),
-      n = (await q('select count(*)::int as n from ver where branch = $1', [b]))[0].n;
-    await e.deleteProject('purge100k');
-    const t = process.hrtime.bigint();
-    await e.purgeProject('purge100k');
-    out['purge: 100k project (versions, ms, versions/s)'] = [n, Math.round(ms(t)), Math.round(n / (ms(t) / 1000))];
+    for (const [name, size] of [
+      ['100k', 100_000],
+      ['1M', 1_000_000],
+    ] as const) {
+      await e.reset();
+      await shop(e, `purge${name}`, scaled(size));
+      const b = await branchOf(`purge${name}`),
+        n = (await q('select count(*)::int as n from ver where branch = $1', [b]))[0].n;
+      await e.deleteProject(`purge${name}`);
+      const t = process.hrtime.bigint();
+      await e.purgeProject(`purge${name}`);
+      out[`purge: ${name} project (versions, ms, versions/s)`] = [n, Math.round(ms(t)), Math.round(n / (ms(t) / 1000))];
+    }
   },
 
   async steady() {

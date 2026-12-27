@@ -11,8 +11,7 @@ import {
   type Select,
   type Wait,
 } from '../../foundation/types/types.ts';
-import { changeSets } from '../partial/changesets.ts';
-import { partial, type Item } from '../partial/partial.ts';
+import { changeSets, partial, type Item } from '../partial/index.ts';
 import { admit, admitted, type InDraft, type Guarded } from '../../runtime/draft-guard/index.ts';
 import type { Work } from '../../runtime/jobs/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
@@ -65,7 +64,7 @@ async function part(
   { ended, message }: { ended?: string; message?: string } = {},
 ) {
   const isCommit = op === 'commit' || op === 'publishChangeSet';
-  const along = await partial(engine, q, p.branch, select, isCommit, message);
+  const along = await partial(engine, q, p.branch, { select, commit: isCommit, message });
   const after = await point(q, s, { branch, at: 'draft' }); // read again after the publish
   await (await changeSets(q, after)).prune(ended);
   if (!isCommit) return drafted(q, after);

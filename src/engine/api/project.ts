@@ -35,7 +35,7 @@ import { guard, pending } from '../versioning/calls/index.ts';
 import { VALUE_FIELDS, checked, type Count } from '../data/reads/store/query.ts';
 import { count, get, list, query, searchAt } from '../data/reads/rows.ts';
 import { findAt } from '../data/reads/find.ts';
-import { merge } from '../operations/merge/merge.ts';
+import { merge } from '../operations/merge/index.ts';
 import { compare, diff, historyAt } from '../operations/changes/index.ts';
 import { exported } from '../operations/packages/export.ts';
 import { retention } from '../operations/retention/retention.ts';
@@ -105,7 +105,7 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     commit: (branch: string, o?: CommitOptions) => commit(core, s, branch, o),
     revert: (branch: string, o: { select?: Select[] } & Wait = {}) => revert(core, s, branch, o.select, o),
     // Not into a branch with an unfinished job, nor from a Draft with one (its values may be stale): merge.ts.
-    merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, branch, from, o),
+    merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, { branch, from }, o),
     draft: (branch: string) => draft(db, s, branch),
     diff: (from: At, to: At, o?: { summary?: boolean }) => diff(db, s, { from, to }, o),
     compare: (from: At, to: At, o?: CompareOptions) => compare(core, s, { from, to }, o),

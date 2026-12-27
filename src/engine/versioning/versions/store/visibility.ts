@@ -36,6 +36,10 @@ export const visibleAt = (v: string, r: Reader) =>
 export const inCut = (branch: unknown, seq: unknown, r: Reader) =>
   sql`l.ancestor = ${branch} and l.branch = ${r.branch} and ${seq} <= least(l.upto, ${r.rev})`;
 
+// The reader sees the point written on `branch` at `seq`.
+export const pointSeen = (r: Reader, branch: unknown, seq: unknown) =>
+  sql`exists (select from lineage l where ${inCut(branch, seq, r)})`;
+
 // Versions `v` written within the reader's lineage: each branch of it up to its cut.
 export const lineageJoin = (v: string, r: Reader) =>
   sql`join lineage l on ${inCut(sql`${ident(v)}.branch`, sql`${ident(v)}.seq`, r)}`;

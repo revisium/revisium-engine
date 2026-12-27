@@ -53,7 +53,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       refusal.test.ts  unit test of the refusals
       store/
         tables.sql     format: the stamp of each owner of tables
-        schema.sql     sealed (the seal's mark per branch), idx, set_left: the tables of modules that have no tables.sql
+        schema.sql     sealed (the seal's mark per branch), idx: the tables of modules that have no tables.sql
                        of their own yet
         schema.ts      the schema: `format`, the owners' DDL in the order api/create.ts gives it (a table after the
                        tables it references), then schema.sql; made by `init`, dropped by `reset`
@@ -102,7 +102,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/tables.ts  the module's DDL, read once (`versionTables`)
       store/tables.sql ver (+ note), its indexes (`ver_catalog`, the tombstone pass), visible(), continued, merged
       store/visibility.ts the reader predicates: `liveAt`, `visibleAt`, `inCut`, `lineageJoin`, `uidAmong`, `headOf`,
-                       `UP_TO_DRAFT`, `ofTable`; the constants as literals the indexes repeat (`FOREVER_SQL`, `CATALOG_SQL`)
+                       `UP_TO_DRAFT`, `ofTable`, `pointSeen`; the constants as literals the indexes repeat (`FOREVER_SQL`, `CATALOG_SQL`)
       store/tokens.ts  a version's token (`WRITTEN`, `VERSION`) and `continues` (a generation keeps a Draft's tokens)
       store/writing.ts the pieces of every version write: `NOW`, `keptUpdated`, `INSERT_VERSION`, `ON_VERSION_CONFLICT`,
                        `BULK_ON`/`BULK_OFF`
@@ -111,7 +111,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/changes.ts what differs between two points: the ranges, the comparison of candidates from both sides, the
                        diff, its counts, `hasChanges`, `changedRows`
       store/walk.ts    the compare walk in pages: the ranges, the one-sided tables, candidates in index order, a page
-      store/merged.ts  `unmerged`: the merges of a Draft stop being whole
+      store/merged.ts  the statements on `merged`, as fragments its users run: `unmerged` (the merges of a Draft stop
+                       being whole), `wholeMergePoints` and `mergedSourcePoints` (a merge's base and credit),
+                       `recordMerge`
       store/text.ts    `seen`: visibility as SQL text for SQL composed as text; unit test text.test.ts
     branches/          projects, branches, Head and Draft, lineage, revisions; entry index.ts (re-exports only)
       projects.ts      `alive`: a live project, else not_found
@@ -306,17 +308,41 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        unchanged rows, transform target rows, derive, remove, report); packaged.ts (a package into a
                        Draft as a waited job)
       store/package.ts SQL of export and import: the revision exported; load, reconcile, encode, unstage, report at G
-    partial/
-      partial.ts       partial commit / revert of a selection; `items` = the one selection resolver for partial, change sets
-                       and merge
+    partial/           partial commit and revert of a selection; change sets; entry index.ts
+      partial.ts       `partial`: commit or revert of a selection (`Part`) as a sequence of the parts below
+      run.ts           what it reads first under the branch lock: the Draft's changes, table names at Head and Draft
+      selection.ts     `items`, `Item`: the one selection resolver for partial, change sets and merge
+      taken.ts         what a selection takes: whole versions, fields, tables, what goes along, the versions read
+      refusals.ts      what the base knows a selection needs before a write (`incomplete_selection`)
+      fields.ts        rows built from selected fields, prepared and validated
+      landing.ts       the checks where the change lands: ids held twice, unresolved `$ref`, `checkPartial`,
+                       `beforeCommit`
       changesets.ts    change sets: `branch.sets` (name -> items by uid) while the Draft lives
       store/partial.ts partial commit and revert: the versions written at D, the next free revision number,
                        publish/unpublish
-      store/changesets.ts the sets of a Draft on its branch row
-    merge/
-      merge.ts         merge / cherry-pick: plan and executor; admitted under the target lock; target-only rows checked
-                       against a merged schema
-      store/history.ts a merge's base revision and recorded points (`merged`)
+      store/changesets.ts the sets of a Draft on its branch row; `leaveSets`
+      store/tables.ts  the module's DDL, read once (`partialTables`)
+      store/tables.sql set_left (rows that left a change set)
+    merge/             merge and cherry-pick; entry index.ts
+      merge.ts         `merge`: admitted under the target lock; the plan, then the executor's steps
+      rules.ts         what the plan asks of the schemas (derived paths, units, frozen markers), from the trees
+      plan/            the writes that bring the source into the target's Draft
+        plan.ts        `plan`: catalog rows, then the steps (placed, replayed), then rows; its refusals
+        planning.ts    the plan's state and types (`Write`, `Rules`, `Steps`), the target's row
+        reading.ts     what a plan reads first: base, catalogs, changes, selections, history
+        history.ts     the source's rows at the recorded merge points (credit)
+        row.ts         one changed row: its three versions, the selection, the decision, the write
+        values.ts      the three-way merge of a row, its id and its fields; unit test values.test.ts
+        views.ts       a row without derived values; whether the target took the row before
+        definitions.ts a definition's steps placed on the target's own use sites
+        replay.ts      the steps replayed on base and target rows; unreproducible formulas refused
+      write/           the plan as ordinary Draft writes
+        writing.ts     the executor's state and types (`Uses`, `Request`)
+        moves.ts       removals and renames in an order that frees ids
+        tables.ts      catalog writes and schema events
+        rows.ts        row writes per table through the write path
+        checks.ts      ids held by other rows, rows a merged schema refuses, `after` hooks, ids held twice
+      store/history.ts a merge's base revision and recorded points, through the fragments of `versions`
     retention/
       retention.ts     retention: soft delete, restore, purge of branches and projects; pins; policies, the dry run and
                        squash; the job kinds `purge`, `squash` and `seal` (steps: each step its own transaction, never

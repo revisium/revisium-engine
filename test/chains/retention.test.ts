@@ -198,6 +198,7 @@ chain(
       ),
       put('articles', 'promo', { title: 'Promo', summary: '' }),
     ),
+    settle(), // the index build of tags ended: an unfinished one would refuse the purges below job_pending
     deleteBranch('campaign', { cascade: true }),
     refused('in_use', undefined, purgeBranch('campaign')),
     refused('invalid_state', undefined, purgeBranch('campaign', { cascade: true })),

@@ -33,7 +33,7 @@ function storeAt(calls: string[]) {
   };
 }
 
-void test('a partial check reads the moved rows of a table once, and names the gaps field by field', async () => {
+void test('a partial check reads the moved rows of a table once for all its checks, and names the gaps field by field', async () => {
   const calls: string[] = [];
   const ctx = {
     q: { query: async () => ({ rows: [] }) },
@@ -55,5 +55,5 @@ void test('a partial check reads the moved rows of a table once, and names the g
       return true;
     },
   );
-  assert.deepEqual(calls, ['byUid', 'byUid']);
+  assert.deepEqual(calls, ['byUid']);
 });

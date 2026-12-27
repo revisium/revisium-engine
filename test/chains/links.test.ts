@@ -483,3 +483,50 @@ void test('paths: ensureIndex takes a nested path as an array', async () => {
   assert.deepEqual(keys, [{ fields: [{ path: 'printing.firstYear', type: 'number' }] }]);
   await s.end();
 });
+
+// The repair cap counts referring rows, not the references they hold, and a restrict referrer refuses before any count.
+const removalProject = async (name: string) => {
+  const e = await engine();
+  const project = `${name}-${process.pid}`;
+  await e.createProject(project);
+  const p = await e.project(project);
+  await p.createTable('main', 'authors', obj({ name: str }));
+  await p.put('main', 'authors', 'tolstoy', { name: 'Tolstoy' });
+  await p.createTable('main', 'books', obj({ author: policy('authors', 'clear'), editor: policy('authors', 'clear') }));
+  return p;
+};
+const twiceLinked = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `book-${String(i).padStart(3, '0')}`,
+    data: { author: 'tolstoy', editor: 'tolstoy' },
+  }));
+const draftOf = { branch: 'main', at: 'draft' } as const;
+
+void test('references: a removal repairs 251 referring rows that hold two references each (502 references)', async () => {
+  const p = await removalProject('repair-rows');
+  await p.putMany('main', 'books', twiceLinked(251));
+  await p.remove('main', 'authors', 'tolstoy');
+  const book = await p.get(draftOf, 'books', 'book-250');
+  assert.deepEqual(book?.data, { author: null, editor: null });
+});
+
+void test('references refused: too_large names the referring rows, each counted once', async () => {
+  const p = await removalProject('repair-count');
+  await p.putMany('main', 'books', twiceLinked(501));
+  await assert.rejects(p.remove('main', 'authors', 'tolstoy'), {
+    code: 'too_large',
+    message: 'authors/tolstoy: 501 rows to repair, over 500',
+  });
+});
+
+void test('references refused: a restrict referrer refuses in_use however many rows the others would repair', async () => {
+  const p = await removalProject('repair-restrict');
+  await p.putMany('main', 'books', twiceLinked(501));
+  await p.createTable('main', 'reviews', obj({ of: link('authors') }));
+  await p.put('main', 'reviews', 'r1', { of: 'tolstoy' });
+  await assert.rejects(p.remove('main', 'authors', 'tolstoy'), (e: { code: string; subjects: unknown }) => {
+    assert.equal(e.code, 'in_use');
+    assert.deepEqual(e.subjects, [{ table: 'reviews', id: 'r1' }]);
+    return true;
+  });
+});

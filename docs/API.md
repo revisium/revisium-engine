@@ -1090,7 +1090,8 @@ null (only with `nullable: true` on that use, else `unsupported` at schema save)
 holding it: the use must be an array's items or lie inside them (at `tags[]` the tag goes, at `lines[].details.author`
 the `lines` item; at `details.author` it is `unsupported`). Repaired rows are written in the same call, validated whole
 (a repair that breaks the row, e.g. below `minItems`, refuses the removal naming the row; formulas follow); more
-rows to repair than [Limits](#limits) allows is `too_large` with the count. Rows removed together may link each other. Deleting a table some
+rows to repair than [Limits](#limits) allows is `too_large` with the count of rows. `restrict` is checked first: a
+referrer under it refuses `in_use` however many rows there are to repair. Rows removed together may link each other. Deleting a table some
 schema links to is `in_use`, naming the linking tables, even with no rows.
 
 **Migration**: a field that becomes a link (a plain string written as a `builtin:Link` use, keeping its id or its
@@ -1558,7 +1559,7 @@ Every cap and default size of the engine, in one place; the other pages link her
 | Rows in one `putMany` or `batch`; ids in one id list (`patchMany`, `removeMany`) | 2,000 | `too_large` |
 | Rows `patchMany` / `removeMany` change inside the call | 500 | the call runs a job of its kind |
 | Formula dependants of a write recomputed in its transaction | 500 | a `recompute` job, named in `pending` |
-| Referring rows a row removal repairs (`clear`, `remove-item`) | 500 | `too_large` with the count |
+| Referring rows a removal repairs (`clear`, `remove-item`; a row holding several references counts once) | 500 | `too_large` with the count |
 | Rows a `mirror` apply removes one by one (tables dropped as tables do not count) | 10,000 | `too_large` |
 | Versions of a table before it is big (`scanLimit`, a `create` option) | 10,000 | unserved queries and counts `scan_refused` |
 | Versions a `find` reads | `scanLimit` | `scan_refused` |

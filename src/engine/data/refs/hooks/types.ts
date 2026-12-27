@@ -1,3 +1,4 @@
+import type { Backlink } from '../../../foundation/types/types.ts';
 import type { Put } from '../../../foundation/db/index.ts';
 import type { Ctx, Event, ReadEdge, Table } from '../../../runtime/plugin-host/index.ts';
 import type { Edges } from '../edges.ts';
@@ -26,4 +27,17 @@ export type Hooks = {
   derived: Propagation;
   old: WeakMap<Event, Stored[]>;
   dropped: WeakMap<Event, Table>;
+  removals: WeakMap<Ctx, Removals>;
+};
+
+// A removed row, table or field: `uids`, the identities its referrers hold.
+export type Removal = { table: string; id: string; uids: string[] };
+
+// The removals of one write: those staged and not yet checked, then (`checked`) the referrers of each uid and the distinct
+// rows holding them, so the cap and restrict hold across the whole write.
+export type Removals = {
+  staged: Removal[];
+  referrers: Map<string, Backlink[]>;
+  holders: Set<string>;
+  checked: boolean;
 };

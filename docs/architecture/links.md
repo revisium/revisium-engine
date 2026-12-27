@@ -95,7 +95,9 @@ The policy is chosen per use; it runs on the final set of removed rows, after ev
 Repaired rows are written in the same call through the write path and validated whole: a repair that breaks a row,
 such as falling below `minItems`, refuses the removal naming that row; formulas follow. More referring rows to
 repair than [Limits](../API.md#limits) allows is `too_large`, naming their count; a row that holds several references
-counts once. A `restrict` referrer refuses `in_use` before any count. Rows removed together (a `batch`, `removeMany`) may link each other.
+counts once. The removals of one write (a `batch`, an inline `removeMany`) are counted together: `refs` stages each
+row removal in `before` and checks them all at the first removal verified, `restrict` across all of them before any
+count, and the count across all of them before any repair. Rows removed together (a `batch`, `removeMany`) may link each other.
 
 Deleting a table that any schema links to is `in_use`, naming the linking tables, even with no rows. Its table
 references, and the field references of its fields, get their policy. A save or migration that removes a field
@@ -145,7 +147,7 @@ becoming or stopping being a pair, or a field reference, is `unsupported` in a m
 ## Limits
 
 - No reference inside a union arm, a dictionary value or a recursive entry ([schemas](schemas.md)).
-- A capped number of referrers repaired per removal ([Limits](../API.md#limits)); a larger removal must clear them first.
+- A capped number of referrers repaired per write ([Limits](../API.md#limits)); a larger removal must clear them first.
 - A query on a table or field reference is `unsupported`; filters and sorts on links: [queries](queries.md).
 - Every read of a row with references looks up the shown ids: a page with links costs one more lookup.
 - Scalar and pair, or plain and field reference, do not convert into each other.

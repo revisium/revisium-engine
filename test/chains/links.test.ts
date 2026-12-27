@@ -530,3 +530,61 @@ void test('references refused: a restrict referrer refuses in_use however many r
     return true;
   });
 });
+
+// The cap and the restrict check hold across a whole write: a batch removing two targets repairs at most 500 rows in
+// all, and a restrict referrer of either refuses first, whichever comes first in the batch.
+type Referrers = { books: number; notes: number; restrict?: 'authors' | 'tags' };
+const twoTargets = async (name: string, by: Referrers) => {
+  const p = await removalProject(name);
+  await p.createTable('main', 'tags', obj({ name: str }));
+  await p.put('main', 'tags', 'sf', { name: 'SF' });
+  await p.createTable('main', 'notes', obj({ tag: by.restrict === 'tags' ? link('tags') : policy('tags', 'clear') }));
+  await p.createTable('main', 'reviews', obj({ author: link('authors') }));
+  await p.putMany('main', 'books', twiceLinked(by.books));
+  const notes = Array.from({ length: by.notes }, (_, i) => ({
+    id: `note-${String(i).padStart(3, '0')}`,
+    data: { tag: 'sf' },
+  }));
+  await p.putMany('main', 'notes', notes);
+  if (by.restrict === 'authors') await p.put('main', 'reviews', 'review-0', { author: 'tolstoy' });
+  return p;
+};
+const removals = {
+  authors: { table: 'authors', remove: [{ id: 'tolstoy' }] },
+  tags: { table: 'tags', remove: [{ id: 'sf' }] },
+};
+const orders = [
+  {
+    order: 'authors first',
+    changes: [removals.authors, removals.tags],
+    restricted: { books: 501, notes: 1, restrict: 'tags' },
+  },
+  {
+    order: 'tags first',
+    changes: [removals.tags, removals.authors],
+    restricted: { books: 0, notes: 501, restrict: 'authors' },
+  },
+] as const;
+
+for (const { order, changes, restricted } of orders) {
+  const key = order.split(' ')[0];
+  void test(`references refused: a batch repairing 300 rows for each of two targets is too_large (${order})`, async () => {
+    const p = await twoTargets(`repair-batch-${key}`, { books: 300, notes: 300 });
+    await assert.rejects(p.batch('main', [...changes]), (e: { code: string; message: string }) => {
+      assert.equal(e.code, 'too_large');
+      assert.match(e.message, / 600 rows to repair, over 500$/);
+      return true;
+    });
+  });
+
+  void test(`references refused: a batch whose second target has a restrict referrer is in_use (${order})`, async () => {
+    const p = await twoTargets(`restrict-batch-${key}`, restricted);
+    const by =
+      restricted.restrict === 'tags' ? { table: 'notes', id: 'note-000' } : { table: 'reviews', id: 'review-0' };
+    await assert.rejects(p.batch('main', [...changes]), (e: { code: string; subjects: unknown }) => {
+      assert.equal(e.code, 'in_use');
+      assert.deepEqual(e.subjects, [by]);
+      return true;
+    });
+  });
+}

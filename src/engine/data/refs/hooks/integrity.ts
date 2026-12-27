@@ -7,7 +7,7 @@ import { checkPartial } from './partial.ts';
 import type { Hooks, Propagation, Write } from './types.ts';
 
 export function integrity(edges: Edges, write: Write, derived: Propagation) {
-  const h: Hooks = { edges, write, derived, old: new WeakMap(), dropped: new WeakMap() };
+  const h: Hooks = { edges, write, derived, old: new WeakMap(), dropped: new WeakMap(), removals: new WeakMap() };
   return {
     keyword: '',
     prepare: async (_: Ctx, e: Event) => renameMovedOf(edges, e),

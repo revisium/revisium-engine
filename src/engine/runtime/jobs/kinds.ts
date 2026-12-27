@@ -9,9 +9,9 @@ export type Traits = {
   listed: boolean;
 };
 
-const DRAFT: Traits = { lane: 'draft', stepped: false, cancellable: true, guarded: true, listed: true };
+const DRAFT = { lane: 'draft', stepped: false, cancellable: true, guarded: true, listed: true } as const;
 
-export const KINDS: Record<string, Traits> = {
+const TRAITS = {
   migrate: DRAFT,
   upgrade: DRAFT,
   patchMany: DRAFT,
@@ -26,6 +26,13 @@ export const KINDS: Record<string, Traits> = {
   purge: { lane: 'draft', stepped: true, cancellable: false, guarded: true, listed: true },
   seal: { lane: 'upkeep', stepped: true, cancellable: false, guarded: false, listed: false },
   owner: { lane: 'upkeep', stepped: true, cancellable: false, guarded: false, listed: false },
-};
+} as const satisfies Record<string, Traits>;
+
+export type KindName = keyof typeof TRAITS;
+
+export type StepKindName = { [K in KindName]: (typeof TRAITS)[K]['stepped'] extends true ? K : never }[KindName];
+
+// By the stored kind, which may be one this engine does not know.
+export const KINDS: Record<string, Traits> = TRAITS;
 
 export const isStepKind = (kind: string | undefined): boolean => !!KINDS[kind!]?.stepped;

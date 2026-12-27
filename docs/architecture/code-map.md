@@ -125,15 +125,17 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/pointers.ts the commit statement (the caller adds what it also queues), a partial commit's revision and
                        Head, a job's switch of the Draft pointer, a full revert's pointer and cleanup
       store/migration.ts the Draft's migration (`migrated`, `migrated_tables`), whether a Draft is edited
-      store/locks.ts   the branch row locks: a Draft's (fair: the shared advisory lock first), a writer's, `fence`
+      store/locks.ts   the branch row locks: a Draft's (fair: the shared advisory lock first), a writer's, `fence` and
+                       how long a job's step waits at it (SHORT, LONG)
   runtime/           what runs work
     jobs/              the job mechanism, no feature imported: the composition root gives the worker the handler of each
                        kind; entry index.ts (re-exports only)
-      types.ts         Job, JobRef, Enqueue, Plan, Pass; JobKind (a step kind's step, a done job's result); JobHandler (one
-                       step in the worker's transaction, the work after its commit)
-      kinds.ts         KINDS: the one table of kind traits: lane, step kind, cancellable, guarded, listed
+      types.ts         Job, JobRef, Enqueue, Plan, Pass; JobKind (a done job's result), StepKind (a step kind's step);
+                       JobHandler (one step in the worker's transaction, the work after its commit), JobHandlers (one per
+                       kind, and the handler of a kind this engine does not know)
+      kinds.ts         KINDS: the one table of kind traits: lane, step kind, cancellable, guarded, listed; KindName,
+                       StepKindName
       states.ts        the unfinished states, the tries before a job fails
-      waits.ts         how long a step waits for the writers in flight (SHORT, LONG)
       worker.ts        class Worker: the loop, the lanes taking turns, the idle wait, `hold` (init), stop
       attempt.ts       one attempt at a job: its lease and heartbeat, its client, a failure retried or failing the job
       step.ts          one step of a job: the transaction, its call context, the kind's handler, the commit under the
@@ -146,7 +148,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/worker.ts  the pick (lanes from KINDS), the claim of a try, the job taken and locked, failure and retry, a
                        job saved, a step saved, a job done
       store/views.ts   what callers see: a job's end and kind, cancel, the job rows (`JobRow`), table names
-      store/guards.ts  the guard table's reads, what a Draft owes (`stale`)
+      store/guards.ts  the guard table's reads, the first unfinished job that is not upkeep, what a Draft owes (`stale`)
       store/literals.ts kinds by trait and the unfinished states as SQL literals
       store/leases.ts  leases of job attempts and index builders: rows with a holder and an expiry, renewed while the holder
                        works

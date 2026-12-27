@@ -1,14 +1,14 @@
 import type pg from 'pg';
 import { begin, commit, freshStatistics } from '../../foundation/db/index.ts';
 import { calls, recorded, type CallRecorder, type Running, type Upkeep } from '../../versioning/calls/index.ts';
-import type { Job, JobHandler } from './types.ts';
-import { isStepKind } from './kinds.ts';
+import type { Job, JobHandlers } from './types.ts';
+import { isStepKind, type KindName } from './kinds.ts';
 import { TRIES, UNFINISHED } from './states.ts';
 import { stateOf, takeJob, unflushed } from './store/worker.ts';
 import { renew, type Lease } from './store/leases.ts';
 
 // What a step stands on: the worker's pool, the handler of each kind, and what every call of the engine gets.
-export type Steps = { db: pg.Pool; handlers: Record<string, JobHandler>; upkeep: Upkeep; rec?: CallRecorder };
+export type Steps = { db: pg.Pool; handlers: JobHandlers; upkeep: Upkeep; rec?: CallRecorder };
 
 // The step rolls back.
 export const LAPSED = new Error('the lease lapsed: another attempt holds the job');
@@ -42,7 +42,14 @@ function handle(steps: Steps, c: pg.PoolClient, job: Job, l: Lease) {
   if (triedOut) {
     throw new Error(`step failed ${TRIES} times at pass ${job.pass}, after ${job.cursor}`);
   }
-  return steps.handlers[job.kind](c, job, l);
+  return handlerOf(steps.handlers, job.kind)(c, job, l);
+}
+
+function handlerOf(handlers: JobHandlers, kind: string) {
+  if (Object.hasOwn(handlers.byKind, kind)) {
+    return handlers.byKind[kind as KindName];
+  }
+  return handlers.unregistered;
 }
 
 // A step commits only while its attempt holds the lease, renewed here: the step may have outlasted it. A step that

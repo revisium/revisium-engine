@@ -1,6 +1,6 @@
 import type pg from 'pg';
-import { fence } from '../../versioning/branches/index.ts';
-import { SHORT, saveJob, sweptDone, type Job } from '../jobs/index.ts';
+import { SHORT, fence } from '../../versioning/branches/index.ts';
+import { saveJob, sweptDone, type Job } from '../jobs/index.ts';
 import type { Generation } from './types.ts';
 import { SWEEP } from './store/chunks.ts';
 import { fold } from './store/fold.ts';

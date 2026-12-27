@@ -1,7 +1,7 @@
 // One loop per engine, unless it is off (a process that only serves calls). All state is in the job row.
 import type pg from 'pg';
 import type { CallRecorder, Upkeep } from '../../versioning/calls/index.ts';
-import type { JobHandler } from './types.ts';
+import type { JobHandlers } from './types.ts';
 import { pick } from './store/worker.ts';
 import { attemptJob } from './attempt.ts';
 import type { Steps } from './step.ts';
@@ -26,7 +26,7 @@ export class Worker {
 
   constructor(
     db: pg.Pool,
-    handlers: Record<string, JobHandler>,
+    handlers: JobHandlers,
     calls: { upkeep: Upkeep; rec?: CallRecorder },
     private readonly o: WorkerOptions,
   ) {

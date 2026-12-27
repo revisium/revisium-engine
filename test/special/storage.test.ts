@@ -365,3 +365,24 @@ void test('first use around init: a check read before the commit refuses only it
   assert.ok(Array.isArray(await e.tables(draft)), 'a call after init passes');
   assert.match(String(await early), /not this engine's/, 'the early check refuses its call');
 });
+
+// A plugin that queues a job of a kind the engine has no handler for.
+const strayPlugin: Plugin = {
+  keyword: 'x-stray',
+  api: ({ write }) => ({
+    requestStray: (branch: string) =>
+      write(branch, async (ctx) => ({ job: await ctx.enqueue({ kind: 'no-such-kind' }) })),
+  }),
+};
+
+void test('a job of a kind no handler runs fails after its tries, and the next Draft job runs', async () => {
+  const url = `${DB}_owners_stray`;
+  const e = await library(url, [strayPlugin]);
+  await e.init();
+  await e.createTable('main', 'books', obj({ title: str }));
+  const { job: stray } = await e.requestStray('main');
+  const { job: migration } = await e.migrate('main', ADD_PAGES, { wait: false });
+  await library(url, [strayPlugin], { worker: true });
+  await until('the stray job failed', async () => (await jobRow(url, stray)).state === 'failed');
+  await until('the migration is done', async () => (await jobRow(url, migration!)).state === 'done');
+});

@@ -1,6 +1,6 @@
 import { noted } from '../../versioning/calls/index.ts';
-import { fence, switchDraft } from '../../versioning/branches/index.ts';
-import { LONG, SHORT, type Job } from '../jobs/index.ts';
+import { LONG, SHORT, fence, switchDraft } from '../../versioning/branches/index.ts';
+import type { Job } from '../jobs/index.ts';
 import type { Step } from './types.ts';
 import { drain } from './replay.ts';
 import { JOB_CHUNK } from './store/chunks.ts';

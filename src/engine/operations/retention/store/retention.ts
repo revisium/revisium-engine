@@ -5,7 +5,7 @@ import { CHUNK, page, walked, type Group } from '../../../runtime/generations/in
 import { BULK_ON, CATALOG_SQL, FOREVER_SQL, headOf } from '../../../versioning/versions/index.ts';
 import { constant, keyword, type Q } from '../../../foundation/db/index.ts';
 import { noted } from '../../../versioning/calls/index.ts';
-import { UNFINISHED, UPKEEP_KINDS, firstJob } from '../../../runtime/jobs/index.ts';
+import { firstUnfinishedNonUpkeepJob } from '../../../runtime/jobs/index.ts';
 
 // The policy of branch `b` of project `p` (its own, else its project's), as stored.
 const POLICY = sql`coalesce(b.retention, p.retention)`;
@@ -120,7 +120,7 @@ export async function admitPurge(
   args: object,
 ): Promise<string> {
   noted('scope', () => ({ project, branches }));
-  const j = await firstJob(q, branches, { states: UNFINISHED, kinds: null, except: UPKEEP_KINDS });
+  const j = await firstUnfinishedNonUpkeepJob(q, branches);
   if (j) throw new EngineError('job_pending', `job ${j.id} is unfinished`);
   const named = await q.query(sql`
     select from job j

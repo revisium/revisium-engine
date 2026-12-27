@@ -34,6 +34,11 @@ export const lockBranch = (q: Q, branch: number) =>
 
 export const shareBranch = (q: Q, branch: number) => q.query(sql`select from branch where id = ${branch} for share`);
 
+// How long a job's step waits for the writers in flight.
+export const SHORT = '50ms';
+
+export const LONG = '1s';
+
 // Waits for the writers in flight and holds new ones back until the transaction ends; gives up after `timeout`.
 export async function fence(q: Q, branch: number, timeout: string) {
   await q.query(sql`select set_config('lock_timeout', ${timeout}, true)`);

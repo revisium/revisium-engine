@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { freshStatistics, type Q } from '../../foundation/db/index.ts';
-import { fence } from '../../versioning/branches/index.ts';
-import { SHORT, saveJob, type Job, type Pass } from '../jobs/index.ts';
+import { SHORT, fence } from '../../versioning/branches/index.ts';
+import { saveJob, type Job, type Pass } from '../jobs/index.ts';
 import type { Generation, Kind } from './types.ts';
 import { stepAt } from './step.ts';
 import { nextGeneration } from './store/fold.ts';

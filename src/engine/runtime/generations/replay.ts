@@ -114,15 +114,15 @@ async function removeGone(s: Step, name: string, gone: string[]) {
 
 // Ids are freed first: users may have swapped them at D (a row renamed, another one created with its old id). The
 // erased values of a row written meanwhile are pending.
-async function copyWritten(s: Step, { tbl, uids }: Group, name: string | undefined) {
+async function copyWritten(s: Step, group: Group, name: string | undefined) {
   const { ctx, job, kind } = s;
-  await freeIds(ctx.q, job, uids);
-  if (!uids.length) {
+  await freeIds(ctx.q, job, group.uids);
+  if (!group.uids.length) {
     return;
   }
-  const copied = await copyRows(ctx.q, job, { tbl, uids }, kind.copy?.(job, tbl));
+  const copied = await copyRows(ctx.q, job, group, kind.copy?.(job, group.tbl));
   if (copied.bad.length) {
-    throw castFailed(copied.bad.slice(0, FIRST_N).map((id: string) => ({ table: name ?? tbl, id })));
+    throw castFailed(copied.bad.slice(0, FIRST_N).map((id: string) => ({ table: name ?? group.tbl, id })));
   }
-  kind.lost?.(job, tbl, name ?? tbl, copied.lost);
+  kind.lost?.(job, group.tbl, name ?? group.tbl, copied.lost);
 }

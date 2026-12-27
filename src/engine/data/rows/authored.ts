@@ -16,9 +16,8 @@ import { pending } from '../../versioning/calls/index.ts';
 import { rowsRefused } from '../../foundation/kit/data.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import { getRow, moveRow } from '../../versioning/versions/index.ts';
-import type { Compiled, Schemas } from '../tables/catalog.ts';
-import type { Edges } from '../refs/edges.ts';
-import { encodeNames } from '../refs/encode.ts';
+import type { Compiled, Schemas } from '../tables/index.ts';
+import { encodeNames, type Edges } from '../refs/index.ts';
 import { shown, versionsOf } from '../reads/rows.ts';
 import type { WritePath } from './write.ts';
 

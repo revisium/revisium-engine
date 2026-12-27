@@ -6,7 +6,7 @@ import { EngineError, type Query } from '../../foundation/types/types.ts';
 import { seq, under } from '../../foundation/kit/data.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
-import { uidOf, type Edges } from '../refs/edges.ts';
+import { uidOf, type Edges } from '../refs/index.ts';
 import { pathSegments } from './store/query.ts';
 
 // A filter's path as keys, an array index as '*'.

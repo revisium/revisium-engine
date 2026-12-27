@@ -2,7 +2,7 @@ import { isDeepStrictEqual as same } from 'node:util';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Job, Pass } from '../../../runtime/jobs/index.ts';
 import { from } from '../../../runtime/generations/index.ts';
-import { encodeNames } from '../../../data/refs/encode.ts';
+import { encodeNames } from '../../../data/refs/index.ts';
 import type { Migrating } from '../../migrations/index.ts';
 import { encodePage, unstageEqual, writeEncoded } from '../store/staged.ts';
 import { moveEntry } from './staging.ts';

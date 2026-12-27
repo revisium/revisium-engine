@@ -1,7 +1,7 @@
 import { EngineError, type ChangeSetInfo, type Select } from '../../foundation/types/types.ts';
 import { uniq } from '../../foundation/kit/data.ts';
 import type { Point, Q } from '../../foundation/db/index.ts';
-import { catalog } from '../../data/tables/catalog.ts';
+import { catalog } from '../../data/tables/index.ts';
 import { changedRows, diffRows } from '../../versioning/versions/index.ts';
 import { items, type Item } from './selection.ts';
 import { setsOf, storeSets } from './store/changesets.ts';

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { EngineError, type At } from '../../../foundation/types/types.ts';
 import { type Point, type Q, freshStatistics, snapshot } from '../../../foundation/db/index.ts';
 import { writeTransaction } from '../../../versioning/calls/index.ts';
-import { catalog } from '../../../data/tables/catalog.ts';
+import { catalog } from '../../../data/tables/index.ts';
 import { PACKAGE, ambiguous, lineKind, sha } from '../format.ts';
 import { committed } from '../store/export.ts';
 import { openPart } from './part.ts';

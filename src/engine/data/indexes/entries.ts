@@ -2,7 +2,7 @@ import { EngineError, type ErrorCode, type Path } from '../../foundation/types/t
 import { INDEXES, format, nodes as nodesOf, typesOf, type Node } from '../../foundation/schema-model/tree.ts';
 import { columnOf } from '../../foundation/schema-model/stored.ts';
 import { isTime, timeKey, type Key, type KeyType } from '../../versioning/keys/index.ts';
-import type { Edges } from '../refs/edges.ts';
+import type { Edges } from '../refs/index.ts';
 
 /**
  * One physical index of a table: an ordered B-tree over its keys, a GIN set index over one path through arrays, or a

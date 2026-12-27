@@ -203,16 +203,44 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/tables.ts  the module's DDL, read once (`generationTables`)
       store/tables.sql dirty, the `mark_dirty` trigger on ver
   data/              tables and rows
-    tables/catalog.ts  the one classifier of catalog rows (table, `project:` or `builtin:` definition; `set:` reserved),
-                       `writeCatalog` (the one write of catalog rows); class Schemas (one Ajv, validators per resolved schema,
-                       trees per version, the built-ins); tables and definitions created, renamed, deleted; names, schema,
-                       definitions at a point
-    refs/              references for every plugin (a keyword with `edge: 'value'`, x-link; scalar or pair {table,row}; table
-                       and field references): edges.ts (class Edges: the edges of a schema tree, compiled once per tree; the
-                       one walker; field addresses; `repair`), encode.ts (names → uids `encodeNames`, uids → ids `readable` +
-                       version digest), integrity.ts (the hooks: lock → write → verify, removal policies restrict, clear,
-                       remove-item on the final set, reference node rules; referrers, counts, linksFrom; checkPartial),
-                       convert.ts (per-field migration conversion)
+    tables/            tables and definitions as catalog rows; the compiled schema of a table, cached; entry index.ts
+                       (re-exports only)
+      names.ts         the one classifier of catalog ids (table, `project:` or `builtin:` definition; `set:` reserved,
+                       `host:` listed on request), `noTable` and the table-only checks
+      catalog.ts       the catalog at a point (tables, definitions, with the migration logs on request), `writeCatalog`
+                       (the one write of catalog rows, hooks the caller's), a table's row, the expected version
+      schemas/schemas.ts class Schemas: one Ajv, a validator per resolved schema and a tree per version (each bounded),
+                       the built-ins and the checked kinds; a table as plugins see it
+      schemas/placement.ts a plugin keyword inside a union arm, a dictionary value or a recursive tree refused
+      tables.ts        tables created, renamed, deleted in a Draft; a row schema's root is an object
+      definitions.ts   definitions created and deleted in a Draft (a used one refused)
+      transaction.ts   the Draft transaction of a catalog change: exclusive when it is checked (`expect`)
+      reads.ts         the table names, a schema (also bundled), the definitions and the kinds at a point
+      types.ts         Uses (the parts a catalog change takes), CatalogPath (the write path steps it goes through),
+                       InBranch, Document
+      schemas/schemas.test.ts, schemas/placement.test.ts unit tests of the validator cache and the placement rule
+    refs/              references for every plugin (a keyword with `edge: 'value'`, x-link; scalar or pair {table,row};
+                       table and field references); entry index.ts (re-exports only)
+      edges.ts         class Edges: the edges of a schema tree, compiled once per tree; the one walker; the targets of
+                       rows; the pair a path falls in
+      addresses.ts     the targets of table and field references (`#tables`, `#fields`), a table's uid, field addresses
+      encode.ts        names → uids of authored rows (`encodeNames`), against the batch, then the store
+      readable.ts      uids → the ids at the reader's point (`readable`), and their digest in the version
+      convert.ts       a migration step's conversion per field: encode, decode, a pair or field reference refused
+      backlinks.ts     referrers, counts, references, linksFrom
+      repair.ts        `repair`: a row as clear or remove-item leaves it; unit test repair.test.ts
+      refusals.ts      `namedRefusal`: a refusal naming tables, rows or fields
+      hooks/integrity.ts the hooks of references in the write path: `before`, `after`, `prepare` (a moved `of`) and
+                       `checkPartial`
+      hooks/before.ts  the locks of a change, the rows and the table kept for its `after`
+      hooks/after.ts   targets verified and dependants propagated; a removal's repairs; a linked table refused; a
+                       renamed table retargeted; a schema's reference nodes checked and its removed fields repaired
+      hooks/nodes.ts   the rules of a reference node: its tables, its policy, its `of`, its default
+      hooks/removal.ts removal policies on the final set: restrict, clear, remove-item; the repair cap
+      hooks/retarget.ts every catalog document's links to a renamed table rewritten
+      hooks/targets.ts stored targets absent at the point, `dangling_ref`
+      hooks/partial.ts `checkPartial`: what a partial commit or revert leaves broken, as selections to add
+      hooks/types.ts   Hooks (the parts and the state `before` keeps), Write, Propagation
     indexes/           declared indexes and the physical indexes on `ver`; entry index.ts (re-exports only)
       entries.ts       Spec, Entry, the search spec; `x-indexes` entries read into specs against a table's node tree,
                        with their refusals; the specs a table schema asks for (reference fields, then entries)

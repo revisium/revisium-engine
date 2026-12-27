@@ -3,9 +3,8 @@ import { EngineError } from '../../../foundation/types/types.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 import type { CtxOf, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { listRows, lossy } from '../../../versioning/versions/index.ts';
-import type { Compiled, Schemas } from '../../../data/tables/catalog.ts';
-import type { Edges } from '../../../data/refs/edges.ts';
-import { readable } from '../../../data/refs/encode.ts';
+import type { Compiled, Schemas } from '../../../data/tables/index.ts';
+import { readable, type Edges } from '../../../data/refs/index.ts';
 import { assetsIn, piecePath } from '../format.ts';
 import { openPart, type Writer } from './part.ts';
 

@@ -2,8 +2,8 @@ import { EngineError, type At, type MergeOptions, type Operation } from '../../f
 import type { Point, Scope } from '../../foundation/db/index.ts';
 import { admittedExclusively, type InDraft } from '../../runtime/draft-guard/index.ts';
 import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';
-import type { Schemas } from '../../data/tables/catalog.ts';
-import type { Edges } from '../../data/refs/edges.ts';
+import type { Schemas } from '../../data/tables/index.ts';
+import type { Edges } from '../../data/refs/index.ts';
 import type { WritePath } from '../../data/rows/write.ts';
 import { noted, pending } from '../../versioning/calls/index.ts';
 import { setMigratedTables, sourcePoint } from '../../versioning/branches/index.ts';

@@ -4,7 +4,7 @@ import { pathChecked } from '../../../foundation/kit/data.ts';
 import { placed, refPaths, resolve } from '../../../foundation/schema-model/definitions.ts';
 import { identify, nodes, type Refs } from '../../../foundation/schema-model/tree.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
-import { defId, kindOf, objectRoot } from '../../../data/tables/catalog.ts';
+import { defId, kindOf, requireObjectRoot } from '../../../data/tables/index.ts';
 import { addedValue } from './added-value.ts';
 import { editSchema } from './edit.ts';
 
@@ -94,7 +94,7 @@ function targetsOf(r: Stored, planning: Planning): Target[] {
   }
 
   if (!def) {
-    objectRoot(r.id, resolve(r.data.schema, planning.refs));
+    requireObjectRoot(r.id, resolve(r.data.schema, planning.refs));
   }
 
   const rows = uses.map((u) => u[0]);

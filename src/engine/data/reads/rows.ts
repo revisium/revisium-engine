@@ -11,10 +11,9 @@ import type { Node } from '../../foundation/schema-model/tree.ts';
 import { columned, queryRows, walkIndexOrder, type Count } from './store/query.ts';
 import { search } from './store/search.ts';
 import { getRow, listRows, versionedRows } from '../../versioning/versions/index.ts';
-import { listedByDefault, requireTables, type Schemas } from '../tables/catalog.ts';
+import { listedByDefault, requireTables, type Schemas } from '../tables/index.ts';
 import { specsOfTable } from '../indexes/index.ts';
-import type { Edges } from '../refs/edges.ts';
-import { readable } from '../refs/encode.ts';
+import { readable, type Edges } from '../refs/index.ts';
 import { compileQuery } from './query.ts';
 
 export type Uses = { db: pg.Pool; plugins: Plugin[]; schemas: Schemas; edges: Edges; ctxOf: CtxOf; scanLimit: number };

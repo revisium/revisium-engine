@@ -2,8 +2,8 @@ import { createHash, type Hash } from 'node:crypto';
 import { EngineError } from '../../foundation/types/types.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import type { Plugin } from '../../runtime/plugin-host/index.ts';
-import { BUILTIN, kindOf } from '../../data/tables/catalog.ts';
-import type { Edges } from '../../data/refs/edges.ts';
+import { BUILTIN, kindOf } from '../../data/tables/index.ts';
+import type { Edges } from '../../data/refs/index.ts';
 
 // 3 holds documents in the written form where links, references and formulas are kinds (an older package is refused).
 export const PACKAGE = 3;

@@ -29,20 +29,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/data/refs/integrity.ts",
-    "to": "src/engine/data/derive/dependants.ts",
-    "unresolvedTo": "../derive/dependants.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "refs-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/data/rows/kinds.ts",
     "to": "src/engine/data/derive/dependants.ts",
     "unresolvedTo": "../derive/dependants.ts",
@@ -74,20 +60,6 @@
     "from": "test/unit/builder.test.ts",
     "to": "src/schema/index.ts",
     "unresolvedTo": "../../src/schema/index.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "suites-use-the-public-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "test/unit/caches.test.ts",
-    "to": "src/engine/data/tables/catalog.ts",
-    "unresolvedTo": "../../src/engine/data/tables/catalog.ts",
     "dependencyTypes": [
       "local",
       "import"
@@ -137,21 +109,6 @@
     "rule": {
       "severity": "error",
       "name": "suites-use-the-public-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/engine/data/tables/catalog.ts",
-    "to": "src/engine/data/rows/write.ts",
-    "unresolvedTo": "../rows/write.ts",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "tables-imports-only-its-list"
     }
   }
 ]

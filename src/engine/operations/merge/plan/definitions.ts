@@ -3,7 +3,7 @@ import { placed, refPaths } from '../../../foundation/schema-model/definitions.t
 import type { Refs } from '../../../foundation/schema-model/tree.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
 import { EngineError } from '../../../foundation/types/types.ts';
-import { kindOf } from '../../../data/tables/catalog.ts';
+import { kindOf } from '../../../data/tables/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { row, type Planning, type Steps } from './planning.ts';
 

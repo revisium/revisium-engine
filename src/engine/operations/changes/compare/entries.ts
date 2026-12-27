@@ -3,7 +3,7 @@ import type { LogEntry, Path } from '../../../foundation/types/types.ts';
 import type { Node } from '../../../foundation/schema-model/tree.ts';
 import type { Point } from '../../../foundation/db/index.ts';
 import { CATALOG, changedPage, type Candidate } from '../../../versioning/versions/index.ts';
-import { readable } from '../../../data/refs/encode.ts';
+import { readable } from '../../../data/refs/index.ts';
 import { unitIn } from '../units.ts';
 import { alignedSides, type ChangedRow, type Sides } from './aligned.ts';
 import { exact } from './exact.ts';

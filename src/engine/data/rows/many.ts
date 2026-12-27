@@ -20,9 +20,9 @@ import { plan } from './rows.ts';
 import type { Ctx, CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { pending } from '../../versioning/calls/index.ts';
-import type { Compiled, Schemas } from '../tables/catalog.ts';
+import type { Compiled, Schemas } from '../tables/index.ts';
 import { specsOfTable } from '../indexes/index.ts';
-import type { Edges } from '../refs/edges.ts';
+import type { Edges } from '../refs/index.ts';
 import { LIST, byIds, expect } from './authored.ts';
 import { BULK, type WritePath } from './write.ts';
 

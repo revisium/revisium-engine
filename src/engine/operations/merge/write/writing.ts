@@ -1,5 +1,5 @@
 import type { Ctx, Event } from '../../../runtime/plugin-host/index.ts';
-import type { Schemas } from '../../../data/tables/catalog.ts';
+import type { Schemas } from '../../../data/tables/index.ts';
 import type { WritePath } from '../../../data/rows/write.ts';
 
 export type Table = Awaited<ReturnType<Schemas['tables']>>[number];

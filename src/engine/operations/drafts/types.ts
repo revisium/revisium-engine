@@ -4,8 +4,8 @@ import type { Point, Scope } from '../../foundation/db/index.ts';
 import type { InDraft } from '../../runtime/draft-guard/index.ts';
 import type { Work } from '../../runtime/jobs/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
-import type { Schemas } from '../../data/tables/catalog.ts';
-import type { Edges } from '../../data/refs/edges.ts';
+import type { Schemas } from '../../data/tables/index.ts';
+import type { Edges } from '../../data/refs/index.ts';
 import type { WritePath } from '../../data/rows/write.ts';
 
 // The parts a Draft operation uses; `afterCommit`: what a commit's statement also queues.

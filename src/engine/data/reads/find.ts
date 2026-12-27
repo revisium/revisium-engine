@@ -10,7 +10,7 @@ import { FIRST_N, plain, seq } from '../../foundation/kit/data.ts';
 import { LIMIT, pageOf } from '../../foundation/kit/page.ts';
 import { matching, versionsUpTo } from './store/query.ts';
 import { getRow, listRows } from '../../versioning/versions/index.ts';
-import { BUILTIN, DEF, requireTables, type Compiled } from '../tables/catalog.ts';
+import { BUILTIN, DEF, requireTables, type Compiled } from '../tables/index.ts';
 import { shown, times, type Uses } from './rows.ts';
 
 type Using = { table: Compiled; places: Place[] };

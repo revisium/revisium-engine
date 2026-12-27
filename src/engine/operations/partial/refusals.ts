@@ -1,6 +1,6 @@
 import { EngineError, type Path, type Select } from '../../foundation/types/types.ts';
 import { get, uniq } from '../../foundation/kit/data.ts';
-import type { Edges } from '../../data/refs/edges.ts';
+import type { Edges } from '../../data/refs/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';
 import type { Change, Drafted, Run } from './run.ts';
 import type { Taken } from './taken.ts';

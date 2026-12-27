@@ -4,7 +4,7 @@ import type { Scope } from '../../foundation/db/index.ts';
 import type { Plan, Work } from '../../runtime/jobs/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import type { InDraft } from '../../runtime/draft-guard/index.ts';
-import type { Schemas } from '../../data/tables/catalog.ts';
+import type { Schemas } from '../../data/tables/index.ts';
 import { buildingJobs } from '../../data/indexes/index.ts';
 import { runDraftJob } from './draft-job.ts';
 import type { Args } from './front/front.ts';

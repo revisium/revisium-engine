@@ -1,4 +1,4 @@
-import { writeCatalog, type Schemas } from '../../../data/tables/catalog.ts';
+import { writeCatalog, type Schemas } from '../../../data/tables/index.ts';
 import type { Node } from '../../../foundation/schema-model/tree.ts';
 import type { Write } from '../plan/planning.ts';
 import { moveRows } from './moves.ts';

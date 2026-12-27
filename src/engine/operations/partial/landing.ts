@@ -3,7 +3,7 @@ import { uniq } from '../../foundation/kit/data.ts';
 import { refsIn } from '../../foundation/schema-model/definitions.ts';
 import type { Point } from '../../foundation/db/index.ts';
 import type { Moved } from '../../runtime/plugin-host/index.ts';
-import { catalog } from '../../data/tables/catalog.ts';
+import { catalog } from '../../data/tables/index.ts';
 import { CATALOG, taken as heldTwice } from '../../versioning/versions/index.ts';
 import { tablesAt, uidsOf, type Run, type Uses } from './run.ts';
 import type { Taken } from './taken.ts';

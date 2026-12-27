@@ -2,7 +2,7 @@ import type { MergeOptions, Select } from '../../../foundation/types/types.ts';
 import { EngineError } from '../../../foundation/types/types.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import { version } from '../../../foundation/schema-model/definitions.ts';
-import { BUILTIN, catalog } from '../../../data/tables/catalog.ts';
+import { BUILTIN, catalog } from '../../../data/tables/index.ts';
 import { changedRows, rowsAt } from '../../../versioning/versions/index.ts';
 import { items } from '../../partial/index.ts';
 import { baseRev } from '../store/history.ts';

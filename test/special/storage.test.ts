@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import pg from 'pg';
 import create, { EngineError, type Engine, type Hook, type Op, type Plugin } from '@revisium/engine';
 import type { Q, Storage } from '../../src/plugins/authoring.ts';
@@ -17,8 +17,9 @@ import { num, obj, str } from '../dsl/schema.ts';
 const draft = { branch: 'main', at: 'draft' } as const;
 const ADD_PAGES: Op[] = [{ table: 'books', op: 'add', path: ['pages'], schema: num, default: 0 }];
 const opened: Engine[] = [];
-after(async () => {
-  for (const e of opened) await e.close();
+// Each test's engines and side connections closed when it ends (else every test's stay open until the file ends).
+afterEach(async () => {
+  for (const e of opened.splice(0)) await e.close();
   await closeAll();
 });
 

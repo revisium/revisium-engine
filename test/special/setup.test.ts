@@ -37,11 +37,12 @@ void test('a terminated backend fails the call that used it; the idle ones are r
   await lock.query(
     `select from branch where name = 'main' and project = (select id from project where name = 'default') for update`,
   );
-  const waiting = e.put('main', 'notes', 'during', { text: 'lost' });
+  // Its rejection is expected from the start: it may come before the terminate below returns.
+  const waiting = assert.rejects(e.put('main', 'notes', 'during', { text: 'lost' }));
   await until('the put waits for the branch row', async () => (await q(ROW_WAIT)).length > 0);
   const others = 'datname = current_database() and pid not in (pg_backend_pid(), $1)';
   await q(`select pg_terminate_backend(pid) from pg_stat_activity where ${others}`, [(lock as any).processID]);
-  await assert.rejects(waiting);
+  await waiting;
   await lock.query('commit');
   lock.release();
   await sleep(300); // the error events of the ended clients are handled by then

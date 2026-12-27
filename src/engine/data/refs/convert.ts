@@ -3,7 +3,7 @@
 // kept one is untouched (a new target table: verified when the rows pass the write path).
 import { EngineError, type LogOp } from '../../foundation/types/types.ts';
 import { followOps, samePath } from '../../foundation/kit/data.ts';
-import type { Ctx } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';
 import { uidOf, type Edge, type Edges } from './edges.ts';
 

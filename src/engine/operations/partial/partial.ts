@@ -14,7 +14,7 @@ import { EngineError, type Path, type Select } from '../../foundation/types/type
 import { catalog, type Schemas } from '../../data/tables/catalog.ts';
 import { refsIn } from '../../foundation/schema-model/definitions.ts';
 import { get, graft, pathChecked, uniq } from '../../foundation/kit/data.ts';
-import type { CtxOf, Moved, Plugin } from '../../runtime/plugin-host/plugin.ts';
+import type { CtxOf, Moved, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Edges } from '../../data/refs/edges.ts';
 import type { WritePath } from '../../data/rows/write.ts';
 import { dropMigration, insertRev, lockBranch, moveHead } from '../../versioning/branches/index.ts';

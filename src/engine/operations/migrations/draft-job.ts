@@ -2,8 +2,8 @@ import type { Wait } from '../../foundation/types/types.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { untouched } from '../../versioning/calls/index.ts';
 import type { Plan, Work } from '../../runtime/jobs/index.ts';
-import type { Ctx, Enqueue } from '../../runtime/plugin-host/plugin.ts';
-import type { Guarded, InDraft } from '../../runtime/draft-guard/guards.ts';
+import type { Ctx, Enqueue } from '../../runtime/plugin-host/index.ts';
+import type { Guarded, InDraft } from '../../runtime/draft-guard/index.ts';
 
 type Uses = { inDraft: InDraft; work: Work };
 

@@ -1,7 +1,7 @@
 // Derived values follow their sources. A read edge is a field computed from rows reached through value edges (a plugin's
 // `reads`: cross-row formulas): the rows whose computed fields read changed rows are its dependants, recomputed through
 // the write path in the writing transaction (up to PROBE found); more, by a recompute job that reads their table once.
-import type { Ctx, Plugin, ReadEdge } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx, Plugin, ReadEdge } from '../../runtime/plugin-host/index.ts';
 import { enqueue, owe, settle } from '../../runtime/jobs/index.ts';
 import type { Point, Q } from '../../foundation/db/index.ts';
 import { later, type Kind } from '../../runtime/generations/index.ts';

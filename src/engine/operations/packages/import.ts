@@ -16,7 +16,7 @@ import { ID, nodes } from '../../foundation/schema-model/tree.ts';
 import { PACKAGE, ambiguous, lineKind, piecePath, sha } from './export.ts';
 import type { Job, Pass } from '../../runtime/jobs/index.ts';
 import { declareTargets, schemaEvents, type Migrating, type Target } from '../migrations/index.ts';
-import type { Ctx, Enqueue } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx, Enqueue } from '../../runtime/plugin-host/index.ts';
 import { UUID } from '../../data/reads/store/reads.ts';
 import { freshStatistics, type Q, type Stored } from '../../foundation/db/index.ts';
 import { from, type Kind } from '../../runtime/generations/index.ts';

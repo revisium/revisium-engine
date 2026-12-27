@@ -4,8 +4,8 @@ import { identify } from '../../foundation/schema-model/tree.ts';
 import { type Scope, type Stored, snapshot } from '../../foundation/db/index.ts';
 import { writeTransaction } from '../../versioning/calls/index.ts';
 import { CATALOG, getRow } from '../../versioning/versions/index.ts';
-import { admit } from '../../runtime/draft-guard/guards.ts';
-import type { Ctx } from '../../runtime/plugin-host/plugin.ts';
+import { admit } from '../../runtime/draft-guard/index.ts';
+import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { writeCatalog } from '../../data/tables/catalog.ts';
 import { migrating, type Uses } from './save.ts';
 

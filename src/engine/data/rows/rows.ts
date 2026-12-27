@@ -4,7 +4,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import { EngineError, type SchemaPatch } from '../../foundation/types/types.ts';
 import { map, OPS, patch, under } from '../../foundation/kit/data.ts';
-import type { Ctx, Plugin, Table } from '../../runtime/plugin-host/plugin.ts';
+import type { Ctx, Plugin, Table } from '../../runtime/plugin-host/index.ts';
 import type { Edges } from '../refs/edges.ts';
 import { encodeNames } from '../refs/encode.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';

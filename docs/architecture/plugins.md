@@ -9,9 +9,9 @@ A plugin owns **one schema keyword** (`x-link`, `x-formula`, …) and ships the 
 finds the keyword in resolved table schemas and calls the plugin's hooks around every Draft change, inside the write
 transaction. The base does not know what a plugin does.
 
-Back to [How the engine works](../ARCHITECTURE.md). Code: `src/engine/runtime/plugin-host/plugin.ts` (the contract and
-the recorder), `plugin-host/storage.ts` (owned storage), `calls/facts.ts` (the facts a recorder takes),
-`src/plugins/authoring.ts` (what a plugin may import).
+Back to [How the engine works](../ARCHITECTURE.md). Code: `src/engine/runtime/plugin-host/` (the contract, what `ctx`
+gives, the events and the recorder), `plugin-host/storage.ts` (owned storage), `calls/facts.ts` (the facts a recorder
+takes), `src/plugins/authoring.ts` (what a plugin may import).
 
 ## Example: a slug plugin
 

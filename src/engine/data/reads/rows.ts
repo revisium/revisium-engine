@@ -4,7 +4,7 @@
 import type pg from 'pg';
 import type { At, Paging, Query, Row, RowTimes, SearchOptions } from '../../foundation/types/types.ts';
 import { served } from './admission.ts';
-import type { CtxOf, Plugin, Shown } from '../../runtime/plugin-host/plugin.ts';
+import type { CtxOf, Plugin, Shown } from '../../runtime/plugin-host/index.ts';
 import { type Point, type Q, type Scope, snapshot } from '../../foundation/db/index.ts';
 import { readPage } from '../../foundation/kit/page.ts';
 import type { Node } from '../../foundation/schema-model/tree.ts';

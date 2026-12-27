@@ -390,7 +390,8 @@ is `job_pending` while a job is unfinished. A table rename rewrites the `to` of 
 definition (used or not, local `$defs` included), and the formula expressions that read it.
 
 ### `tables(at, { host? }) → string[]` · `schema(at, table, { bundle? }) → { name, schema, version }`
-`tables` lists the tables at the point by name; `host:` tables only with `host: true` (§1 Host tables).
+`tables` lists the tables at the point by name; `host:` tables only with `host: true` (§1 Host tables). Both take
+their options when the read starts: changing the object while it runs changes nothing.
 `schema` returns the table's document (`schema`) as stored: as written, plus a stable `x-id` on every node and an `x-order` on every
 object (its member names in order; members missing from it go last), both added by the engine from creation and kept by
 every save. A `$ref` stays as written. `createTable` refuses a document carrying any `x-id` (`invalid_data`): ids are

@@ -98,14 +98,15 @@ function revisionsPage({ db }: Core, s: Scope, branch: string, o: Paging = {}) {
 
 export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
   const { db, work } = core;
+  const own = { engine: core, s, project: projectName }; // the project the Draft and package operations act in
   const engine = {
     branches: (o: { deleted?: boolean } = {}) => branches(db, s, o.deleted),
-    fork: (name: string, from: At) => fork(db, s, name, from),
-    commit: (branch: string, o?: CommitOptions) => commit(core, s, branch, o),
-    revert: (branch: string, o?: { select?: Select[] } & Wait) => revert(core, s, branch, o),
+    fork: (name: string, from: At) => fork(own, name, from),
+    commit: (branch: string, o?: CommitOptions) => commit(own, branch, o),
+    revert: (branch: string, o?: { select?: Select[] } & Wait) => revert(own, branch, o),
     // Not into a branch with an unfinished job, nor from a Draft with one (its values may be stale): merge.ts.
     merge: (branch: string, from: At, o: MergeOptions = {}) => merge(core, s, { branch, from }, o),
-    draft: (branch: string) => draft(db, s, branch),
+    draft: (branch: string) => draft(own, branch),
     diff: (from: At, to: At, o?: { summary?: boolean }) => diff(db, s, { from, to }, o),
     compare: (from: At, to: At, o?: CompareOptions) => compare(core, s, { from, to }, o),
     history: (at: At, name: string, o?: HistoryOptions) => historyAt(db, s, { at, table: name }, o),
@@ -148,16 +149,14 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     definition: (at: At, name: string) => definitionAt(core, s, at, name),
     definitions: (at: At) => definitionsAt(core, s, at),
 
-    createChangeSet: (branch: string, name: string) => createChangeSet(core, s, { branch, name }),
-    addToChangeSet: (branch: string, name: string, select: Select[]) =>
-      addToChangeSet(core, s, { branch, name }, select),
+    createChangeSet: (branch: string, name: string) => createChangeSet(own, branch, name),
+    addToChangeSet: (branch: string, name: string, select: Select[]) => addToChangeSet(own, branch, name, select),
     removeFromChangeSet: (branch: string, name: string, select: Select[]) =>
-      removeFromChangeSet(core, s, { branch, name }, select),
-    changeSets: (branch: string) => changeSetsOf(db, s, branch),
+      removeFromChangeSet(own, branch, name, select),
+    changeSets: (branch: string) => changeSetsOf(own, branch),
     publishChangeSet: (branch: string, name: string, o?: { message?: string }) =>
-      publishChangeSet(core, s, { branch, name }, o),
-    dropChangeSet: (branch: string, name: string, o?: { revert?: boolean }) =>
-      dropChangeSet(core, s, { branch, name }, o),
+      publishChangeSet(own, branch, name, o),
+    dropChangeSet: (branch: string, name: string, o?: { revert?: boolean }) => dropChangeSet(own, branch, name, o),
 
     put: (branch: string, name: string, id: string, data: unknown, o: PutExpect = {}) =>
       writeRows(core, s, branch, 'put', name, [{ id, data, ...o }]).then(one),
@@ -187,12 +186,11 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
       findAt(core, s, at, definition, o && checked(o, VALUE_FIELDS)),
 
     // One committed revision as a folder (packages export/); a package into a Draft (packages import/), as a job.
-    export: (at: At, dir: string, o?: { filesUrl?: string }) =>
-      exported(core, s, at, { project: projectName, dir, filesUrl: o?.filesUrl }),
+    export: (at: At, dir: string, o?: { filesUrl?: string }) => exported(own, at, dir, o),
     import: (branch: string, dir: string, digest: string, o: Wait = {}) =>
-      packaged(core, s, { branch, args: { dir, digest, exact: true } }, o),
+      packaged(own, branch, { dir, digest, exact: true }, o),
     apply: (branch: string, dir: string, digest: string, { wait, ...o }: ApplyOptions = {}) =>
-      packaged(core, s, { branch, args: { dir, digest, ...o } }, { wait }),
+      packaged(own, branch, { dir, digest, ...o }, { wait }),
 
     ensureIndex: async (name: string, path: Path, kind: 'sort' | 'search' = 'sort') => {
       await ensureIndex(core, s, { table: name, path, kind });

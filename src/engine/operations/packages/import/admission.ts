@@ -8,8 +8,9 @@ import type { Args } from './types.ts';
 // In the enqueue transaction (the branch locked exclusively): the manifest, the target's state, the options.
 export async function admitImport(ctx: Ctx, args: Args): Promise<Enqueue> {
   const m = manifest(args.dir, args.digest);
+  const tables = new Set(m.parts.map((p) => p.table));
   await refuseTarget(ctx, args);
-  refuseOptions(args, new Set(m.parts.map((p) => p.table)));
+  refuseOptions(args, tables);
   return { kind: args.exact ? 'import' : 'apply', args };
 }
 

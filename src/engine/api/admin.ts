@@ -8,10 +8,9 @@ import { afterCommit, projectRetention } from '../operations/retention/index.ts'
 import {
   commitDraft,
   insertProject,
-  listed,
   liveProject,
   lockDraft,
-  projectList,
+  projects,
   revisionOf,
 } from '../versioning/branches/index.ts';
 import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../data/tables/catalog.ts';
@@ -36,7 +35,7 @@ export async function newProject(schemas: Schemas, q: Q, name: string, root = 'm
 export function admin(core: Core) {
   const { db, schemas, inTx, work } = core;
   return {
-    projects: async (o: { deleted?: boolean } = {}) => (await projectList(db, !!o.deleted)).rows.map(listed),
+    projects: (o: { deleted?: boolean } = {}) => projects(db, !!o.deleted),
     // The project, its first branch and the seed in its Draft (definitions, then tables, through the write path), in one
     // transaction: a refused seed leaves no project. Built-ins of the seed are skipped: the project has the engine's.
     createProject: (name: string, { root = 'main', ...seed }: NewProject = {}) =>

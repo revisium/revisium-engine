@@ -153,3 +153,24 @@ void test('a package of the format before kinds (format 2) is refused at its hea
   writeFileSync(join(dir, 'manifest.json'), text);
   await refusedImport(root, 'a package of format 2', { dir, digest: sha(text) }, 'unsupported', /revisium.export 2/);
 });
+
+// The package is read whole before the target is checked: a manifest without parts fails the import as a package
+// error even into a Draft with changes, which alone would be refused invalid_state.
+void test('a manifest without parts is refused before the Draft with changes is', async () => {
+  const root = await engine();
+  await root.createProject('partless', { tables: { authors: obj({ name: str }) } });
+  const source = await root.project('partless');
+  await source.put('main', 'authors', 'tolstoy', { name: 'Leo Tolstoy' });
+  const { rev } = await source.commit('main');
+  const dir = join(tmpdir(), `revisium-special-${process.pid}-partless`);
+  await source.export({ rev }, dir);
+  const { parts: _, ...manifest } = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  const text = JSON.stringify(manifest, null, 2);
+  writeFileSync(join(dir, 'manifest.json'), text);
+  await source.put('main', 'authors', 'pushkin', { name: 'Alexander Pushkin' });
+  await assert.rejects(source.apply('main', dir, sha(text)), (x: Error & { code?: string }) => {
+    assert.notEqual(x.code, 'invalid_state');
+    assert.ok(x instanceof TypeError, String(x));
+    return true;
+  });
+});

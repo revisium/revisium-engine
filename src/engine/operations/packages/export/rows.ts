@@ -15,11 +15,16 @@ export type Exporting = {
   engine: Uses;
   q: Q;
   p: Point;
-  dir: string;
-  filesUrl?: string;
+  out: Output;
   files: Writer;
   bytes: number;
 };
+
+// `filesUrl`: the base of the files' relative urls.
+export type ExportOptions = { filesUrl?: string };
+
+// Where a package is written, and how.
+export type Output = { dir: string; o: ExportOptions };
 
 type Rows = Awaited<ReturnType<typeof listRows>>;
 
@@ -35,7 +40,7 @@ export async function exportTable(e: Exporting, t: Compiled) {
     ]);
   }
 
-  const pieces = [piece(e.dir, t.name, 1)];
+  const pieces = [piece(e.out.dir, t.name, 1)];
   let rows = await listRows(e.q, e.p, t.uid, { after: null, limit: PAGE });
   while (rows.length) {
     await exportPage(e, t, pieces, rows);
@@ -58,7 +63,7 @@ async function exportPage(e: Exporting, t: Compiled, pieces: Writer[], rows: Row
   }));
   for (let i = 0, room; i < lines.length; i += room) {
     if (pieces.at(-1)!.out.lines === PIECE) {
-      pieces.push(piece(e.dir, t.name, pieces.length + 1));
+      pieces.push(piece(e.out.dir, t.name, pieces.length + 1));
     }
 
     room = PIECE - pieces.at(-1)!.out.lines;
@@ -74,7 +79,7 @@ function filesOf(e: Exporting, t: Compiled, rows: Rows) {
   for (const r of rows) {
     for (const { key: _, url, ...a } of assetsIn(e.engine.plugins, t.nodes, r.data)) {
       e.bytes += Number(a.size) || 0;
-      lines.push({ ...a, urls: urlsOf(url, e.filesUrl), table: t.name, id: r.id });
+      lines.push({ ...a, urls: urlsOf(url, e.out.o), table: t.name, id: r.id });
     }
   }
 
@@ -82,7 +87,7 @@ function filesOf(e: Exporting, t: Compiled, rows: Rows) {
 }
 
 // A relative url is taken against the files' base.
-function urlsOf(url: string | undefined, filesUrl: string | undefined): string[] {
+function urlsOf(url: string | undefined, o: ExportOptions): string[] {
   if (!url) {
     return [];
   }
@@ -91,5 +96,5 @@ function urlsOf(url: string | undefined, filesUrl: string | undefined): string[]
     return [url];
   }
 
-  return [(filesUrl ?? '') + url];
+  return [(o.filesUrl ?? '') + url];
 }

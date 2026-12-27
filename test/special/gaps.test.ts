@@ -226,3 +226,32 @@ void test('a partial commit of an unknown table is not_found before any schema o
     await e.close();
   }
 });
+
+// The selection is the one given when the commit was called: a caller that drops it while the commit waits for the
+// branch lock still gets a partial commit, never the whole Draft.
+void test('a partial commit stays partial when the caller drops `select` while it waits for the branch lock', async () => {
+  const root = await engine();
+  await root.createProject('select-kept', { tables: { lamps: obj({ price: num }) } });
+  const p = await root.project('select-kept');
+  await p.commit('main');
+  await p.put('main', 'lamps', 'lamp', { price: 1 });
+  await p.put('main', 'lamps', 'desk', { price: 2 });
+  const [{ id }] = await q(
+    `select b.id from branch b join project p on p.id = b.project where p.name = 'select-kept' and b.name = 'main'`,
+  );
+  const holder = await side().connect();
+  await holder.query('begin');
+  await holder.query('select from branch where id = $1 for update', [id]);
+  const o: { select?: { table: string; id: string }[] } = { select: [{ table: 'lamps', id: 'lamp' }] };
+  const committing = p.commit('main', o);
+  const waiting = `select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+  await until('the commit waits for the branch row', async () => (await q(waiting)).length > 0);
+  delete o.select;
+  await holder.query('commit');
+  holder.release();
+  await committing;
+  const head = { branch: 'main', at: 'head' } as const;
+  assert.equal((await p.get(head, 'lamps', 'lamp'))?.id, 'lamp');
+  assert.equal(await p.get(head, 'lamps', 'desk'), null, 'the row outside the selection stays in the Draft');
+  assert.equal((await p.get({ branch: 'main', at: 'draft' }, 'lamps', 'desk'))?.id, 'desk');
+});

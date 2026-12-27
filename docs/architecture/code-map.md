@@ -116,7 +116,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/text.ts    `seen`: visibility as SQL text for SQL composed as text; unit test text.test.ts
     branches/          projects, branches, Head and Draft, lineage, revisions; entry index.ts (re-exports only)
       projects.ts      `alive`: a live project, else not_found
-      listing.ts       the branch list (`branches`, `branchInfo`), `listed` (deletedAt once deleted)
+      listing.ts       the branch list (`branches`, `branchInfo`), the project list (`projects`); deletedAt once deleted
       locks.ts         `lockDraft` (the `expectDraft` check through calls), `sourcePoint` (a merge's source held)
       revisions.ts     `revisions` (a branch's revisions, newest first), `revisionOf` (one revision with its next and forks)
       cursor.ts        `revisionBefore`: the revision a history or revisions page continues before
@@ -307,21 +307,23 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
     packages/          export and import of a package; entry index.ts
       format.ts        the package format: its version, piece paths, a part's checksum, a catalog line's kind, the
                        assets the plugins find in a row, an ambiguous field path refused; unit test format.test.ts
+      types.ts         Handle (the project the operations act in), Named (with its name, an export's source)
       export/          export: a revision as a package (manifest, catalog, row pieces in id order, files)
         export.ts      `exported`: one committed revision in one snapshot, the catalog part, the manifest last
-        rows.ts        a table's rows into pieces a page at a time (lossy numbers refused), the files they hold
+        rows.ts        a table's rows into pieces a page at a time (lossy numbers refused), the files they hold;
+                       Output (the folder and the options)
         part.ts        a part written in batches with its size, line count and checksum
       import/          import and apply: the `import` and `apply` job kinds
         packaged.ts    `packaged`: a package into a Draft as a waited job
         admission.ts   `admitImport`: the manifest, the target's state and the options, refused when the job is enqueued
-        importer.ts    `importer`: the kind; its order of passes
+        importer.ts    `importer`: the kind and the handler of each pass
         start.ts       the start at G: the package checked, the catalog matched and staged, the migration, the plan
         package.ts     the package read from its folder: the manifest by its checksum, a part's lines, its completeness
         catalog.ts     catalog lines checked, built-ins compared, entries matched (uid, then name), x-ids aligned
         staging.ts     the catalog at G: renames first, new entries written, a table's moves through the write path
-        plan.ts        the report's catalog part, the passes in order
+        plan.ts        the report's catalog part, the passes in order; unit test plan.test.ts
         load.ts        `load`: a piece raw at G under derived uids
-        reconcile.ts   `reconcile`: adoption, clashes, the mirror's removal plan
+        reconcile.ts   `reconcile`: rows of another table, adoption, clashes, the mirror's removal plan
         rows.ts        `encode`, `unstage`, the mirror's `remove`
         schemas.ts     `schemas`: the staged schemas verified, the file list counted
         report.ts      `report`: the rows per table counted from G
@@ -389,10 +391,11 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/family.ts  a branch with its descendants, deleted ancestors, a project and its branches locked
       store/purge.ts   a request naming a job, the purge job, versions in chunks, the last step
       store/keep.ts    the keep rule (one statement)
-      store/squash.ts  the deciding step, the two-pass sweep
+      store/squash.ts  the deciding step, the two-pass sweep; its performance test squash.perf.test.ts (opt-in:
+                       RETENTION_PERF_URL), a chunk's work flat along the sweep
       store/seal.ts    the unsealed range, a seal chunk, the mark moved
     drafts/            full commit and revert, composed from the parts below; entry index.ts
-      types.ts         Uses, Locked (a Draft the caller locked), ChangeSet
+      types.ts         Uses, Handle (the project the operations act in), Locked (a Draft the caller locked)
       fork.ts          `fork`: a branch at a revision
       commit.ts        `commit`: whole, or a selection
       revert.ts        `revert`: whole by detach (a job, refused while a job runs), or a selection in the call

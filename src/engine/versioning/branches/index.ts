@@ -1,11 +1,11 @@
 export { alive } from './projects.ts';
-export { branchInfo, branches, listed } from './listing.ts';
+export { branchInfo, branches, projects } from './listing.ts';
 export { revisionOf, revisions } from './revisions.ts';
 export { revisionBefore } from './cursor.ts';
 export { isAncestorPoint } from './store/revisions.ts';
 export { lockDraft, sourcePoint } from './locks.ts';
 export { LONG, SHORT, fence, lockBranch } from './store/locks.ts';
-export { insertProject, liveProject, projectList } from './store/projects.ts';
+export { insertProject, liveProject } from './store/projects.ts';
 export { markDeleted, markRestored, softDeleteProject, softRestoreProject } from './store/deletion.ts';
 export { insertFork, projectOf } from './store/branches.ts';
 export { commitDraft, forgetDraft, insertRev, moveHead, revertDraft, switchDraft } from './store/pointers.ts';

@@ -38,28 +38,24 @@ function changeOf(name: string, matched: boolean, docs: Record<string, object>) 
   return 'none';
 }
 
+// Every pass of an import, in order; joined by concat, as a table list may be too long to spread into a call.
 export function passesOf(m: Manifest, a: Args, { loaded, migrated, fresh, written }: TableSets): Pass[] {
-  const passes: Pass[] = loaded.flatMap((t) => pieces(m, t.name).map((part) => ({ ...t, step: 'load', part })));
-  if (!a.exact) {
-    passes.push(...each(loaded, 'reconcile'));
-  }
-
-  passes.push(...each(loaded, 'encode'));
-  if (!a.exact) {
-    passes.push(...each(fresh, 'unstage'));
-  }
-
-  passes.push(...each(migrated, 'transform'), ...one('schemas'), ...each(written, 'derive'));
-  if (a.mirror) {
-    passes.push(...one('remove'));
-  }
-
-  passes.push(...one('drain'));
-  if (!a.exact) {
-    passes.push(...one('unstage'), ...one('report'));
-  }
-
-  return passes;
+  const loads: Pass[] = loaded.flatMap((t) => pieces(m, t.name).map((part) => ({ ...t, step: 'load', part })));
+  const reconciles = a.exact ? [] : each(loaded, 'reconcile');
+  const unstages = a.exact ? [] : each(fresh, 'unstage');
+  const removal = a.mirror ? one('remove') : [];
+  const closing = a.exact ? [] : one('unstage').concat(one('report'));
+  return loads.concat(
+    reconciles,
+    each(loaded, 'encode'),
+    unstages,
+    each(migrated, 'transform'),
+    one('schemas'),
+    each(written, 'derive'),
+    removal,
+    one('drain'),
+    closing,
+  );
 }
 
 const each = (tables: Written, step: string) => tables.map((t) => ({ ...t, step }));

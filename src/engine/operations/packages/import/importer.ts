@@ -1,10 +1,6 @@
-// Import and apply: a package into the Draft of a branch, as one job of kind `import`
-// (generations). `import` takes an empty project and keeps every date (`exact`); `apply` takes one with content. The job:
-// `start` (the package complete, the catalog matched and staged at G, changed documents through the document front and
-// `migrate`) → `load` per piece (raw, at G) → `reconcile` per table (an apply: adoption by id, refusals, the mirror's
-// rows) → `encode` per table (names → uids) → `unstage` (rows equal to the Draft's leave) → `transform` (rows only the
-// target has take a changed schema) → `schemas` (their `after` hooks) → `derive` (the write path, `restore`) → `remove`
-// (mirror) → `drain` → `unstage` again → `report`; then the switch. Writes without hooks happen only at G, before `derive`.
+// Import and apply: a package into the Draft of a branch, as one generations job of kind `import` (an empty project,
+// every date kept: `exact`) or `apply` (one with content). Its passes, in order: plan.ts. Writes without hooks happen
+// only at G, before `derive`.
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Job } from '../../../runtime/jobs/index.ts';
 import type { Kind, Row } from '../../../runtime/generations/index.ts';

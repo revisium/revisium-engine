@@ -7,13 +7,12 @@ import { revertJob } from '../../runtime/jobs/index.ts';
 import { tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { LONG, fence, forgetDraft, revertDraft } from '../../versioning/branches/index.ts';
 import { part, revertPart } from './part.ts';
-import type { Uses } from './types.ts';
+import type { Handle } from './types.ts';
 
 // Detaches the Draft's versions (rows, schemas, migration, unfinished jobs) at once; a job deletes them, waited for. A
 // partial revert (`select`) finishes in the call: no job.
 export async function revert(
-  engine: Uses,
-  s: Scope,
+  { engine, s }: Handle,
   branch: string,
   o: { select?: Select[] } & Wait = {},
 ): Promise<Operation> {

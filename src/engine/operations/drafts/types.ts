@@ -25,4 +25,5 @@ export type Uses = {
 // The Draft `p` of branch `branch` of project `s`, locked and admitted by the caller.
 export type Locked = { s: Scope; branch: string; p: Point };
 
-export type ChangeSet = { branch: string; name: string };
+// The project a handle's Draft operations act in, with the parts they use.
+export type Handle = { engine: Uses; s: Scope };

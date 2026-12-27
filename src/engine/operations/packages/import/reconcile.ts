@@ -6,13 +6,14 @@ import { adopt, clashing, ofOtherTable, onlyTarget } from '../store/reconcile.ts
 
 const MIRROR_CAP = 10_000;
 
-// An apply, per loaded table: a package row with no version below re-keyed onto the row holding its id that the package
-// does not match (adoption: its uid and `created` kept); then refused: a row of another table of the target, an id held by
-// a row the package does not match; `mirror`: rows only the target has are planned for removal.
+// An apply, per loaded table: refused when a package row belongs to another table of the target; then adoption; then
+// refused when an id is held by a row the package does not match; `mirror`: rows only the target has are planned for
+// removal.
 export async function reconcile(ctx: Ctx, job: Job, pass: Pass) {
   await freshStatistics(ctx.q); // the loads may have doubled the table: plan the passes on its new size
   const q = ctx.q;
   const named = (rs: { id: string }[]) => rs.map((r) => ({ table: pass.name, id: r.id }));
+  // By the package's own uids, before adoption re-keys any of them.
   const other = await ofOtherTable(q, job, pass.tbl);
   if (other.length) {
     throw new EngineError(
@@ -24,6 +25,7 @@ export async function reconcile(ctx: Ctx, job: Job, pass: Pass) {
 
   const adopted = await adopt(q, job, pass.tbl);
   job.plan.report.rows[pass.name].adopted += adopted.length;
+  // After adoption, which takes the Draft rows that would clash otherwise.
   const clash = await clashing(q, job, pass.tbl);
   if (clash.length) {
     throw new EngineError(

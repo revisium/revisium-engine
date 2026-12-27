@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { ENGINE, FORMAT, SNAPSHOT, stamps, transaction } from '../../../foundation/db/index.ts';
 import type { Storage } from '../storage.ts';
-import { refused } from './refused.ts';
+import { EngineError } from '../../../foundation/types/types.ts';
 
 export function firstUse(db: pg.Pool, storages: Storage[]) {
   const own = [[ENGINE, FORMAT], ...storages.map((s) => [s.name, s.format])].map(String).sort();
@@ -13,7 +13,10 @@ export function firstUse(db: pg.Pool, storages: Storage[]) {
       }
       const stamped = [...((await transaction(db, stamps, SNAPSHOT)) ?? [])].map(String).sort();
       if (String(stamped) !== String(own)) {
-        throw refused(`the database's formats [${stamped.join('; ')}] are not this engine's [${own.join('; ')}]: init`);
+        throw new EngineError(
+          'unsupported',
+          `the database's formats [${stamped.join('; ')}] are not this engine's [${own.join('; ')}]: init`,
+        );
       }
       passed = true;
     },

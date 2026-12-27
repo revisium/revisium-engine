@@ -18,8 +18,8 @@ Where things are documented:
   engine is. `docs/OPERATIONS.md`: running it.
 - `docs/architecture/code-map.md`, `code-map-rules.md`, `code-map-plugins.md`: the code map. Every source file is named
   there; `tools/codemap.sh` checks it.
-- `docs/EXPORT.md` (packages), `docs/RETENTION.md` (retention): two parts listed in the entry page. `docs/architecture/plugins.md`: the plugin contract,
-  internal (not a public API in 1.0).
+- `docs/EXPORT.md` (packages), `docs/RETENTION.md` (retention): two parts listed in the entry page.
+  `docs/architecture/plugins.md` and `owned-storage.md`: the plugin contract, internal (not a public API in 1.0).
 
 ## How the docs are written
 - English, plain words, short sentences, active voice.

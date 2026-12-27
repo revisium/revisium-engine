@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 
-const CONTRACT = ['project', 'branch', 'lineage', 'rev', 'ver', 'job']; // docs/architecture/plugins.md, owned storage
+const CONTRACT = ['project', 'branch', 'lineage', 'rev', 'ver', 'job']; // docs/architecture/owned-storage.md
 const tablesIn = (file: string) =>
   [...readFileSync(file, 'utf8').matchAll(/create\s+(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?(\w+)/gi)].map(
     (m) => m[1].toLowerCase(),

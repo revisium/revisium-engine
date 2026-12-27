@@ -165,7 +165,6 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       owners/upgrade.ts what `init` runs for each owner, every owner checked before any runs; owners of one name refused
       owners/first-use.ts the check before an engine's first call and its worker's first job
       owners/upkeep.ts an owner's upkeep step queued as a keyed job, the job kind `owner` that runs it
-      owners/refused.ts the refusal of an owner's state (`unsupported`)
     draft-guard/       which operation a Draft state admits; entry index.ts (re-exports only)
       guards.ts        the guard table: one row per public operation → the Draft states that refuse it; Guarded
       rules.ts         the Draft states that refuse: an unfinished job, a migration, a change of many rows, stale tables

@@ -1,6 +1,6 @@
 import type { Rule } from './rules.ts';
 
-const GUARDS = {
+export const GUARDS = {
   put: [],
   putMany: [],
   rename: [],
@@ -37,5 +37,3 @@ const GUARDS = {
 } satisfies Record<string, Rule[]>;
 
 export type Guarded = keyof typeof GUARDS;
-
-export const rulesOf = (op: Guarded) => GUARDS[op] as Rule[];

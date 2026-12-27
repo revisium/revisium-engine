@@ -1343,7 +1343,10 @@ revert first).
   names (`unsupported`); any row, package or target, the new schema refuses (named).
 
 ### Both
-While an import or apply runs, every write to the branch is `job_pending`; reads are served. A request id makes a retry
+An import or apply is refused, nothing queued: while the branch has an unfinished job (`job_pending`), while a
+migration job is queued or running (`job_pending`) or the Draft holds a migration (`migration_pending`), and while the
+Draft has stale tables (`stale`, §10). While an import or apply runs, every write to the branch is `job_pending`; reads
+are served. A request id makes a retry
 return the same job even when the folder is gone (`wait` is not part of the call; the digest and other options are).
 The job reads the folder in several steps: until it ends, every instance that runs a worker needs the folder at the
 same path.

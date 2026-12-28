@@ -152,7 +152,7 @@ apply, the first wins: [refusal precedence](#api-rules), rule 16.
 | `conflict` | concurrency only: an expected version differs; the `expectDraft` version moved; a request id reused for another call |
 | `exists` | a name or id is taken (table, definition, branch, project, change set, a row on `rename`/`copy`, a file key); a row already in another change set; an id given twice in one write |
 | `in_use` | a removal of something others use; `subjects` = the users (a definition: tables; a linked table: the linking tables; a linked row: its referrers; a field: the index (`{ table }`) or formula (`{ table, path }`) reading it; a branch: the branches below) |
-| `invalid_state` | the target is not in the state the call needs: `import` into content, `apply` on an edited Draft, deleting `main` or `default`, purging a live branch or project, restoring under a deleted ancestor, `squash` with no policy, a purge a stored request names |
+| `invalid_state` | the target is not in the state the call needs: `import` into content, `apply` on an edited Draft, deleting `main` or `default`, purging a live branch or project, restoring under a deleted ancestor, `squash` with no policy, a purge a stored request names, a `removeMany` job saved by an earlier build (run it again) |
 | `too_large` | over a cap; the message names it (every cap: [Limits](#limits)) |
 | `invalid_data` | data does not match the schema; a schema or formula that cannot be accepted |
 | `migration_pending` | the Draft holds a migration (a queued or running one is `job_pending`) |

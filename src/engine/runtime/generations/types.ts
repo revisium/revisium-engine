@@ -2,7 +2,7 @@ import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/index.ts';
 import type { Put, Q } from '../../foundation/db/index.ts';
-import type { Ctx, CtxOf, Found, Storage } from '../plugin-host/index.ts';
+import type { Ctx, CtxOf, Event, Found, Storage } from '../plugin-host/index.ts';
 import type { Job, JobKind, Pass, Plan } from '../jobs/index.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };
@@ -29,6 +29,11 @@ export type Kind = JobKind & {
   change?(job: Job, r: Row): Row | null;
   // The hooks see every scanned row, not only the changed ones.
   every?: boolean;
+  // The matching rows a replay removes are staged; `drained` gets their removal events once the drain is replayed.
+  stagesReplayed?(job: Job): boolean;
+  drained?(ctx: Ctx, job: Job, staged: Event[]): Promise<void>;
+  // Throws when the saved plan is not one this build makes (before any step of it runs).
+  checkPlan?(job: Job): void;
   // Its own passes: the next cursor, null when done.
   steps?: Record<string, (ctx: Ctx, job: Job, pass: Pass) => Promise<string | null>>;
   // What its rows events say besides the rows.
@@ -54,8 +59,8 @@ export type Path = {
       ctx: Ctx,
       parts: { name: string; was: Found[]; out: (Put | null)[] }[],
       o: { all?: boolean; staged?: boolean; bad?: Select[]; event?: object },
-    ): Promise<number>;
-    write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<number>;
+    ): Promise<{ written: number; staged: Event[] }>;
+    write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<string[]>;
   };
   dropOrphanIndexes(db: pg.Pool, tables: string[]): Promise<void>;
 };

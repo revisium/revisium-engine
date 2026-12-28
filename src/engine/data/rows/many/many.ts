@@ -47,7 +47,7 @@ async function changeInDraft(engine: Uses, ctx: Ctx, { op, name, rows, how }: Ma
   if (!changedNow) {
     return ctx.enqueue({ kind: op, tables: [t.uid], args });
   }
-  const written = await engine.path.replace(ctx, [
+  const { written } = await engine.path.replace(ctx, [
     { name, was: found, out: found.map((r) => changeRow(args, r as any)) },
   ]);
   if (op !== 'patch') {

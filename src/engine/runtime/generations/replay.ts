@@ -2,6 +2,7 @@ import { EngineError, FIRST_N } from '../../foundation/types/index.ts';
 import { releaseSavepoint } from '../../foundation/db/index.ts';
 import { rollbackToSavepoint, savepoint } from '../../versioning/calls/index.ts';
 import { CATALOG, rowsAt } from '../../versioning/versions/index.ts';
+import type { Event } from '../plugin-host/index.ts';
 import type { Step } from './types.ts';
 import { apply } from './passes.ts';
 import { castFailed, listFailing } from './failing.ts';
@@ -15,12 +16,17 @@ type Taken = { own: Set<string>; draft: Map<string, { id: string | null }>; grou
 type Group = { tbl: string; uids: string[] };
 
 // Replays recorded rows (up to `limit`) per table. A group that refuses goes back to the queue (its rows may wait for
-// others), except in the switch's `final` drain, where it fails the job; a preview lists its rows.
+// others), except in the switch's `final` drain, where it fails the job; a preview lists its rows. The kind gets the
+// removals of matching rows the replayed groups staged.
 export async function drain(s: Step, limit: number, final: boolean): Promise<number> {
   const rows = await takeDirty(s.ctx.q, s.job.id, limit);
   const taken = await takenRows(s, rows);
+  const staged: Event[] = [];
   for (const [tbl, uids] of taken.groups) {
-    await replayGroup(s, { tbl, uids }, taken, final);
+    staged.push(...(await replayGroup(s, { tbl, uids }, taken, final)));
+  }
+  if (staged.length) {
+    await s.kind.drained?.(s.ctx, s.job, staged);
   }
   return rows.length;
 }
@@ -38,12 +44,13 @@ async function takenRows({ ctx, job }: Step, rows: { uid: string; own: boolean }
   return { own, draft, groups };
 }
 
-async function replayGroup(s: Step, group: Group, taken: Taken, final: boolean) {
+async function replayGroup(s: Step, group: Group, taken: Taken, final: boolean): Promise<Event[]> {
   const { ctx, job } = s;
   const mark = await savepoint(ctx.q);
   try {
-    await replay(s, group, taken);
+    const staged = await replay(s, group, taken);
     await releaseSavepoint(ctx.q);
+    return staged;
   } catch (e) {
     const failsJob = !(e instanceof EngineError) || (final && !job.dry);
     if (failsJob) {
@@ -55,12 +62,14 @@ async function replayGroup(s: Step, group: Group, taken: Taken, final: boolean) 
     } else {
       await requeueDirty(ctx.q, job.id, group.uids, [...taken.own]);
     }
+    return [];
   }
 }
 
 // Rows a user removed at D are removed at G; the others they wrote are copied into G (in the new shape) and go through
-// the whole pipeline; recorded dependants are recomputed, written when they change, never changed again.
-async function replay(s: Step, { tbl, uids }: Group, { own, draft }: Taken) {
+// the whole pipeline; recorded dependants are recomputed, written when they change, never changed again. Returns the
+// removals of matching rows it staged, when the kind stages them.
+async function replay(s: Step, { tbl, uids }: Group, { own, draft }: Taken): Promise<Event[]> {
   const isGone = (u: string) => own.has(u) && draft.get(u)?.id === null;
   const name = await tableName(s, tbl);
   if (name) {
@@ -68,17 +77,17 @@ async function replay(s: Step, { tbl, uids }: Group, { own, draft }: Taken) {
   }
   await copyWritten(s, { tbl, uids: uids.filter((u) => own.has(u) && !isGone(u)) }, name);
   if (!name) {
-    return;
+    return [];
   }
   const rows = await atG(
     s,
     uids.filter((u) => !isGone(u)),
   );
-  await apply(
+  const staged = await apply(
     s,
     name,
     rows.filter((r) => own.has(r.uid)),
-    { all: true },
+    { all: true, staged: !!s.kind.stagesReplayed?.(s.job) },
   );
   await apply(
     s,
@@ -86,6 +95,8 @@ async function replay(s: Step, { tbl, uids }: Group, { own, draft }: Taken) {
     rows.filter((r) => !own.has(r.uid)).map((r) => ({ ...r, hit: false })),
     { all: false },
   );
+
+  return staged;
 }
 
 // None for the catalog.

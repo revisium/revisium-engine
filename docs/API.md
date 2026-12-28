@@ -152,7 +152,7 @@ apply, the first wins: [refusal precedence](#api-rules), rule 16.
 | `conflict` | concurrency only: an expected version differs; the `expectDraft` version moved; a request id reused for another call |
 | `exists` | a name or id is taken (table, definition, branch, project, change set, a row on `rename`/`copy`, a file key); a row already in another change set; an id given twice in one write |
 | `in_use` | a removal of something others use; `subjects` = the users (a definition: tables; a linked table: the linking tables; a linked row: its referrers; a field: the index (`{ table }`) or formula (`{ table, path }`) reading it; a branch: the branches below) |
-| `invalid_state` | the target is not in the state the call needs: `import` into content, `apply` on an edited Draft, deleting `main` or `default`, purging a live branch or project, restoring under a deleted ancestor, `squash` with no policy, a purge a stored request names |
+| `invalid_state` | the target is not in the state the call needs: `import` into content, `apply` on an edited Draft, deleting `main` or `default`, purging a live branch or project, restoring under a deleted ancestor, `squash` with no policy, a purge a stored request names, a `removeMany` job saved by an earlier build (run it again) |
 | `too_large` | over a cap; the message names it (every cap: [Limits](#limits)) |
 | `invalid_data` | data does not match the schema; a schema or formula that cannot be accepted |
 | `migration_pending` | the Draft holds a migration (a queued or running one is `job_pending`) |
@@ -1098,8 +1098,8 @@ holding it: the use must be an array's items or lie inside them (at `tags[]` the
 the `lines` item; at `details.author` it is `unsupported`). Repaired rows are written in the same call, validated whole
 (a repair that breaks the row, e.g. below `minItems`, refuses the removal naming the row; formulas follow); more
 rows to repair than [Limits](#limits) allows is `too_large` with the count of rows. The removals written together
-(a `batch`, an inline `removeMany`) count as one: a row referring to several of them counts once. `restrict` is checked
-first, across all of them: a referrer under it refuses `in_use` however many rows there are to repair. Rows removed together may link each other. Deleting a table some
+(a `batch`, a `removeMany` in the call or as a job, its replays included) count as one: a row referring to several of
+them counts once. `restrict` is checked first, across all of them: a referrer under it refuses `in_use` however many rows there are to repair. Rows removed together may link each other. Deleting a table some
 schema links to is `in_use`, naming the linking tables, even with no rows.
 
 **Migration**: a field that becomes a link (a plain string written as a `builtin:Link` use, keeping its id or its
@@ -1567,7 +1567,8 @@ Every cap and default size of the engine, in one place; the other pages link her
 | Rows in one `putMany` or `batch`; ids in one id list (`patchMany`, `removeMany`) | 2,000 | `too_large` |
 | Rows `patchMany` / `removeMany` change inside the call | 500 | the call runs a job of its kind |
 | Formula dependants of a write recomputed in its transaction | 500 | a `recompute` job, named in `pending` |
-| Referring rows the removals written together repair (`clear`, `remove-item`; a row holding several references counts once) | 500 | `too_large` with the count |
+| Referring rows the removals written together repair (`clear`, `remove-item`; a row holding several references counts once; a `removeMany` job: all its rows, its replays included) | 500 | `too_large` with the count |
+| Linked rows whose `restrict` referrers an `in_use` refusal of a row removal reads, in the call or by a job (the first by id; at most 501 referrers each; its `subjects`: the first of those) | 501 | the later linked rows' referrers go unnamed |
 | Rows a `mirror` apply removes one by one (tables dropped as tables do not count) | 10,000 | `too_large` |
 | Versions of a table before it is big (`scanLimit`, a `create` option) | 10,000 | unserved queries and counts `scan_refused` |
 | Versions a `find` reads | `scanLimit` | `scan_refused` |

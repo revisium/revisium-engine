@@ -97,7 +97,18 @@ such as falling below `minItems`, refuses the removal naming that row; formulas 
 repair than [Limits](../API.md#limits) allows is `too_large`, naming their count; a row that holds several references
 counts once. The removals of one write (a `batch`, an inline `removeMany`) are counted together: `refs` stages each
 row removal in `before` and checks them all at the first removal verified, `restrict` across all of them before any
-count, and the count across all of them before any repair. Rows removed together (a `batch`, `removeMany`) may link each other.
+count, and the count across all of them before any repair. A `removeMany` job is one removal too: after its rows are
+removed, one statement over all of them reads the `restrict` referrers to name and the rows to repair; `in_use` first,
+then `too_large`, each naming the first removed row by id, as the call does; else each referring row is written once,
+against all of them: each table's rows read again by uid just before its write, the removed rows they hold asked
+1,000 values at a time (a replay's: its own removed uids). The job keeps the uids storage wrote in its plan, with the
+mark that its removals are decided, then verifies them page by page without `refs` checking them again; a plan this
+build did not save fails the job (`invalid_state`), its generation discarded. The job holds the rows it repairs as a
+removal in the call does, so its memory bound is the call's. The rows a replay removes are checked the same way after
+each replay, probed by their own uids, the rows repaired before (by uid) counted with them; writes made at the Draft
+meanwhile are judged when replayed ([jobs](jobs.md#limits)). A row removal's `in_use` reads the referrers of its first
+501 linked rows; a table or field removal's, of every one. Rows removed together (a `batch`,
+`removeMany`) may link each other.
 
 Deleting a table that any schema links to is `in_use`, naming the linking tables, even with no rows. Its table
 references, and the field references of its fields, get their policy. A save or migration that removes a field

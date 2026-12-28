@@ -11,6 +11,7 @@ import { keepTimes } from './store/fold.ts';
 // The passes in order, then replays until few rows are left, then the switch.
 export async function advance(g: Generation, c: pg.PoolClient, job: Job) {
   const s = stepAt(g, c, job);
+  s.kind.checkPlan?.(job);
   const pass = job.plan.passes[job.pass];
   if (s.kind.keep?.(job)) {
     await keepTimes(c);

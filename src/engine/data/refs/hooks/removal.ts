@@ -1,14 +1,11 @@
-import { EngineError, type Backlink } from '../../../foundation/types/index.ts';
-import { seq, uniq } from '../../../foundation/kit/index.ts';
+import type { Backlink } from '../../../foundation/types/index.ts';
+import { seq } from '../../../foundation/kit/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Edge } from '../edges.ts';
-import { repair } from '../repair.ts';
+import { PAGE, REPAIRS } from '../cap.ts';
+import { linkedRefusal, tooManyRepairs } from '../refusals.ts';
+import { heldIn, writeRepaired } from '../repaired.ts';
 import type { Hooks, Removal, Removals } from './types.ts';
-
-// Referring rows the removals of one write repair (API.md, Limits).
-const REPAIRS = 500;
-
-const PAGE = REPAIRS + 1;
 
 type Uses = Pick<Hooks, 'edges' | 'write' | 'removals'>;
 
@@ -31,14 +28,7 @@ export async function repairReferrers({ edges, write, removals }: Uses, ctx: Ctx
   const checked = await checkedWrite(edges, removals, ctx, removal);
   const es = await edges.into(ctx, removal.table);
   const left = removal.uids.flatMap((u) => checked.referrers.get(u) ?? []);
-  const holds = (v: any) => removal.uids.includes(v) || removal.uids.includes(v?.row);
-  const tables = await ctx.tables();
-  for (const name of new Set(left.map((b) => b.table))) {
-    const ids = left.filter((b) => b.table === name).map((b) => b.id);
-    const found = await ctx.store.byId(tables.find((t) => t.name === name)!.uid, ids);
-    const fix = (data: unknown) => es.filter((f) => f.table === name).reduce(repair(holds), data);
-    await write(ctx, [{ name, rows: found.map((r) => ({ id: r.id, uid: r.uid, data: fix(r.data) })) }]);
-  }
+  await writeRepaired(write, ctx, left, { es, holds: heldIn(removal.uids) });
 }
 
 // The write this removal belongs to, its removals checked: the one checked already when it knows the removal, else
@@ -85,8 +75,7 @@ async function checkRemovals(edges: Hooks['edges'], ctx: Ctx, checked: Removals,
     await countReferringRows(ctx, checked, es, removal.uids);
   }
   if (checked.holders.size > REPAIRS) {
-    const { table, id } = targets[0].removal;
-    throw new EngineError('too_large', `${table}/${id}: ${checked.holders.size} rows to repair, over ${REPAIRS}`);
+    throw tooManyRepairs(targets[0].removal, checked.holders.size);
   }
 }
 
@@ -94,14 +83,36 @@ async function refuseRestricted(ctx: Ctx, removal: Removal, restricting: Edge[])
   if (!restricting.length) {
     return;
   }
-  const by = (await seq(removal.uids, (u) => ctx.store.referrers(restricting, u, undefined, PAGE))).flat();
+  const by = await linkedBy(ctx, removal, restricting);
   if (by.length) {
-    throw new EngineError(
-      'in_use',
-      `${removal.table}/${removal.id} is linked`,
-      uniq(by.map((b) => ({ table: b.table, id: b.id }))),
-    );
+    throw linkedRefusal(removal, by);
   }
+}
+
+// A row removal reads the referrers of its first `PAGE` linked rows (no read past them); a table or field removal
+// every one's.
+async function linkedBy(ctx: Ctx, removal: Removal, restricting: Edge[]) {
+  if (removal.of !== 'row') {
+    return (await seq(removal.uids, (u) => ctx.store.referrers(restricting, u, undefined, PAGE))).flat();
+  }
+
+  return firstLinked(ctx, removal.uids, restricting);
+}
+
+// The referrers of the first `PAGE` linked rows, in their order; no read past them.
+async function firstLinked(ctx: Ctx, uids: string[], restricting: Edge[]) {
+  const by: Backlink[] = [];
+  let linked = 0;
+  for (const u of uids) {
+    if (linked === PAGE) {
+      break;
+    }
+    const page = await ctx.store.referrers(restricting, u, undefined, PAGE);
+    linked += page.length ? 1 : 0;
+    by.push(...page);
+  }
+
+  return by;
 }
 
 // The referrers of each uid not counted yet, page by page: the distinct rows holding them, counted to the end so a

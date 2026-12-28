@@ -6,7 +6,7 @@ import { keyAt, type Key } from '../../versioning/keys/index.ts';
 import { noTable, type Schemas } from '../tables/index.ts';
 import type { Spec } from './entries.ts';
 import { tablesNamed, type NamedTable } from './store/catalog.ts';
-import { buildingJobs, registerIndexes } from './store/registry.ts';
+import { buildingJobs, byUid, registerIndexes } from './store/registry.ts';
 
 type EnsureRequest = { table: string; path: Path; kind: 'sort' | 'search' };
 
@@ -23,15 +23,16 @@ export async function ensureIndex(
   if (tables.length === 0) {
     throw noTable(request.table);
   }
-  // Typed in the schema as the branch that wrote it resolved it.
-  const keyOf = async (table: NamedTable) => {
-    const refs = await schemas.refsAt(db, { branch: table.branch, rev: table.seq });
+  // Typed in the schema as the branch that wrote it resolved it; read on the transaction's client, which holds the entries
+  // registered so far: another client could wait for one a writer holds while it waits for this transaction.
+  const keyOf = async (c: pg.PoolClient, table: NamedTable) => {
+    const refs = await schemas.refsAt(c, { branch: table.branch, rev: table.seq });
     return keyIn(schemas.treeOf(table.schema, refs).resolved, request.path);
   };
   // One transaction, so the whole call is one request.
   await writeTransaction(async (c) => {
-    for (const table of tables) {
-      await registerIndexes(c, table.branch, table.uid, [await specFor(request, () => keyOf(table))]);
+    for (const table of byUid(tables)) {
+      await registerIndexes(c, table.branch, table.uid, [await specFor(request, () => keyOf(c, table))]);
     }
   });
   // No `analyze` here: it deadlocks with a concurrent index build.

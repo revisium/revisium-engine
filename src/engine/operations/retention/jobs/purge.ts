@@ -7,7 +7,7 @@ import { dropVersions, purged } from '../store/purge.ts';
 // physical index of a table no catalog version is left of, dropped after the step's commit as a revert drops one; then
 // the owners' (contract/storage.ts) and the rest, in one transaction.
 export const purge = (storages: Storage[]): StepKind => ({
-  async step(q, job, lease) {
+  async step(q, job, renewal) {
     job.plan ??= { passes: [], tables: [] };
     const p = job.plan;
     const args = job.args as { branches: number[]; project?: number };
@@ -20,7 +20,7 @@ export const purge = (storages: Storage[]): StepKind => ({
 
     const ix = await orphanIndex(q, p.tables);
     if (ix) {
-      return () => dropOrphanIndex(q, ix, lease);
+      return () => dropOrphanIndex(q, renewal, ix);
     }
 
     for (const s of storages) {

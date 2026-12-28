@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { noted } from '../../versioning/calls/index.ts';
-import { saveJob, type Job, type Lease } from '../jobs/index.ts';
+import { saveJob, thenTriesCleared, type Job, type Renewal } from '../jobs/index.ts';
 import type { Generation } from './types.ts';
 import { advance } from './groups.ts';
 import type { Group } from './store/chunks.ts';
@@ -9,14 +9,14 @@ import { drop } from './store/fold.ts';
 
 // Deletes the job's rows, seq in (base, seq], a page per step (its group kept in the plan; a revert job has none); once
 // both passes are walked, the job ends. A revert's tables created in its Draft (`orphans`) lose their indexes first:
-// each walked step that finds one left drops them after its commit (a concurrent drop, under the job's lease, which
-// the worker renews), so a drop that failed, or a worker that died in it, runs again; the step that finds none ends it.
-export async function clean(g: Generation, c: pg.PoolClient, job: Job, lease: Lease) {
+// each walked step that finds one left drops them after its commit (a concurrent drop, each holding its index name under
+// the attempt's lease), so a drop that failed, or a worker that died in it, runs again; the step that finds none ends it.
+export async function clean(g: Generation, c: pg.PoolClient, job: Job, renewal: Renewal) {
   job.plan ??= { passes: [] };
   job.plan.clean ??= { lo: job.base, hi: job.seq!, pass: 0, cursor: null };
   const rows: Group = job.plan.clean;
   if (rows.walked) {
-    return orphansDroppedThenCleaned(g, c, job, lease);
+    return orphansDroppedThenCleaned(g, c, job, renewal);
   }
   const page = await drop(c, job.branch, rows);
   job.scanned += page.n;
@@ -31,10 +31,10 @@ export async function clean(g: Generation, c: pg.PoolClient, job: Job, lease: Le
   await saveJob(c, job);
 }
 
-async function orphansDroppedThenCleaned(g: Generation, c: pg.PoolClient, job: Job, lease: Lease) {
+async function orphansDroppedThenCleaned(g: Generation, c: pg.PoolClient, job: Job, renewal: Renewal) {
   const orphans: string[] = job.args.orphans ?? [];
   if (orphans.length && (await g.parts.orphanIndex(c, orphans))) {
-    return () => g.parts.dropOrphanIndexes(g.db, orphans, lease);
+    return thenTriesCleared(c, job.id, renewal.lease, () => g.parts.dropOrphanIndexes(c, renewal, orphans));
   }
   return cleaned(g, c, job);
 }

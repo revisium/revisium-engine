@@ -172,15 +172,42 @@ branch and revision. An index job builds each with `create index concurrently` a
   which `create index concurrently` waits for.
 - **Drops.** A revert that removes a table created in its Draft drops that table's indexes after its commit; a purge
   drops the indexes only its branches used after each step's commit; a partial revert, in the call, after its commit.
-  Each drop and the removal of its entry hold the same lease: a job's, which its worker renews, or the call's own
-  (`lease`, a `create` option). The call renews its own every quarter of it on a connection it takes before the first
-  drop, waiting at most a quarter of the lease; with none, the call fails before any drop. A renewal that fails, or
-  that finds the name with another holder, cancels the drop, and the call fails once the drop has stopped; the entry
-  is removed only in a statement that finds the lease still held by the call. A call that fails so has committed its
-  revert; the indexes it did not drop and their entries stay. An entry whose index was never built (another relation
-  holds its name) has nothing to drop: only the entry goes.
-- **A killed build** leaves an invalid index; the next build drops it first. A build that ends without a valid index
-  (another relation holds the name) is retried, then fails its job, and the index shows `failed`.
+  Holding the name, a drop first marks the entry not ready, in a transaction that locks it and finds its table still
+  without a catalog version; then it drops the index; then it removes the entry, in a transaction that locks it and
+  finds the table still gone. A registration that reuses an entry locks it in its own transaction, so a drop either
+  sees the table that came back (an import of the same table) and keeps both, or has marked the entry, which the
+  registration then finds not ready and builds again (a build rebuilds over any index of its name while the entry is
+  not ready), or has removed it, which the registration then makes again. A drop that fails keeps the entry, and its
+  retry drops the index. An entry whose index was never built (another relation holds its name) has nothing to drop:
+  only the entry goes.
+- **Holding a name.** A build and a drop hold the lease of the name under their holder's lease: a job attempt's
+  ([jobs.md](jobs.md#workers-leases-and-retries)), or a partial revert's own (`lease`, a `create` option), renewed
+  every quarter of it on a connection the call takes before the first drop, waiting at most a quarter of the lease;
+  with none, the call fails before any drop. An entry is marked ready, and removed, only by a statement that locks the
+  lease row of its name and finds it with its holder; one that does not finds the lease lost. Marking does not check
+  the job's lease: what an entry says depends only on its spec, which its name encodes, so a builder that holds the
+  name publishes the same entry whichever attempt holds the job. A build that cannot mark its entry drops what it
+  built, unless another holder took the name. A renewal that fails, or
+  that finds the name with another holder, also cancels the build or the drop: by the protocol's cancel request for
+  the work's own connection, sent on a connection of its own, so through a pooler it reaches only that statement.
+  Either way the work fails once its statement has stopped: the job's try fails (an index job fails after its tries, a
+  revert or a purge is retried), or the call fails. A builder of a job whose attempt lost the job stops waiting for a name. A partial revert that fails
+  so has committed its revert; the indexes it did not drop and their entries stay, for an operator to drop
+  ([OPERATIONS.md](../OPERATIONS.md#retention)).
+- **A killed build** leaves an invalid index; the next build drops it first, as it drops any index of its name. A build
+  that ends without a valid index (another relation holds the name), or that finds an index of its name that is not
+  one of ours (another table's, or a unique one), drops nothing of it: it is retried, then fails its job, and the index
+  shows `failed`.
+- **Limits of the name lease** (a physical name per build, a follow-up required before rc, removes them). Every drop of
+  an index (a build's of what stands on its name, a build's of what it could not mark, an orphan drop's) re-reads the
+  lease of the name just before. That narrows, and does not close, the window in which a holder that paused lets its
+  lease lapse and another takes the name: the paused one may still drop the new holder's index after that one marked
+  its entry ready, leaving a ready entry without an index (reads that would use it are slower, not wrong; no build runs
+  for a ready entry), or create its index after its entry was removed, leaving an index without an entry, which no
+  registry scan finds.
+- **A table restored after its entry was unmarked** keeps that entry, not ready, when its schema no longer declares the
+  index (one `ensureIndex` made, say): no build is queued for it. Readers ignore an entry that is not ready, so it only
+  takes space; reconciling such entries on a restore is a follow-up.
 - **Statistics.** A partial index gives the planner no statistics on its expressions, so a build also creates a
   statistics object on each expression it compares; the next `analyze` fills it.
 

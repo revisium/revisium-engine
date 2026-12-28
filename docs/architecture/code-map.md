@@ -96,10 +96,13 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        tables it references), then schema.sql; made by `init`, dropped by `reset`
         stamps.ts      the statements on `format` and an owner's DDL step
         statements.ts  begin with the written-versions count and the settings (`set local`), plain begin, commit,
-                       rollback, the replay savepoint
+                       rollback, work on a client in a transaction of its own (`alone`), the replay savepoint
         statistics.ts  the written-versions count, `analyze ver` on stale statistics
-        pool.ts        the pool: a statement sent to it runs in a transaction of its own; a client within a bounded wait
-        backends.ts    a client's backend, and a cancel of its statement
+        pool.ts        the pool: a statement sent to it runs in a transaction of its own; clients within a bounded wait
+        pool.test.ts   unit test of a pair checkout that fails halfway
+        backends.ts    `cancelStatement`: the protocol's cancel request for a client's statement, on a connection of its
+                       own, within a bound; `releaseClient` (discarded when a cancel for it did not settle)
+        backends.test.ts unit tests of a cancel a stalled proxy never answers or resets
         point.ts       `point`: a branch or a revision of a project as a point
         locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock, the
                        `init` lock; every advisory lock class
@@ -186,10 +189,13 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        StepKindName
       states.ts        the unfinished states, the tries before a job fails
       worker.ts        class Worker: the loop, the lanes taking turns, the idle wait, `hold` (init), stop
-      attempt.ts       one attempt at a job: its lease, renewed while it runs, its client, a failure retried or failing the
-                       job
-      renewal.ts       the heartbeat; `whileRenewing` (a job's attempt: its holder's leases renewed); `whileHeld` (one
-                       lease name renewed on a client of its own, the work interrupted and failed once the name is lost)
+      attempt.ts       one attempt at a job: its two clients (work, renewal) taken within a quarter of the lease, its
+                       lease held while it runs, a failure retried or failing the job
+      renewal.ts       the heartbeat; `withRenewer` (a client for a lease's renewals, taken within a quarter of it);
+                       `whileHeld` (one lease name renewed on that client, the work interrupted and failed once the name
+                       is lost)
+      fence.ts         `fenced` (a lease row locked and checked in the writer's transaction), `writeHoldingJob` (a write
+                       after a step's commit or for a failure, under the job's row and lease), `thenTriesCleared` (the tries and the retry cleared after the drops)
       step.ts          one step of a job: the transaction, its call context, the kind's handler, the commit under the
                        lease (the final one synchronous), fresh statistics after a big step
       stepped.ts       the handler of a step kind (retention, an owner's upkeep): one call per transaction until done
@@ -302,14 +308,19 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        with their refusals; the specs a table schema asks for (reference fields, then entries)
       hooks.ts         the keyword's hooks: where it may sit, entries carried through a save's ops, the normal form
       ddl.ts           the physical name of an index; index, statistics and drop DDL as text; the search expression
-      job.ts           `runIndexJob`: every unready index of its table built, the job ended under its row lock
+      job.ts           `runIndexJob`: every unready index of its table built under the lease of its name, the job ended
+                       under its row lock and lease
       ensure.ts        `ensureIndex`
       listing.ts       `indexesOf`: a table's entries and implicit indexes with their states
-      store/registry.ts the statements on `idx`: registration with the table's `index` job, states, builds pending,
-                       orphans
-      drop-in-call.ts  `dropOrphanIndexesInCall`: a partial revert's drops, each held by `whileHeld` on a reserved client
-      store/physical.ts the physical index: the lease of its name, the build, the drop, the orphan drop (its entry removed
-                       under the lease when the call holds it)
+      store/registry.ts the statements on `idx`: registration with the table's `index` job (its entries locked, tables in uid order),
+                       states, builds pending, orphans and their fenced removal
+      held.ts          `holdingIndexName`: the lease of an index name taken (the wait ends once the job is lost), held
+                       by `whileHeld` on the renewal's client, the work's statement cancelled and failed once the name
+                       is lost
+      drops.ts         the orphan drops of a job and of a partial revert's call (its own lease, renewed on a reserved
+                       client), each held under its name
+      store/physical.ts the physical index: the build (over any index of its name), the orphan drop (the entry unmarked first, removed last),
+                       the entry marked ready or removed only while the lease holds the name
       store/catalog.ts the catalog reads of `ensureIndex` and of a revert
       ddl.test.ts, entries.test.ts unit tests of the pure parts
     reads/             the query surface: get, list, query, count, search, find, the typed reads plugins get; entry
@@ -439,7 +450,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        lenient `else` resolved, the step appended to each target's log, the schema events
         markers.ts     the `derived` markers of a step
         events.ts      the schema events of a step's targets (`schemaEvents`, also an import's)
-        declare.ts     the indexes of the targets registered after the sweep (`declareTargets`, also an import's)
+        declare.ts     the indexes of the targets registered after the sweep, in its fenced transaction on the worker's
+                       client (`declareTargets`, also an import's)
         report.ts      the counters of a migration and its report
       store/transform/ migration op -> jsonb SQL text ('*' = every array element / dictionary value; a recursion as a
                        pg_temp function; encode / decode a link field)

@@ -1,4 +1,5 @@
-import type { Q } from '../../foundation/db/index.ts';
+import type pg from 'pg';
+import { clientWithin, type Q } from '../../foundation/db/index.ts';
 import { renew, type Lease } from './store/leases.ts';
 
 export const lostLease = (name: string) => new Error(`the lease ${name} was lost`);
@@ -6,14 +7,29 @@ export const lostLease = (name: string) => new Error(`the lease ${name} was lost
 // One name of a lease: the hold `whileHeld` keeps.
 export type Held = { name: string; lease: Lease };
 
-// `work` runs while every lease of `l`'s holder is renewed every quarter of its time. `q` is not the client `work` uses:
-// a renewal must not wait for a statement of the work. A failed renewal is tried again at the next beat.
-export async function whileRenewing<T>(q: Q, l: Lease, work: () => Promise<T>): Promise<T> {
-  const stop = heartbeat(() => renew(q, l), l.ms / 4);
+// A lease and the client of its own that renews it; `lost` aborts once the work it serves has lost what it holds (a job
+// attempt's lease).
+export type Renewal = { lease: Lease; renewer: Q; lost: AbortSignal };
+
+// `work` gets a client for the lease's renewals, taken within a quarter of the lease; with none it does not run. `of`
+// names the work in that refusal.
+export async function withRenewer<T>(
+  db: pg.Pool,
+  lease: Lease,
+  of: string,
+  work: (renewal: Renewal) => Promise<T>,
+): Promise<T> {
+  const renewer = await clientWithin(db, lease.ms / 4);
+  if (!renewer) {
+    throw new Error(`no connection for the lease renewal of ${of} within ${lease.ms / 4} ms`);
+  }
   try {
-    return await work();
-  } finally {
-    void stop();
+    const out = await work({ lease, renewer, lost: new AbortController().signal });
+    renewer.release();
+    return out;
+  } catch (e) {
+    renewer.release(true); // a renewal may have failed on it
+    throw e;
   }
 }
 
@@ -24,13 +40,13 @@ export async function whileHeld<T>(
   renewer: Q,
   held: Held,
   work: () => Promise<T>,
-  interrupt: () => Promise<void>,
+  interrupt: (reason: unknown) => Promise<void>,
 ): Promise<T> {
   let lost: unknown;
   const stop = heartbeat(async () => {
     lost ??= await lossOf(renewer, held);
     if (lost !== undefined) {
-      await interrupt().catch(() => undefined);
+      await interrupt(lost).catch(() => undefined);
     }
   }, held.lease.ms / 4);
   let out: T;

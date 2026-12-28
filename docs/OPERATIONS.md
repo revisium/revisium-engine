@@ -55,13 +55,21 @@ port 6543, Neon's pooled endpoint), as well as directly:
   `options`, which some poolers reject); a statement outside a transaction names its schema;
 - advisory locks are transaction-scoped only;
 - a job is held by a **lease** (a row with a holder and an expiry, renewed while it runs), not a session lock; an index
-  build is held the same way.
+  build is held the same way;
+- a build or a drop that loses its lease is stopped by the protocol's cancel request for its own connection (the key
+  the pooler gave it, not a backend's pid), sent unencrypted on a new connection as `pg` sends one; a pooler or server
+  that refuses it leaves the work to end on its own, and what it then writes is refused (the lease is checked there).
+  The exchange waits at most a quarter of `lease`; one that does not settle by then is dropped, and the work's
+  connection is closed after the work instead of going back to the pool, as the cancel may still land on it; so is
+  one whose cancel connection failed after the request was sent.
 
 Checked: the test suite passes through PgBouncer 1.26 in transaction mode.
 
-Pool size: one connection per concurrent call, plus one for the worker's step and one for its lease renewal. A partial
-revert that drops indexes holds two: the drop's and its lease renewal's, which it waits for at most a quarter of `lease`
-and without which it fails before any drop. A terminated backend fails the call that used it, never the process.
+Pool size: one connection per concurrent call, plus two for the worker: one for a job's claim, its step, a failure and
+the work after the step's commit, and one for its lease renewal. An attempt takes both before it claims its job,
+waiting at most a quarter of `lease`; with either missing it gives back the other, and the job waits for the next
+turn. A partial revert that drops indexes holds two: the drop's and its lease renewal's, which it waits for at most a
+quarter of `lease` and without which it fails before any drop. A terminated backend fails the call that used it, never the process.
 
 Options for the worker's connections:
 - `workerUrl`: a connection string for the worker only (its jobs, index builds and leases). Calls use `databaseUrl`. Use it
@@ -167,6 +175,19 @@ History grows with every commit. Space comes back only when revisions are remove
 - Files: when no project holds a file key any more, `freed()` lists it; the host deletes the bytes, then calls
   `forgetFreed(keys)`.
 - Request ids are kept until `forgetRequests(before)`; schedule it (for example, keep 30 days).
+- A partial revert whose index drop failed (its call failed after its revert committed) leaves the indexes of the
+  tables it removed, with their registry entries; nothing later drops them. Drop them with every engine on the
+  database closed (no calls, no workers): an import may restore a table meanwhile and use its indexes again. List the
+  candidates; for each one, check that it is still one, drop its index (`drop index concurrently` runs outside a
+  transaction), then delete its entry:
+
+  ```sql
+  select i.name from revisium.idx i where not exists (select from revisium.ver v where v.uid = i.tbl);
+  -- for each <name>: one row, or skip it
+  select from revisium.idx i where i.name = '<name>' and not exists (select from revisium.ver v where v.uid = i.tbl);
+  drop index concurrently if exists revisium.<name>;
+  delete from revisium.idx as i where i.name = '<name>' and not exists (select from revisium.ver v where v.uid = i.tbl);
+  ```
 
 Policy rules and examples: [RETENTION.md](RETENTION.md), [GUIDE-versions.md](GUIDE-versions.md#retention) and [API reference §16](API.md#16-retention).
 

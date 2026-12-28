@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { beginPlain, commit, rollback } from './statements.ts';
+import { alone as aloneOn } from './statements.ts';
 
 // A statement sent to the pool itself runs in a transaction of its own, with the settings.
 export function pool(url: string): pg.Pool {
@@ -18,13 +18,7 @@ function ignoreTerminatedBackends(db: pg.Pool): void {
 async function alone(db: pg.Pool, s: string | pg.QueryConfig, values?: unknown[]) {
   const c = await db.connect();
   try {
-    await beginPlain(c);
-    const out = await c.query(s, values);
-    await commit(c);
-    return out;
-  } catch (e) {
-    await rollback(c).catch(() => undefined);
-    throw e;
+    return await aloneOn(c, () => c.query(s, values));
   } finally {
     c.release();
   }
@@ -42,6 +36,24 @@ export async function clientWithin(db: pg.Pool, ms: number): Promise<pg.PoolClie
     );
   }
   return c;
+}
+
+// `n` clients within `ms`, or none: the clients that came go back to the pool when one did not, or when one failed to
+// connect (its error is then rethrown).
+export async function clientsWithin(db: pg.Pool, n: number, ms: number): Promise<pg.PoolClient[] | undefined> {
+  const settled = await Promise.allSettled(Array.from({ length: n }, () => clientWithin(db, ms)));
+  const clients = settled.map((s) => (s.status === 'fulfilled' ? s.value : undefined));
+  if (clients.every((c) => c !== undefined)) {
+    return clients;
+  }
+  for (const c of clients) {
+    c?.release();
+  }
+  const failed = settled.find((s) => s.status === 'rejected');
+  if (failed) {
+    throw failed.reason;
+  }
+  return undefined;
 }
 
 const after = (ms: number) => new Promise<undefined>((resolve) => setTimeout(resolve, ms, undefined).unref());

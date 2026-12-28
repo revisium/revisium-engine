@@ -160,8 +160,19 @@ An index build, a squash, a seal and owner upkeep refuse nothing: commit and rev
 - Every engine instance runs a worker unless created with `{ worker: false }`; `workerUrl` gives it a pool of its own.
   Instances share one queue in the database, and all job state is in the job row.
 - A worker runs one step of one job per turn and alternates Draft and upkeep jobs. With nothing to do it waits 250 ms.
-- An attempt holds a lease on its job (`lease`, default in [Limits](../API.md#limits)), renewed every quarter of it. A step commits only
-  while its lease is held; a step that outlived its lease rolls back. When a process dies, its lease lapses and
+- An attempt takes two connections before it claims a job, waiting at most a quarter of the lease for both: one for
+  the claim, the step, a failure and the work after the step's commit, one for the renewals; with either missing it
+  gives back the other, the worker's turn ends and the job waits for the next one.
+- An attempt holds a lease on its job (`lease`, default in [Limits](../API.md#limits)), renewed every quarter of it. The
+  claim locks the job row before the lease, as a step does, and skips a job whose row a step holds. Expiry only
+  permits a takeover: a lapsed lease may be taken by another worker's claim, and until one takes it, the step that
+  outlived it renews it at its commit and commits. A change of holder is what forces a rollback: the commit of a step
+  whose job has another holder rolls back. After one renewal that fails, or that finds the job with another holder,
+  the attempt renews its lease no more: the lease lapses unless the step's commit renews it, and the attempt ends with
+  that error after its step. What an attempt writes after its step's commit or for a failure (an index job's or a
+  sweep's end, the failure and its retry, the tries cleared after drops) is written in a transaction that locks the
+  job row, then the lease row, and finds the lease with the attempt and not lapsed; one that does not writes nothing:
+  the try is lost, and the attempt that holds the job records its own. When a process dies, its lease lapses and
   another worker takes the job from its last saved cursor.
 - A refusal (an engine error, such as `cast_failed`) fails the job at once, and it cleans its rows. Any other error is
   retried and fails the job after its tries ([Limits](../API.md#limits)). A try is charged before the step, so a step that kills the process counts
@@ -171,8 +182,10 @@ An index build, a squash, a seal and owner upkeep refuse nothing: commit and rev
   Maintenance must finish.
 - A retry waits longer per failed try in a row, up to a cap ([Limits](../API.md#limits)).
 - While a job is retried, its `JobInfo` carries `retry: { count, error }`: the tries that failed in a row and the last
-  one's error (`internal` for an error that is not a refusal). A step that passes clears it. An operator sees a job
-  that is stuck by a growing `count`:
+  one's error (`internal` for an error that is not a refusal). A step that passes clears it; a step that leaves index
+  drops after its commit (a purge's, a revert's) passes only once they succeed, so a drop that keeps failing counts
+  and shows.
+  An operator sees a job that is stuck by a growing `count`:
 
 ```ts
 const squash = await shop.squash('main', { wait: false });

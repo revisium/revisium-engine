@@ -26,6 +26,19 @@ export const commit = (q: Q) => q.query(sql`commit`);
 
 export const rollback = (q: Q) => q.query(sql`rollback`);
 
+// `fn` on `c` in a transaction of its own, with the settings; rolled back when it fails.
+export async function alone<T>(c: Q, fn: () => Promise<T>): Promise<T> {
+  await beginPlain(c);
+  try {
+    const out = await fn();
+    await commit(c);
+    return out;
+  } catch (e) {
+    await rollback(c).catch(() => undefined);
+    throw e;
+  }
+}
+
 export const setSavepoint = (q: Q) => q.query(sql`savepoint replay`);
 
 export const releaseSavepoint = (q: Q) => q.query(sql`release savepoint replay`);

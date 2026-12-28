@@ -1,55 +1,86 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { EngineError } from '../../foundation/types/index.ts';
-import { rollback } from '../../foundation/db/index.ts';
+import { alone, clientsWithin, releaseClient, rollback, type Q } from '../../foundation/db/index.ts';
 import { clearTries, claimJob, failJob } from './store/worker.ts';
-import { release, type Lease } from './store/leases.ts';
-import { whileRenewing } from './renewal.ts';
+import { jobLease, release, type Lease } from './store/leases.ts';
+import { writeHoldingJob } from './fence.ts';
+import { whileHeld, type Renewal } from './renewal.ts';
 import { LAPSED, stepJob, type Steps } from './step.ts';
 
 const LOCK_TIMEOUT = '55P03';
 
-// One attempt at a time per job, under its lease, renewed by a heartbeat until the attempt ends. A try is charged with
-// the lease, before the step, so a step that kills the process counts too (a server crash may lose the charge: it does
-// not wait for the flush); a step that commits clears them. False: another attempt holds the job.
+// One attempt at a time per job, under its lease. The attempt takes its two clients within a quarter of the lease: one
+// for the claim, the step, a failure and the work after the commit, one for the heartbeat that renews the lease until
+// the attempt ends. A try is charged with the lease, before the step, so a step that kills the process counts too (a
+// server crash may lose the charge: it does not wait for the flush); a step that commits clears them. False: another
+// attempt holds the job.
 export async function attemptJob(steps: Steps, id: string, ms: number): Promise<boolean> {
-  const l: Lease = { holder: randomUUID(), ms };
-  if (!(await claimJob(steps.db, id, l))) {
-    return false;
+  const lease: Lease = { holder: randomUUID(), ms };
+  const clients = await clientsWithin(steps.db, 2, ms / 4);
+  if (!clients) {
+    throw new Error(`no connections for a job attempt within ${ms / 4} ms`);
   }
+  const [c, renewer] = clients;
   try {
-    await whileRenewing(steps.db, l, () => stepOnItsClient(steps, id, l));
-    return true;
+    const out = await attemptOn(steps, c, id, { lease, renewer });
+    renewer.release();
+    return out;
+  } catch (e) {
+    renewer.release(true); // a renewal may have failed on it
+    throw e;
   } finally {
-    await release(steps.db, `job:${id}`, l).catch(() => undefined);
+    releaseClient(c);
   }
 }
 
-async function stepOnItsClient(steps: Steps, id: string, l: Lease) {
-  const c = await steps.db.connect();
-  try {
-    await stepJob(steps, c, id, l).catch(async (e) => {
-      await rollback(c);
-      if (e !== LAPSED) {
-        await failed(steps.db, id, e);
-      }
-    });
-  } finally {
-    c.release();
+// A lost job lease aborts `lost`: index work stops waiting for a name. What the step and the work after its commit write
+// checks the lease in its own transaction, so a lost attempt commits nothing.
+async function attemptOn(
+  steps: Steps,
+  c: pg.PoolClient,
+  id: string,
+  { lease, renewer }: Omit<Renewal, 'lost'>,
+): Promise<boolean> {
+  if (!(await alone(c, () => claimJob(c, id, lease)))) {
+    return false;
   }
+  const lost = new AbortController();
+  const renewal = { lease, renewer, lost: lost.signal };
+  const held = { name: jobLease(id), lease };
+  try {
+    await whileHeld(
+      renewer,
+      held,
+      () => stepOrFailure(steps, c, id, renewal),
+      async (why) => lost.abort(why),
+    );
+    return true;
+  } finally {
+    await release(c, held.name, lease).catch(() => undefined);
+  }
+}
+
+async function stepOrFailure(steps: Steps, c: pg.PoolClient, id: string, renewal: Renewal) {
+  await stepJob(steps, c, id, renewal).catch(async (e) => {
+    await rollback(c);
+    if (e !== LAPSED) {
+      await writeHoldingJob(c, id, renewal.lease, () => failed(c, id, e));
+    }
+  });
 }
 
 // A refusal fails the job; a lock wait that timed out is retried at no charge; anything else is retried with
 // back-off.
-async function failed(db: pg.Pool, id: string, e: any) {
+async function failed(q: Q, id: string, e: any) {
   const error = {
     code: e instanceof EngineError ? e.code : 'internal',
     message: String(e?.message ?? e),
     subjects: e?.subjects ?? [],
   };
   if (e?.code === LOCK_TIMEOUT) {
-    await clearTries(db, id);
+    await clearTries(q, id);
   } else {
-    await failJob(db, id, error, e instanceof EngineError);
+    await failJob(q, id, error, e instanceof EngineError);
   }
 }

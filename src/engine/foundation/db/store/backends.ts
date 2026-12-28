@@ -1,12 +1,52 @@
-import sql from 'sql-template-tag';
-import type { Q } from '../types.ts';
+import pg from 'pg';
 
-export async function backendOf(q: Q): Promise<number> {
-  const { rows } = await q.query(sql`select pg_backend_pid() as pid`);
-  return rows[0].pid;
+// What the protocol's cancel request names: where `c` connected, and the key the server (or a pooler) gave it.
+type Keyed = { host: string; port: number; processID: number; secretKey: number };
+type Canceller = { connect(port: number | string, host?: string): void; cancel(processID: number, key: number): void };
+
+// Clients a cancel was sent for that did not settle in time, or whose connection failed once the request was out: it may
+// still land on their next statement.
+const unsettled = new WeakSet<object>();
+
+// The statement `c` runs, cancelled by the protocol's cancel request on a connection of its own (pg's Connection: the
+// request names `c`'s key, not a backend), so a pooler passes it to the server that runs `c`'s statement and drops it
+// when none does; the server ignores one that comes between statements. Settles once the request is sent and its
+// connection closed, or after `ms`: the connection is destroyed then, and `c` is one to discard (`releaseClient`), as
+// it is when the connection fails after the request was sent.
+export function cancelStatement(c: pg.PoolClient, ms: number): Promise<void> {
+  const { host, port, processID, secretKey } = c as unknown as Keyed;
+  const con = new pg.Connection() as unknown as Canceller & pg.Connection;
+  let sent = false;
+  return new Promise((resolve) => {
+    const late = setTimeout(() => {
+      unsettled.add(c);
+      con.stream.destroy();
+      resolve();
+    }, ms);
+    const settled = () => (clearTimeout(late), resolve());
+    con.once('connect', () => {
+      con.cancel(processID, secretKey);
+      sent = true;
+    });
+    con.once('end', settled);
+    con.once('error', () => {
+      if (sent) {
+        unsettled.add(c);
+      }
+      settled();
+    });
+    connectTo(con, host, port);
+  });
 }
 
-// A cancel that reaches the backend between statements is ignored by the server.
-export async function cancelStatement(q: Q, pid: number): Promise<void> {
-  await q.query(sql`select pg_cancel_backend(${pid})`);
+// `c` back to its pool, or discarded when a cancel sent for it may still land.
+export const releaseClient = (c: pg.PoolClient) => c.release(unsettled.has(c));
+
+// As pg's client connects: a host that is a path names the folder of a Unix socket.
+function connectTo(con: Canceller, host: string, port: number) {
+  if (host.startsWith('/')) {
+    con.connect(`${host}/.s.PGSQL.${port}`);
+    return;
+  }
+  con.connect(port, host);
 }

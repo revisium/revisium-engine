@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Key } from '../../versioning/keys/index.ts';
-import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql, indexName } from './ddl.ts';
+import { createIndexSql, createStatisticsSql, dropIndexSql, indexName } from './ddl.ts';
 import { SEARCH, type Spec } from './entries.ts';
 
 const TABLE = '0b9f6c1e-6a52-4f3c-9d3a-2f1d5c7e8a90';
@@ -56,7 +56,6 @@ void test('statistics cover each compared expression; a set index has none', () 
   assert.equal(createStatisticsSql(SEARCH).length, 1);
 });
 
-void test('a drop is concurrent and names the schema; only a known leftover is dropped without `if exists`', () => {
+void test('a drop is concurrent and names the schema', () => {
   assert.equal(dropIndexSql('ix_a'), 'drop index concurrently if exists revisium.ix_a');
-  assert.equal(dropLeftoverSql('ix_a'), 'drop index concurrently revisium.ix_a');
 });

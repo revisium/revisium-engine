@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import { EngineError, type At } from '../../types/types.ts';
+import { EngineError, type At } from '../../types/index.ts';
 import type { Point, Q, Scope } from '../types.ts';
 import { ident, revNumber } from './fragments.ts';
 

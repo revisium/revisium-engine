@@ -1,5 +1,5 @@
-import type { Op } from '../../foundation/types/types.ts';
-import type { Node } from '../../foundation/schema-model/tree.ts';
+import type { Op } from '../../foundation/types/index.ts';
+import type { Node } from '../../foundation/schema-model/index.ts';
 
 type Before = { uid: string; id: string; data: unknown }[];
 

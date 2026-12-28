@@ -1,6 +1,6 @@
-import { EngineError } from '../../foundation/types/types.ts';
-import { uniq } from '../../foundation/kit/data.ts';
-import { refsIn } from '../../foundation/schema-model/definitions.ts';
+import { EngineError } from '../../foundation/types/index.ts';
+import { uniq } from '../../foundation/kit/index.ts';
+import { refsIn } from '../../foundation/schema-model/index.ts';
 import type { Point } from '../../foundation/db/index.ts';
 import type { Moved } from '../../runtime/plugin-host/index.ts';
 import { catalog } from '../../data/tables/index.ts';

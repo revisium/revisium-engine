@@ -1,7 +1,6 @@
-import { EngineError, type SchemaPatch } from '../../../foundation/types/types.ts';
-import { OPS, under } from '../../../foundation/kit/data.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
-import { projected } from '../../../foundation/schema-model/stored.ts';
+import { EngineError, type SchemaPatch } from '../../../foundation/types/index.ts';
+import { OPS, under } from '../../../foundation/kit/index.ts';
+import { type Node, projected } from '../../../foundation/schema-model/index.ts';
 import type { Plugin, Table } from '../../../runtime/plugin-host/index.ts';
 import type { Edges } from '../../refs/index.ts';
 import { holds, keysOf, skeleton } from './pointers.ts';

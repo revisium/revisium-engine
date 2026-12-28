@@ -8,7 +8,7 @@ import {
   type OrderByConditions,
   type OrderByPart,
 } from '@revisium/prisma-pg-json';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import { asUnsupported } from '../query/unsupported.ts';
 
 // The library builds Prisma.Sql objects; the shim is sql-template-tag, the package Prisma's Sql was taken from: same

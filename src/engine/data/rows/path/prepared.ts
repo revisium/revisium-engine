@@ -1,6 +1,6 @@
 import type { ValidateFunction } from 'ajv';
-import type { Select } from '../../../foundation/types/types.ts';
-import { rowsRefused } from '../../../foundation/kit/data.ts';
+import type { Select } from '../../../foundation/types/index.ts';
+import { rowsRefused } from '../../../foundation/kit/index.ts';
 import type { Ctx, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { prepare } from './hooks.ts';
 import type { TableRows, WriteOpts } from './types.ts';

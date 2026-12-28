@@ -1,8 +1,6 @@
-// kit/data.ts: the JSON Patch applier (RFC 6902 add, remove, replace, move; RFC 6901 pointers) and
-// the path helpers. Table-driven: an op and the document it gives, or the refusal and the reason it names.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changed, followOps, get, graft, map, patch, set } from '../../src/engine/foundation/kit/data.ts';
+import { patch } from './patch.ts';
 
 const book = { title: 'War and Peace', 'isbn/13': 1, 'price~eur': 2, '~1': 3, tags: ['novel', 'russian'] };
 const untouched = structuredClone(book);
@@ -49,30 +47,4 @@ void test('the applier refuses the whole patch, naming why; copy and test are un
     );
   for (const op of ['copy', 'test'])
     assert.throws(() => patch(book, [{ op, from: '/title', path: '/x', value: 1 } as any]), { code: 'unsupported' });
-});
-
-void test('path helpers: get, set, map over array items, graft, changed, followOps', () => {
-  const order = { customer: { name: 'Ann' }, lines: [{ qty: 1 }, { qty: 2 }] };
-  assert.equal(get(order, ['customer', 'name']), 'Ann');
-  assert.equal(get(order, ['customer', 'missing-field', 'x']), undefined);
-  assert.deepEqual(set({}, ['customer', 'name'], 'Bob'), { customer: { name: 'Bob' } });
-  const quantities = map(order, ['lines', '*', 'qty'], (qty, at) => `${at.join('.')}=${qty}`);
-  assert.deepEqual(quantities.lines, [{ qty: 'lines.0.qty=1' }, { qty: 'lines.1.qty=2' }]);
-  assert.deepEqual(
-    map(order, ['missing-field', 'x'], () => 'set'),
-    order,
-    'an absent place stays absent',
-  );
-  assert.deepEqual(graft({ customer: { name: 'Ann' } }, { customer: {} }, ['customer', 'name']), { customer: {} });
-  assert.deepEqual(changed(order, { ...order, customer: { name: 'Bob' }, note: 'n' }), [
-    ['customer', 'name'],
-    ['note'],
-  ]);
-  assert.deepEqual(changed(order, { ...order, lines: [] }), [['lines']], 'an array is one value');
-  const ops = [
-    { op: 'move', path: ['customer'], to: ['buyer'] },
-    { op: 'remove', path: ['lines'] },
-  ] as any;
-  assert.deepEqual(followOps(['customer', 'name'], ops), ['buyer', 'name']);
-  assert.equal(followOps(['lines', '*', 'qty'], ops), null);
 });

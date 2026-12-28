@@ -1,4 +1,4 @@
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError } from '../../foundation/types/index.ts';
 import type { Point, Put, Q, Stored } from '../../foundation/db/index.ts';
 import { CATALOG, catalogRows, getRow, putRows } from '../../versioning/versions/index.ts';
 import { kindOf, noTable } from './names.ts';

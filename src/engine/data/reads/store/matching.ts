@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { Query } from '../../../foundation/types/types.ts';
+import type { Query } from '../../../foundation/types/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
 import { whereSql } from './library.ts';
 

@@ -1,6 +1,6 @@
-import { EngineError, type Op, type Path } from '../../../foundation/types/types.ts';
-import { EMPTY } from '../../../foundation/kit/data.ts';
-import { ID, each as eachOf, identify, isRef, type Refs } from '../../../foundation/schema-model/tree.ts';
+import { EngineError, type Op, type Path } from '../../../foundation/types/index.ts';
+import { EMPTY } from '../../../foundation/kit/index.ts';
+import { ID, each as eachOf, identify, isRef, type Refs } from '../../../foundation/schema-model/index.ts';
 
 type S = { type?: unknown; properties?: Record<string, S>; required?: string[]; oneOf?: S[]; [k: string]: unknown };
 

@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual as same } from 'node:util';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import type { Q, Stored } from '../../../foundation/db/index.ts';
-import { version } from '../../../foundation/schema-model/definitions.ts';
-import { ID, nodes } from '../../../foundation/schema-model/tree.ts';
+import { version, ID, nodes } from '../../../foundation/schema-model/index.ts';
 import { BUILTIN, type Schemas } from '../../../data/tables/index.ts';
 import { UUID } from '../../../data/reads/index.ts';
 import { lineKind } from '../format.ts';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nodes } from '../../../foundation/schema-model/tree.ts';
+import { nodes } from '../../../foundation/schema-model/index.ts';
 import type { Ctx, Moved, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { Edges } from '../edges.ts';
 import { checkPartial } from './partial.ts';

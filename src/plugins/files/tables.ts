@@ -1,4 +1,4 @@
-import { EngineError } from '../../engine/foundation/types/types.ts';
+import { EngineError } from '../../engine/foundation/types/index.ts';
 import type { Ctx, Table } from '../authoring.ts';
 
 export async function tableOf(ctx: Ctx, name: string): Promise<Table> {

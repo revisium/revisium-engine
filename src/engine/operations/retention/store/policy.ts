@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { Retention } from '../../../foundation/types/types.ts';
+import type { Retention } from '../../../foundation/types/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
 
 // The policy of branch `b` of project `p` (its own, else its project's), as stored.

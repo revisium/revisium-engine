@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { Select } from '../../../foundation/types/types.ts';
-import { graft } from '../../../foundation/kit/data.ts';
+import type { Select } from '../../../foundation/types/index.ts';
+import { graft } from '../../../foundation/kit/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { stepsAfter } from '../../changes/index.ts';
 import type { Item } from '../../partial/index.ts';

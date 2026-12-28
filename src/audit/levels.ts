@@ -1,4 +1,4 @@
-import { EngineError } from '../engine/foundation/types/types.ts';
+import { EngineError } from '../engine/foundation/types/index.ts';
 
 export type Level = 'off' | 'admin' | 'changes' | 'edits';
 

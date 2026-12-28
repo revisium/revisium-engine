@@ -1,8 +1,16 @@
 import { Ajv, type ValidateFunction } from 'ajv';
-import { EngineError } from '../../../foundation/types/types.ts';
-import { DEFINITION, refsIn, resolve } from '../../../foundation/schema-model/definitions.ts';
-import { DIALECT, SLOT, nodes, type Node, type Refs } from '../../../foundation/schema-model/tree.ts';
-import { storedView } from '../../../foundation/schema-model/stored.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
+import {
+  DEFINITION,
+  refsIn,
+  resolve,
+  DIALECT,
+  SLOT,
+  nodes,
+  type Node,
+  type Refs,
+  storedView,
+} from '../../../foundation/schema-model/index.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { Kind, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { catalog, tableRow } from '../catalog.ts';

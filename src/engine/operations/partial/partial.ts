@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { EngineError, type Select } from '../../foundation/types/types.ts';
+import { EngineError, type Select } from '../../foundation/types/index.ts';
 import type { Point } from '../../foundation/db/index.ts';
 import { noted } from '../../versioning/calls/index.ts';
 import { dropMigration, insertRev, moveHead } from '../../versioning/branches/index.ts';

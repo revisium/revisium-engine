@@ -1,4 +1,4 @@
-import type { Wait } from '../../../foundation/types/types.ts';
+import type { Wait } from '../../../foundation/types/index.ts';
 import { buildingJobs } from '../../../data/indexes/index.ts';
 import type pg from 'pg';
 import type { InDraft } from '../../../runtime/draft-guard/index.ts';

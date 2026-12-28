@@ -1,4 +1,4 @@
-import type { Named, SchemaInfo } from '../engine/foundation/types/types.ts';
+import type { Named, SchemaInfo } from '../engine/foundation/types/index.ts';
 import { Field } from './field.ts';
 import { Root } from './root.ts';
 import { keysOf } from './shape.ts';

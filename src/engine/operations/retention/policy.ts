@@ -1,4 +1,4 @@
-import { EngineError, type Retention } from '../../foundation/types/types.ts';
+import { EngineError, type Retention } from '../../foundation/types/index.ts';
 
 const COUNTS = ['keepLast', 'keepFirst', 'keepHourly', 'keepDaily', 'keepWeekly', 'keepMonthly', 'keepYearly'];
 

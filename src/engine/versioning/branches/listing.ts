@@ -1,5 +1,5 @@
 import type { Q, Scope } from '../../foundation/db/index.ts';
-import type { BranchInfo } from '../../foundation/types/types.ts';
+import type { BranchInfo } from '../../foundation/types/index.ts';
 import { alive } from './projects.ts';
 import { branchList } from './store/branches.ts';
 import { projectList } from './store/projects.ts';

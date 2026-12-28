@@ -1,5 +1,5 @@
 import sql, { join, raw } from 'sql-template-tag';
-import type { Hit } from '../../../foundation/types/types.ts';
+import type { Hit } from '../../../foundation/types/index.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 import { VERSION, visibleAt } from '../../../versioning/versions/index.ts';
 import { SEARCH, searchExpressionOf } from '../../indexes/index.ts';

@@ -1,9 +1,17 @@
 // The authoring contract: what a plugin may use of the base (docs/architecture/plugins.md). The shipped plugins and the
 // audit module import it; it is internal: the package root exports only `Plugin` and `Recorder`, as opaque types.
-export { FIRST_N, EMPTY, followOps, get, map, plain, pointer, set } from '../engine/foundation/kit/data.ts';
-export { LIMIT, pageOf } from '../engine/foundation/kit/page.ts';
-export { fields, nodes, rewith, type Field, type Node } from '../engine/foundation/schema-model/tree.ts';
-export { COLUMN, SYS, projected } from '../engine/foundation/schema-model/stored.ts';
+export { EMPTY, LIMIT, followOps, get, map, pageOf, plain, pointer, set } from '../engine/foundation/kit/index.ts';
+export { FIRST_N } from '../engine/foundation/types/index.ts';
+export {
+  fields,
+  nodes,
+  rewith,
+  type Field,
+  type Node,
+  COLUMN,
+  SYS,
+  projected,
+} from '../engine/foundation/schema-model/index.ts';
 export type {
   PluginCtx as Ctx,
   Event,

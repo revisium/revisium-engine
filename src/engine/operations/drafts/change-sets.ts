@@ -1,6 +1,6 @@
 // Change sets (partial changesets.ts): written under the exclusive branch lock (one row, one set), published or dropped
 // as a part of the Draft.
-import { EngineError, type Revision, type Select } from '../../foundation/types/types.ts';
+import { EngineError, type Revision, type Select } from '../../foundation/types/index.ts';
 import { snapshot } from '../../foundation/db/index.ts';
 import { admit, admittedExclusively, type Guarded } from '../../runtime/draft-guard/index.ts';
 import { drafted, writeTransaction } from '../../versioning/calls/index.ts';

@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { EngineError, type CommitOptions, type Revision } from '../../foundation/types/types.ts';
+import { EngineError, type CommitOptions, type Revision } from '../../foundation/types/index.ts';
 import { point } from '../../foundation/db/index.ts';
 import { admittedExclusively } from '../../runtime/draft-guard/index.ts';
 import { noted, writeTransaction } from '../../versioning/calls/index.ts';

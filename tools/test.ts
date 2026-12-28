@@ -78,8 +78,8 @@ function sqlJobs(): Job[] {
 function staticJobs(): Job[] {
   return [
     { name: 'tsc', cmd: TSC, args: ['-p', 'tsconfig.json'], database: false },
-    // The module gate: .dependency-cruiser.cjs, past the known violations.
-    { name: 'structure', cmd: DEPCRUISE, args: ['src', 'test', '--ignore-known'], database: false },
+    // The module gate: .dependency-cruiser.cjs.
+    { name: 'structure', cmd: DEPCRUISE, args: ['src', 'test'], database: false },
     ...sqlJobs(),
     { name: 'fmt:check', cmd: 'tools/style.sh', args: ['fmt:check'], database: false },
     { name: 'lint', cmd: 'tools/style.sh', args: ['lint'], database: false },

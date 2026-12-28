@@ -1,4 +1,4 @@
-import { EngineError } from '../engine/foundation/types/types.ts';
+import { EngineError } from '../engine/foundation/types/index.ts';
 import type { AuditStore } from './open.ts';
 import type { Keep } from './store/cut.ts';
 

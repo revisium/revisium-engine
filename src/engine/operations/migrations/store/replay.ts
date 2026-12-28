@@ -1,4 +1,4 @@
-import type { LogOp } from '../../../foundation/types/types.ts';
+import type { LogOp } from '../../../foundation/types/index.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 import { seen } from '../../../versioning/versions/index.ts';
 import { transform } from './transform/transform.ts';

@@ -1,8 +1,8 @@
 import sql, { empty, join, type Sql } from 'sql-template-tag';
-import type { Backlink } from '../../../../foundation/types/types.ts';
+import type { Backlink } from '../../../../foundation/types/index.ts';
 import { keyword, type Point, type Q } from '../../../../foundation/db/index.ts';
-import { seq } from '../../../../foundation/kit/data.ts';
-import { format, segments } from '../../../../foundation/schema-model/tree.ts';
+import { seq } from '../../../../foundation/kit/index.ts';
+import { format, segments } from '../../../../foundation/schema-model/index.ts';
 import type { Reads, Ref } from '../../../../runtime/plugin-host/index.ts';
 import { liveAt } from '../../../../versioning/versions/index.ts';
 import { run } from '../run.ts';

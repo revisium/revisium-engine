@@ -1,7 +1,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { LogEntry, LogOp, Path, Resolution, Select } from '../../../foundation/types/types.ts';
+import type { LogEntry, LogOp, Path, Resolution, Select } from '../../../foundation/types/index.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
-import type { Refs } from '../../../foundation/schema-model/tree.ts';
+import type { Refs } from '../../../foundation/schema-model/index.ts';
 import type { changedRows, rowsAt } from '../../../versioning/versions/index.ts';
 import type { Item } from '../../partial/index.ts';
 

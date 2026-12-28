@@ -1,4 +1,4 @@
-import { rewith } from '../../../foundation/schema-model/tree.ts';
+import { rewith } from '../../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { catalog } from '../../tables/index.ts';
 import type { Edges } from '../edges.ts';

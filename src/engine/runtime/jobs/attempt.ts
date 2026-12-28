@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError } from '../../foundation/types/index.ts';
 import { rollback } from '../../foundation/db/index.ts';
 import { clearTries, claimJob, failJob } from './store/worker.ts';
 import { release, renew, type Lease } from './store/leases.ts';

@@ -1,5 +1,5 @@
-import { EngineError, type Op, type SchemaPatch } from '../../../foundation/types/types.ts';
-import { atNode, ordered } from '../../../foundation/schema-model/tree.ts';
+import { EngineError, type Op, type SchemaPatch } from '../../../foundation/types/index.ts';
+import { atNode, ordered } from '../../../foundation/schema-model/index.ts';
 import { noted } from '../../../versioning/calls/index.ts';
 import type { Ctx, Enqueue } from '../../../runtime/plugin-host/index.ts';
 import { BUILTIN, catalog } from '../../../data/tables/index.ts';

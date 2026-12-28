@@ -5,10 +5,10 @@ import {
   type Operation,
   type Pending,
   type Wait,
-} from '../../foundation/types/types.ts';
+} from '../../foundation/types/index.ts';
 import { type Scope, point } from '../../foundation/db/index.ts';
 import { pending } from '../../versioning/calls/index.ts';
-import { readPage } from '../../foundation/kit/page.ts';
+import { readPage } from '../../foundation/kit/index.ts';
 import type { JobKind, Plan } from './types.ts';
 import { KINDS } from './kinds.ts';
 import { UNFINISHED } from './states.ts';

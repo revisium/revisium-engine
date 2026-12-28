@@ -1,4 +1,4 @@
-import { EngineError, type Actor, type Call, type Hook } from '../../foundation/types/types.ts';
+import { EngineError, type Actor, type Call, type Hook } from '../../foundation/types/index.ts';
 import { calls, type Running, type Upkeep } from './context.ts';
 import type { CallRecorder } from './facts.ts';
 import { callIdentity } from './identity.ts';

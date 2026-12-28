@@ -1,4 +1,4 @@
-import type { SchemaPatch } from '../../../foundation/types/types.ts';
+import type { SchemaPatch } from '../../../foundation/types/index.ts';
 import type { Ctx, Plugin, Table } from '../../../runtime/plugin-host/index.ts';
 import { encodeNames, type Edges } from '../../refs/index.ts';
 import { keysOf, skeleton, valueAt } from './pointers.ts';

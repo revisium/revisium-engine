@@ -1,6 +1,6 @@
 import type pg from 'pg';
-import { EngineError, type At, type HostOption, type SchemaInfo } from '../../foundation/types/types.ts';
-import { DEFINITION, bundle } from '../../foundation/schema-model/definitions.ts';
+import { EngineError, type At, type HostOption, type SchemaInfo } from '../../foundation/types/index.ts';
+import { DEFINITION, bundle } from '../../foundation/schema-model/index.ts';
 import { snapshot, type Scope, type Stored } from '../../foundation/db/index.ts';
 import { CATALOG, getRow } from '../../versioning/versions/index.ts';
 import { catalog, tableRow } from './catalog.ts';

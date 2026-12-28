@@ -1,4 +1,4 @@
-import type { Found } from '../../../foundation/types/types.ts';
+import type { Found } from '../../../foundation/types/index.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
 import { getRow, listRows } from '../../../versioning/versions/index.ts';
 import { shown, times } from '../shown.ts';

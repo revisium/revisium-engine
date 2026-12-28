@@ -97,3 +97,52 @@ chain(
   ],
   { engine: guarded, model: false },
 );
+
+// Regression and feature tests (counted apart): how `create` takes the host's hook, to the end of the file.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Hook } from '@revisium/engine';
+import { q, sleep } from '../harness/db.ts';
+
+void test('admit is called as a method of the options it came with', async () => {
+  const options = {
+    worker: false,
+    deny: true,
+    admit(this: { deny: boolean }) {
+      return !this.deny;
+    },
+  };
+  const e = create(DB, PLUGINS, options);
+  try {
+    await assert.rejects(e.projects(), { code: 'forbidden' });
+  } finally {
+    await e.close();
+  }
+});
+
+void test('admit is read once, by create: replacing it later changes nothing', async () => {
+  const options: { worker: boolean; admit: Hook } = { worker: false, admit: () => true };
+  const e = create(DB, PLUGINS, options);
+  try {
+    options.admit = () => false;
+    assert.ok(Array.isArray(await e.projects()));
+  } finally {
+    await e.close();
+  }
+});
+
+void test('an admit getter that throws fails create before a worker starts or connects', async () => {
+  const url = new URL(DB);
+  url.searchParams.set('application_name', `throwing-admit-${process.pid}`);
+  const options = {
+    get admit(): Hook {
+      throw new Error('no hook');
+    },
+  };
+  assert.throws(() => create(url.toString(), PLUGINS, options), /no hook/);
+  await sleep(1000);
+  const opened = await q('select from pg_stat_activity where application_name = $1', [
+    url.searchParams.get('application_name'),
+  ]);
+  assert.equal(opened.length, 0);
+});

@@ -1,7 +1,7 @@
 // Rows of a table at a point: read, put and moved in a Draft. The catalog of a point is read once per transaction and
 // shared by its reads until the transaction writes a catalog row.
 import { catalogs, type Point, type Put, type Q, type Stored } from '../../foundation/db/index.ts';
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError } from '../../foundation/types/index.ts';
 import { noted } from '../calls/index.ts';
 import { selectRow, selectRows, type Page } from './store/rows.ts';
 import { insertMove, insertRows, type RowKey } from './store/writes.ts';

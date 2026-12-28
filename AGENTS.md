@@ -36,24 +36,20 @@ Where things are documented:
 ## Code
 - Modules and the module gate: `.dependency-cruiser.cjs`, a standard dependency-cruiser config, checked by
   `pnpm run check:structure` (a job of `pnpm test`). It lists the groups, lowest first (the folders of `src/engine/`),
-  each module (a folder `src/engine/<group>/<module>/`, or files outside the base) and the modules it may import. A
-  module gets its entry, `index.ts`, in the change that refactors it. The gate refuses an import outside the importer's
+  each module (a folder `src/engine/<group>/<module>/`, `src/engine/api/`, or a folder outside the base) and the modules
+  it may import. Each module has its entry, `index.ts` (the formulas plugin: `formulas.ts`). The gate refuses an import outside the importer's
   list, an import into a higher group, a cycle, an import past the entry of a module folder that has one, anything
   outside `src/` importing `src/` past the package entries (`src/index.ts`, `src/plugins/authoring.ts`), `pg` or
   `sql-template-tag` imported outside a `store/` folder (types excepted), an unresolved import, a file in no module, an
   orphan and a file no entry reaches. A new file joins a module's list in the same change. Use what dependency-cruiser,
   oxlint or TypeScript already do; write own tooling only with a written reason the built-in cannot do it.
-- Known violations: `.dependency-cruiser-known-violations.json`, dependency-cruiser's own baseline (`--ignore-known`).
-  The list only shrinks: a change that fixes one runs `pnpm run check:structure:shrink` (`--baseline-mode shrink-only`),
-  and in CI a pull request passes the gate against its base branch's list, so a new entry cannot hide a new import.
-  Never add an entry to make a new import pass. The list is keyed by file path, so a pull request that moves files
-  carries the label `moves-files`: CI then checks it against its own list, and its description shows the count by rule
-  before and after. The list ends empty when the refactor is done, and then the file goes.
+- The gate has no baseline: any violation fails it. Fix the import; never weaken a rule to make one pass.
 - Lint limits: in `.oxlintrc.json` an override holds `max-lines` 200, `max-lines-per-function` 40, `max-params` 4,
   `complexity` 10 and `max-depth` 3 (blank lines and comments not counted); `*.test.ts` files have no function-length
-  limit. The override's `files` list names the folders held to them; it starts empty. A module joins in the change
-  that refactors it: add `src/engine/<group>/<module>/**/*.ts` to that list, and `pnpm run lint` passes with it. A
-  folder never leaves the list; when every module is in it, the list becomes `src/**/*.ts`.
+  limit. The override's `files` list names the folders held to them: all of `src/` but the formulas plugin, which joins
+  in the change that refactors it; the list then becomes `src/**/*.ts`. A folder never leaves the list. The row methods
+  of a handle (`src/engine/api/handles/methods/rows.ts`) take up to 5 parameters: the public API's positional
+  arguments.
 - No line budgets. Simplify, never compress code to fit.
 - SQL: no `.query` outside a `store/` folder (oxlint `no-restricted-properties`; the plugin API's own `query` is marked
   where it is used), and an owner's SQL names only its own tables and the storage contract's (the table gate,

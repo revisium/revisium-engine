@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { EngineError } from '../../engine/foundation/types/types.ts';
+import { EngineError } from '../../engine/foundation/types/index.ts';
 import type { Job, Point, Q, Storage } from '../authoring.ts';
 import { forgetFreedKeys, freedAmong, freedKeys } from './store/freed.ts';
 import {

@@ -1,4 +1,4 @@
-import { EngineError, type HostOption } from '../../foundation/types/types.ts';
+import { EngineError, type HostOption } from '../../foundation/types/index.ts';
 
 export const DEF = 'project:';
 export const BUILTIN = 'builtin:';

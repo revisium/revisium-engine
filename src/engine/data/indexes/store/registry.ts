@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { IndexInfo } from '../../../foundation/types/types.ts';
+import type { IndexInfo } from '../../../foundation/types/index.ts';
 import { SCHEMA, ident, type Q } from '../../../foundation/db/index.ts';
 import { enqueue } from '../../../runtime/jobs/index.ts';
 import { indexName } from '../ddl.ts';

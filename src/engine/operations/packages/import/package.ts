@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EngineError, type Select } from '../../../foundation/types/types.ts';
+import { EngineError, type Select } from '../../../foundation/types/index.ts';
 import { PACKAGE, piecePath, sha } from '../format.ts';
 import type { Manifest, Part } from './types.ts';
 

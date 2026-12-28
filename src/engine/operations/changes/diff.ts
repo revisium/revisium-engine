@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { At, DiffSummary } from '../../foundation/types/types.ts';
+import type { At, DiffSummary } from '../../foundation/types/index.ts';
 import { type Point, type Q, type Scope, SNAPSHOT, point, transaction } from '../../foundation/db/index.ts';
 import { changeCounts, diffRows } from '../../versioning/versions/index.ts';
 

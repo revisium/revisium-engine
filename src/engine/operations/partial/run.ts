@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
-import type { Select } from '../../foundation/types/types.ts';
+import type { Select } from '../../foundation/types/index.ts';
 import type { Point, Q } from '../../foundation/db/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import { catalog, type Schemas } from '../../data/tables/index.ts';

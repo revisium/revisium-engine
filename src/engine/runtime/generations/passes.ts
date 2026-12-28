@@ -1,4 +1,4 @@
-import type { Select } from '../../foundation/types/types.ts';
+import type { Select } from '../../foundation/types/index.ts';
 import type { Pass } from '../jobs/index.ts';
 import type { Row, Step } from './types.ts';
 import { listFailing } from './failing.ts';

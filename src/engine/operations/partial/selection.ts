@@ -1,5 +1,5 @@
-import { EngineError, type Path, type Select } from '../../foundation/types/types.ts';
-import { pathChecked } from '../../foundation/kit/data.ts';
+import { EngineError, type Path, type Select } from '../../foundation/types/index.ts';
+import { pathChecked } from '../../foundation/kit/index.ts';
 
 // A resolved selection: table uid, row uid (absent = the whole table), field path.
 export type Item = { t: string; u?: string; path?: Path };

@@ -1,5 +1,5 @@
 import { writeCatalog, type Schemas } from '../../../data/tables/index.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { Write } from '../plan/planning.ts';
 import { moveRows } from './moves.ts';
 import { persistStep, type Table, type Writing } from './writing.ts';

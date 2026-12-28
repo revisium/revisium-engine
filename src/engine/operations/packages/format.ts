@@ -1,6 +1,6 @@
 import { createHash, type Hash } from 'node:crypto';
-import { EngineError } from '../../foundation/types/types.ts';
-import type { Node } from '../../foundation/schema-model/tree.ts';
+import { EngineError } from '../../foundation/types/index.ts';
+import type { Node } from '../../foundation/schema-model/index.ts';
 import type { Plugin } from '../../runtime/plugin-host/index.ts';
 import { BUILTIN, kindOf } from '../../data/tables/index.ts';
 import type { Edges } from '../../data/refs/index.ts';

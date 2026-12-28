@@ -2,8 +2,6 @@
 // the folders of src/engine/: foundation, versioning, runtime, data, operations, api; a module is a folder
 // src/engine/<group>/<module>/ (api: src/engine/api/), or the files below outside the base. A module imports its own
 // files and the modules of its list, and a group never imports a higher group.
-// Known violations: .dependency-cruiser-known-violations.json (`--ignore-known`); the list only shrinks
-// (`--baseline --baseline-mode shrink-only`).
 const { globSync } = require('node:fs');
 
 // Each module's folder or files.
@@ -35,7 +33,7 @@ const packages = '^src/engine/operations/packages/';
 const api = '^src/engine/api/';
 const authoring = '^src/plugins/authoring\\.ts$';
 const pluginLinks = '^src/plugins/links/';
-const pluginFormulas = '^src/plugins/formulas/formulas\\.ts$';
+const pluginFormulas = '^src/plugins/formulas/';
 const pluginFiles = '^src/plugins/files/';
 const pluginSystem = '^src/plugins/system/';
 const schemaBuilder = '^src/schema/';
@@ -344,7 +342,11 @@ module.exports = {
       audit,
     ]),
     ...onlyThroughTheEntry,
+    // api is a group of one module, src/engine/api/: the root imports only its entry.
+    error('only-through-the-entry', { pathNot: api }, { path: `${api}(?!index\\.ts$)` }),
     ...outsideThroughTheEntry,
+    // The formulas plugin has no index.ts yet: from outside its folder only formulas.ts is imported.
+    error('only-through-the-entry', { pathNot: pluginFormulas }, { path: `${pluginFormulas}(?!formulas\\.ts$)` }),
   ],
   options: {
     tsPreCompilationDeps: true,

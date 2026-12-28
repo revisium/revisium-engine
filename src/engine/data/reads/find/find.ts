@@ -1,6 +1,6 @@
-import type { At, FindOptions, Found, Path } from '../../../foundation/types/types.ts';
+import type { At, FindOptions, Found, Path } from '../../../foundation/types/index.ts';
 import { snapshot } from '../../../foundation/db/index.ts';
-import { LIMIT, pageOf } from '../../../foundation/kit/page.ts';
+import { LIMIT, pageOf } from '../../../foundation/kit/index.ts';
 import type { Handle } from '../types.ts';
 import { admitTables, tablesUsing } from './tables.ts';
 import type { Finding, Using } from './types.ts';

@@ -1,7 +1,7 @@
 // The package's catalog staged at G: renames first (a new entry may take the old name), then each new entry written;
 // a changed document of a matched entry goes to the migration.
 import { isDeepStrictEqual as same } from 'node:util';
-import { nodes } from '../../../foundation/schema-model/tree.ts';
+import { nodes } from '../../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG, moveRow } from '../../../versioning/versions/index.ts';
 import { kindOf, writeCatalog } from '../../../data/tables/index.ts';

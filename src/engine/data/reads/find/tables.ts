@@ -1,7 +1,7 @@
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError, FIRST_N } from '../../../foundation/types/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
-import { FIRST_N, seq } from '../../../foundation/kit/data.ts';
-import { refPaths } from '../../../foundation/schema-model/definitions.ts';
+import { seq } from '../../../foundation/kit/index.ts';
+import { refPaths } from '../../../foundation/schema-model/index.ts';
 import { BUILTIN, DEF, requireTables } from '../../tables/index.ts';
 import { versionsUpTo } from '../store/scan.ts';
 import type { Finding, Using } from './types.ts';

@@ -1,5 +1,5 @@
-import type { Backlink, BacklinkCount, LinkFrom, Path } from '../../foundation/types/types.ts';
-import type { Node } from '../../foundation/schema-model/tree.ts';
+import type { Backlink, BacklinkCount, LinkFrom, Path } from '../../foundation/types/index.ts';
+import type { Node } from '../../foundation/schema-model/index.ts';
 import type { Point, Put, Q } from '../../foundation/db/index.ts';
 import type { Enqueue, JobRef } from '../jobs/index.ts';
 import type { Reads } from './reads.ts';

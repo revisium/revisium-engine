@@ -1,4 +1,4 @@
-import type { MigrateResult } from '../../../foundation/types/types.ts';
+import type { MigrateResult } from '../../../foundation/types/index.ts';
 import type { Plan } from '../../../runtime/jobs/index.ts';
 import type { Target } from '../front/plan.ts';
 

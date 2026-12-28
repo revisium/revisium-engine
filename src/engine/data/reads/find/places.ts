@@ -1,6 +1,6 @@
-import type { Path } from '../../../foundation/types/types.ts';
-import { plain } from '../../../foundation/kit/data.ts';
-import type { At as Place } from '../../../foundation/schema-model/definitions.ts';
+import type { Path } from '../../../foundation/types/index.ts';
+import { plain } from '../../../foundation/kit/index.ts';
+import type { Place } from '../../../foundation/schema-model/index.ts';
 
 // The values at a place of a row, with their paths: '*' takes every array item or dictionary value; a place under a
 // recursion (`under`: the length of the recursive use's path, `every`: its steps) is found again a step deeper, at any

@@ -1,4 +1,4 @@
-import type { Path } from '../../../../foundation/types/types.ts';
+import type { Path } from '../../../../foundation/types/index.ts';
 
 // ::numeric alone would also take spaces, NaN and Infinity.
 export const NUMBER_TEXT = '^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]{1,3})?$';

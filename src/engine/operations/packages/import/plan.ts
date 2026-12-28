@@ -1,4 +1,4 @@
-import type { ApplyResult } from '../../../foundation/types/types.ts';
+import type { ApplyResult } from '../../../foundation/types/index.ts';
 import type { Pass } from '../../../runtime/jobs/index.ts';
 import type { Target } from '../../migrations/index.ts';
 import { pieces } from './package.ts';

@@ -1,15 +1,17 @@
-// A page of a paged read (contract/types.ts `Paging`, `Page`): the read asks for one item more than the page holds; when it
-// came, `next` is the cursor of the last item kept.
-import type { Page } from '../types/types.ts';
+import type { Page } from '../types/index.ts';
 
-export const LIMIT = 100; // the default page size
+export const LIMIT = 100;
 
 type Cursor<T> = (last: T) => string;
 
-export const pageOf = <T>(rows: T[], limit: number, cursor: Cursor<T>): Page<T> =>
-  rows.length > limit ? { items: rows.slice(0, limit), next: cursor(rows[limit - 1]) } : { items: rows };
+export function pageOf<T>(rows: T[], limit: number, cursor: Cursor<T>): Page<T> {
+  if (rows.length > limit) {
+    return { items: rows.slice(0, limit), next: cursor(rows[limit - 1]) };
+  }
+  return { items: rows };
+}
 
-// A page of `limit` items (else LIMIT): `read` takes how many items to read, one more than the page holds.
+// One row more than the page holds is read: when it comes, there is a next page.
 export async function readPage<T>(limit: number | undefined, read: (n: number) => Promise<T[]>, cursor: Cursor<T>) {
   const size = limit ?? LIMIT;
   return pageOf(await read(size + 1), size, cursor);

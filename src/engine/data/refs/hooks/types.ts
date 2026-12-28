@@ -1,4 +1,4 @@
-import type { Backlink } from '../../../foundation/types/types.ts';
+import type { Backlink } from '../../../foundation/types/index.ts';
 import type { Put } from '../../../foundation/db/index.ts';
 import type { Ctx, Event, ReadEdge, Table } from '../../../runtime/plugin-host/index.ts';
 import type { Edges } from '../edges.ts';

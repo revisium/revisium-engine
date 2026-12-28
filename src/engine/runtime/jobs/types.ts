@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { Select } from '../../foundation/types/types.ts';
+import type { Select } from '../../foundation/types/index.ts';
 import type { Lease } from './store/leases.ts';
 import type { KindName } from './kinds.ts';
 

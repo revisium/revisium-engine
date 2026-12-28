@@ -1,5 +1,5 @@
 import { parseJsonPath } from '@revisium/prisma-pg-json';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import { TIMES, keyAt, timeKey, type Key } from '../../../versioning/keys/index.ts';
 import { directionOf } from './language.ts';
 import { asUnsupported } from './unsupported.ts';

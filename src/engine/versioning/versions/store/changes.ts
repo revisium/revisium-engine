@@ -2,7 +2,7 @@
 // written there compared as seen from both sides.
 import sql, { empty, type Sql } from 'sql-template-tag';
 import { ident, type Point, type Q } from '../../../foundation/db/index.ts';
-import type { Change } from '../../../foundation/types/types.ts';
+import type { Change } from '../../../foundation/types/index.ts';
 import { CATALOG } from '../values.ts';
 import { CATALOG_SQL, ofTable, visibleAt } from './visibility.ts';
 

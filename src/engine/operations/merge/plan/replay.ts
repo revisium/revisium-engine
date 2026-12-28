@@ -1,4 +1,4 @@
-import { EngineError, type LogOp } from '../../../foundation/types/types.ts';
+import { EngineError, type LogOp } from '../../../foundation/types/index.ts';
 import { replay } from '../../migrations/index.ts';
 import { logOps } from '../../changes/index.ts';
 import { row, targetChanged, type Changed, type Planning, type Steps } from './planning.ts';

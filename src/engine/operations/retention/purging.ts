@@ -1,4 +1,4 @@
-import { EngineError, type Operation, type Wait } from '../../foundation/types/types.ts';
+import { EngineError, type Operation, type Wait } from '../../foundation/types/index.ts';
 import type { Q } from '../../foundation/db/index.ts';
 import { firstUnfinishedNonUpkeepJob } from '../../runtime/jobs/index.ts';
 import { noted } from '../../versioning/calls/index.ts';

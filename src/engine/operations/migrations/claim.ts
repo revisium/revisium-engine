@@ -1,4 +1,4 @@
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError } from '../../foundation/types/index.ts';
 import type { Q } from '../../foundation/db/index.ts';
 import { takeMigration } from '../../versioning/branches/index.ts';
 

@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { SaveOptions } from '../../foundation/types/types.ts';
+import type { SaveOptions } from '../../foundation/types/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import type { Plan, Work } from '../../runtime/jobs/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';

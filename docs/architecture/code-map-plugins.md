@@ -18,6 +18,8 @@ src/plugins/formulas/formulas.ts
                        x-formula: the kind builtin:Formula over @revisium/formula (compileRow); the engine gives types, links and
                        referrers as host reads, read edges from legs, cycles across tables, the moves of a rename,
                        checkPartial; notes
+src/plugins/formulas/formulas.test.ts
+                       unit test of the graph cache bound
 src/plugins/files/    x-file ([files.md](files.md)); entry index.ts (re-exports only)
   plugin.ts            `filesPlugin(version)` and `files`: prepare (a write or an import), beforeCommit, assets, api, storage
   releases.ts          builtin:File versions 1 to 3, each version's blank members; File, Info
@@ -55,6 +57,9 @@ src/schema/          the schema builder: s.string()... -> the JSON Schema docume
   shape.ts             an object node of a shape, its indexed paths, the text form of a path
   types.ts             Json, Keys, Scalar
   shape.test.ts        unit tests of shape.ts
+  builder.test.ts      unit tests of the builder and the editor against hand-written documents
+  builder-types.test.ts
+                       the row types (`s.Infer`), checked by tsc only
 src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
                        (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase;
                        entry index.ts (re-exports only)
@@ -74,7 +79,7 @@ src/audit/           the audit module (`audit`, from the package root): a record
   records.test.ts      unit tests of records.ts
 src/plugins/authoring.ts
                        the contract the shipped plugins and the audit module import (re-exports of the base)
-test/                the suite: DSL chains against a model, invariants, random chains, unit, special proofs
+test/                the suite: DSL chains against a model, invariants, random chains, special proofs
 ```
 
 ## Schema builder
@@ -129,7 +134,7 @@ await project.setSchema('main', 'products', s.edit(read, (t) => t.move('name', '
 (no source maps), which is all the tarball ships besides the README and the license. It has one export, `.` →
 `dist/index.js` with its declarations, and a deep import (`@revisium/engine/plugins`, any file)
 fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/index.ts` only re-exports:
-- `create` (also the default export), the public types of `src/engine/foundation/types/types.ts`, `EngineError`;
+- `create` (also the default export), the public types of `src/engine/foundation/types/` by name, `EngineError`;
 - the plugins `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `filesPlugin`, `system`, their `LinksApi`,
   `FilesApi`, `FilesAdmin`;
 - `Plugin` and `Recorder`, opaque types (their members are not public in 1.0); the rest of `src/plugins/authoring.ts`
@@ -164,7 +169,6 @@ DATABASE_URL=postgres://… node --conditions=@revisium/source --import tsx --te
                                            one test file
 pnpm run build                             dist/: the compiled package and its declarations
 pnpm run consumer                          the packed package installed, typechecked and run by a clean consumer
-pnpm run check:structure                   the module gate: .dependency-cruiser.cjs, past the known violations
-pnpm run check:structure:shrink            drops the fixed known violations from the list
+pnpm run check:structure                   the module gate: .dependency-cruiser.cjs
 pnpm run bench:scale -- <mode> [N]         the scale bench; the other benches: bench/README.md
 ```

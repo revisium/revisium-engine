@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { LogEntry } from '../../../foundation/types/types.ts';
+import type { LogEntry } from '../../../foundation/types/index.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 import { lineageJoin } from '../../../versioning/versions/index.ts';
 

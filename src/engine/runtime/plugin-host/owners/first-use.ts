@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { ENGINE, FORMAT, SNAPSHOT, stamps, transaction } from '../../../foundation/db/index.ts';
 import type { Storage } from '../storage.ts';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 
 export function firstUse(db: pg.Pool, storages: Storage[]) {
   const own = [[ENGINE, FORMAT], ...storages.map((s) => [s.name, s.format])].map(String).sort();

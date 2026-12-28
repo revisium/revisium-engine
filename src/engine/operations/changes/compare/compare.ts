@@ -1,5 +1,5 @@
-import type { At, CompareOptions } from '../../../foundation/types/types.ts';
-import { LIMIT } from '../../../foundation/kit/page.ts';
+import type { At, CompareOptions } from '../../../foundation/types/index.ts';
+import { LIMIT } from '../../../foundation/kit/index.ts';
 import { type Q, type Scope, SNAPSHOT_FNS, point, transaction } from '../../../foundation/db/index.ts';
 import { candidates, changeRanges, oneSided, oneSidedRows } from '../../../versioning/versions/index.ts';
 import { entriesOf, type Found } from './entries.ts';

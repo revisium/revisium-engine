@@ -1,8 +1,7 @@
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError, FIRST_N } from '../../foundation/types/index.ts';
 import { releaseSavepoint } from '../../foundation/db/index.ts';
 import { rollbackToSavepoint, savepoint } from '../../versioning/calls/index.ts';
 import { CATALOG, rowsAt } from '../../versioning/versions/index.ts';
-import { FIRST_N } from '../../foundation/kit/data.ts';
 import type { Step } from './types.ts';
 import { apply } from './passes.ts';
 import { castFailed, listFailing } from './failing.ts';

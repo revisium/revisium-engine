@@ -1,5 +1,5 @@
-import { EngineError } from '../../../foundation/types/types.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { Plugin } from '../../../runtime/plugin-host/index.ts';
 
 const UNHANDLED_VIAS = ['oneOf', 'additionalProperties'];

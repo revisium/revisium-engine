@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG, taken, uidsById } from '../../../versioning/versions/index.ts';
 import type { Changed, Write } from '../plan/planning.ts';

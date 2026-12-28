@@ -1,4 +1,4 @@
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError } from '../../foundation/types/index.ts';
 import type { Q } from '../../foundation/db/index.ts';
 import { UNFINISHED, firstJobIn, migrationHeld, tableNames } from '../jobs/index.ts';
 import { staleTables } from '../../versioning/branches/index.ts';

@@ -2,7 +2,7 @@
 // every row of the table the transaction stamped), `n` how many; `rev`, `draft`: revision numbers as text. No row
 // data, no ids of rows, no schema documents.
 import type { Q } from '../../foundation/db/index.ts';
-import type { Call } from '../../foundation/types/types.ts';
+import type { Call } from '../../foundation/types/index.ts';
 
 export type Fact =
   | { kind: 'rows'; branch: number; table: string; uids: string[] | null; n: number; op?: 'rename' | 'remove' }

@@ -7,7 +7,7 @@ import {
   type Retention,
   type SquashOptions,
   type SquashResult,
-} from '../../foundation/types/types.ts';
+} from '../../foundation/types/index.ts';
 import { point, type Point, type Q, type Scope } from '../../foundation/db/index.ts';
 import { enqueue } from '../../runtime/jobs/index.ts';
 import { writeTransaction } from '../../versioning/calls/index.ts';

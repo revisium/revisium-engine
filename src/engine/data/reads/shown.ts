@@ -1,5 +1,5 @@
-import type { Row, RowTimes } from '../../foundation/types/types.ts';
-import type { Node } from '../../foundation/schema-model/tree.ts';
+import type { Row, RowTimes } from '../../foundation/types/index.ts';
+import type { Node } from '../../foundation/schema-model/index.ts';
 import type { Ctx, Shown } from '../../runtime/plugin-host/index.ts';
 import { versionedRows } from '../../versioning/versions/index.ts';
 import { readable } from '../refs/index.ts';

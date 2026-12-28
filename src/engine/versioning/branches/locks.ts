@@ -1,5 +1,5 @@
 import { point, type Point, type Q, type Scope } from '../../foundation/db/index.ts';
-import { EngineError, type At } from '../../foundation/types/types.ts';
+import { EngineError, type At } from '../../foundation/types/index.ts';
 import { checking, locked } from '../calls/index.ts';
 import { lockedDraft, shareBranch } from './store/locks.ts';
 

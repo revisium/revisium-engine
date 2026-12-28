@@ -1,6 +1,6 @@
 # Engine API — reference
 
-Every public method and every rule a caller may rely on. Types: `src/engine/foundation/types/types.ts`, exported by the package
+Every public method and every rule a caller may rely on. Types: `src/engine/foundation/types/`, exported by the package
 root `@revisium/engine`. Model and walkthrough: [OVERVIEW.md](OVERVIEW.md),
 [GUIDE.md](GUIDE.md).
 
@@ -110,7 +110,7 @@ options give one; a read's `version` is not.
 `{ name, schema, version }` (`SchemaInfo`), `definitions(at)` → a list of them; each fed back to `setSchema`,
 `setDefinition` or a project seed as it is.
 
-**Results.** One shape per kind of write (types in `types/types.ts`):
+**Results.** One shape per kind of write (types in `types/writes.ts`):
 - a row write (`put`, `patch`, `rename`, `remove`, `copy`, `upload`) → `{ version, pending? }`: the version the row
   shows now (the one `get` reads; a removal's last); `putMany` and `batch` → `{ items: [{ table?, id, version }],
   pending? }` (`table` in a batch);
@@ -181,7 +181,8 @@ Exported by `@revisium/engine` as `create` (also its default export); the packag
 - `worker` (default `true`): this instance runs a worker that takes jobs (§10). `false`: it only serves calls; some
   process must run a worker, or jobs never finish and committed versions are never sealed (reads stay correct, slower).
 - `scanLimit` (default in [Limits](#limits)): a table with more versions is "big" (§8).
-- `admit`: the host's hook (§17).
+- `admit`: the host's hook (§17), read once by `create` and called as a method of `options`: replacing it later
+  changes nothing.
 - `workerUrl`: a connection string for this instance's worker (jobs, index builds); default: `databaseUrl`.
 - `lease` (ms, default in [Limits](#limits)): how long a job stays with a worker that stopped renewing it (its process died); then
   another worker takes it.
@@ -677,8 +678,12 @@ report is `job(id).result` once done.
 
 ### Migration log
 Every saved step is logged on the table (and definition): `{ g, ops, loss? }` with the ops as the rows took them, node
-ids, reference conversions (`encode` / `decode`) and `derived` markers (`{ op: 'derived', path, on, was? }`: a field
-became or stopped being a formula; `was` is its use as written). Ops, the dry-run report, `history` and `compare` carry
+ids, reference conversions and `derived` markers. `g` is an opaque id of the step, the same on every table one step
+changes; `loss` counts the rows whose pending values the step erased with consent (`allowLoss`). `encode`
+(`{ op: 'encode', path, target }`) converts the references at `path` from names to the stored identities of rows of the
+table whose uid is `target`; `decode` (`{ op: 'decode', path }`) converts them back to names. `derived`
+(`{ op: 'derived', path, on, was? }`): a field became (`on: true`) or stopped being a formula; `was` is its use as
+written. Ops, the dry-run report, `history` and `compare` carry
 nodes as written: an `add` of a link holds its use, never the node it stands for; an op inside a recursive local definition also
 carries `under` (the length of the path where the recursion starts) and `every` (its steps, repeated at any depth).
 Table `history` returns it as `log`; `compare` returns it as `steps` (§9); merge replays it. A package holds no log:
@@ -1014,8 +1019,9 @@ one branch run side by side.
 ### `jobs(branch, { finished?, after?, limit? }) → Page<JobInfo>` · `job(id) → JobInfo`
 Unfinished jobs, oldest first, paged by job id (`JobsOptions`); `finished: true`: the finished ones instead (a branch keeps
 the last ones, [Limits](#limits)). `job`: one job (`not_found`). `JobInfo` is the job's operation with its details: `{ job, done,
-result?, kind, dry, state, phase?, tables, progress: { pass, scanned, applied, dirty, total, eta? }, error?, retry? }`: `pass` = `k of
-n`; `scanned` / `applied` / `dirty` = rows read, written, written meanwhile to replay; `total` = rows it expects to read
+result?, kind, dry, state, phase?, tables, progress: { pass, scanned, applied, dirty, total, eta? }, error?, retry? }`:
+`tables` = the tables it rewrites, or (a recompute) leaves stale until it switches; `pass` = `k of n`; `scanned` /
+`applied` / `dirty` = rows read, written, written meanwhile to replay; `total` = rows it expects to read
 (an estimate, never below `scanned`); `eta` = seconds left at the rate so far; `error = { code, message, subjects }`
 (`internal` for an unexpected error); `retry = { count, error }` while a step is retried: the failed tries in a row and
 the last error, cleared by a passing step; `result` once done, as the call that started it returns it. `done` is `true`
@@ -1323,7 +1329,7 @@ calls `upload`.
 
 ### `apply(branch, dir, digest, { rowsOf?, mirror?, dry?, cast?, wait? }) → Operation<ApplyResult>`
 Loads a package into a project with content whose Draft has no change at all (an edit and its undo count: `invalid_state`,
-revert first).
+revert first). The package is always `dir` and `digest` as given: members of those names in the options are ignored.
 - **Matching**: tables, definitions and rows by identity first (a target that got its content from this source: renames
   are followed), else by name (table by name, field by its place in the schema, row by id: the target keeps its own
   identity and `createdAt`), else new.

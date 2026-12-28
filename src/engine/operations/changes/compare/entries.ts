@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { LogEntry, Path } from '../../../foundation/types/types.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import type { LogEntry, Path } from '../../../foundation/types/index.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { Point } from '../../../foundation/db/index.ts';
 import { CATALOG, changedPage, type Candidate } from '../../../versioning/versions/index.ts';
 import { readable } from '../../../data/refs/index.ts';

@@ -1,6 +1,6 @@
-import { EngineError, type PutExpect } from '../../../foundation/types/types.ts';
-import { rowsRefused } from '../../../foundation/kit/data.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import { EngineError, type PutExpect } from '../../../foundation/types/index.ts';
+import { rowsRefused } from '../../../foundation/kit/index.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { getRow } from '../../../versioning/versions/index.ts';
 import { shown } from '../../reads/index.ts';

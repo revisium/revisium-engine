@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { EngineError, type Wait } from '../../foundation/types/types.ts';
+import { EngineError, type Wait } from '../../foundation/types/index.ts';
 import { lockProject, type Q } from '../../foundation/db/index.ts';
 import { admit } from '../../runtime/draft-guard/index.ts';
 import { writeTransaction } from '../../versioning/calls/index.ts';

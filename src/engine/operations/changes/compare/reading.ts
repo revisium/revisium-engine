@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { LogEntry } from '../../../foundation/types/types.ts';
+import type { LogEntry } from '../../../foundation/types/index.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { CtxOf, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { catalog, noTable, type Schemas } from '../../../data/tables/index.ts';

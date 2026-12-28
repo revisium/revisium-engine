@@ -1,5 +1,5 @@
-import type { Path } from '../../foundation/types/types.ts';
-import { get, map } from '../../foundation/kit/data.ts';
+import type { Path } from '../../foundation/types/index.ts';
+import { get, map } from '../../foundation/kit/index.ts';
 
 type Holds = (v: any) => boolean;
 

@@ -1,4 +1,4 @@
-import { EngineError, type Paging, type Revision, type RevisionInfo } from '../../foundation/types/types.ts';
+import { EngineError, type Paging, type Revision, type RevisionInfo } from '../../foundation/types/index.ts';
 import { type Q, type Scope, point } from '../../foundation/db/index.ts';
 import { revisionBefore } from './cursor.ts';
 import { revisionRow, revisionRows } from './store/revisions.ts';

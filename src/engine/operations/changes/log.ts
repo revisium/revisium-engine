@@ -1,4 +1,4 @@
-import type { LogEntry, LogOp } from '../../foundation/types/types.ts';
+import type { LogEntry, LogOp } from '../../foundation/types/index.ts';
 
 // Steps match by position and step id; null: the logs diverged.
 export function stepsAfter(a: LogEntry[] = [], b: LogEntry[] = []): LogEntry[] | null {

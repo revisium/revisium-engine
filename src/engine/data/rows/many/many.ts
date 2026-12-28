@@ -1,4 +1,4 @@
-import type { Expect, Operation, RowSet, SchemaPatch, Wait, Written } from '../../../foundation/types/types.ts';
+import type { Expect, Operation, RowSet, SchemaPatch, Wait, Written } from '../../../foundation/types/index.ts';
 import type { Scope } from '../../../foundation/db/index.ts';
 import type { Guarded } from '../../../runtime/draft-guard/index.ts';
 import type { Ctx, Found } from '../../../runtime/plugin-host/index.ts';

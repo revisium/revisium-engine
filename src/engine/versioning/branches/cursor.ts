@@ -1,4 +1,4 @@
-import type { Paging } from '../../foundation/types/types.ts';
+import type { Paging } from '../../foundation/types/index.ts';
 import { FOREVER } from '../versions/index.ts';
 
 export function revisionBefore(o: Paging): string {

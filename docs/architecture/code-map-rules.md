@@ -112,7 +112,7 @@ branch lock, nowhere in a reader.
 holds ([the base](merge.md#the-base)). The source's changes since it (the diff query) are compared per uid with the
 target Draft and written as ordinary Draft writes through every hook. Change sets are not merged.
 
-**Schema node tree** (`schema-model/tree.ts`). Every walk over a schema uses `nodes`: plugin `fields`, refs, ref places,
+**Schema node tree** (`schema-model/walk.ts`). Every walk over a schema uses `nodes`: plugin `fields`, refs, ref places,
 document ids, and the refusal below. Paths are segments inside (`'*'` = array element / dictionary value), formatted
 `a[].b` for plugins. A table's tree (resolved schema, nodes, validator) is built once per catalog row version (plus the
 definition versions when it uses one) and cached (bounded, oldest dropped, [Limits](../API.md#limits)); hooks get it on `Table` and events. A plugin

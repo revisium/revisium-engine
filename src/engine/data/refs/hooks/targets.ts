@@ -1,4 +1,4 @@
-import type { Select } from '../../../foundation/types/types.ts';
+import type { Select } from '../../../foundation/types/index.ts';
 import type { Ctx, Table } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { TABLES } from '../addresses.ts';

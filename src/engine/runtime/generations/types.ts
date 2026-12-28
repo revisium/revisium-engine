@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
-import type { Select } from '../../foundation/types/types.ts';
+import type { Select } from '../../foundation/types/index.ts';
 import type { Put, Q } from '../../foundation/db/index.ts';
 import type { Ctx, CtxOf, Found, Storage } from '../plugin-host/index.ts';
 import type { Job, JobKind, Pass, Plan } from '../jobs/index.ts';

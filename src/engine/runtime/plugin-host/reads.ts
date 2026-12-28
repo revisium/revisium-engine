@@ -1,4 +1,4 @@
-import type { Backlink, BacklinkCount } from '../../foundation/types/types.ts';
+import type { Backlink, BacklinkCount } from '../../foundation/types/index.ts';
 
 export type Found = { uid: string; tbl: string; id: string; data: any; note?: any; created?: string }; // created: `referring`
 

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { Path } from '../../../foundation/types/types.ts';
-import { map, plain } from '../../../foundation/kit/data.ts';
+import type { Path } from '../../../foundation/types/index.ts';
+import { map, plain } from '../../../foundation/kit/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { ourRow, type Changed, type Planning, type Rules, type V } from './planning.ts';
 

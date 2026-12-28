@@ -12,6 +12,8 @@ type Stored = { id: string; data: unknown };
 // Known files by `<row id>/<fileId>`.
 type Known = Map<string, File>;
 
+type Lost = { rowId: string; fileId: string };
+
 export async function keepFilesOfRows(ctx: Ctx, e: RowsEvent, blank: Info): Promise<void> {
   const t = await tableOf(ctx, e.table);
   const versions = await ctx.store.everHeld(
@@ -24,7 +26,7 @@ export async function keepFilesOfRows(ctx: Ctx, e: RowsEvent, blank: Info): Prom
 }
 
 function storedFiles(e: RowsEvent, versions: Stored[]): Known {
-  const stored = versions.flatMap((v) => filesOf(e.nodes, v.data).map((f) => [`${v.id}/${f.fileId}`, f] as const));
+  const stored = versions.flatMap((v) => filesOf(e.nodes, v.data).map((f) => [knownKey(v.id, f.fileId), f] as const));
   return new Map(stored.sort(([, a], [, b]) => uploadedLast(a) - uploadedLast(b)));
 }
 
@@ -34,34 +36,43 @@ function uploadedLast(f: File): number {
 
 // A file a row's stored versions no longer show (a squash removed them): its receipt is the project's hold. A row with
 // no stored version takes no file from another row.
-function lostFiles(e: RowsEvent, versions: Stored[], known: Known): string[] {
+function lostFiles(e: RowsEvent, versions: Stored[], known: Known): Lost[] {
   return e.rows
     .filter((r) => versions.some((v) => v.id === r.id))
     .flatMap((r) =>
       filesOf(e.nodes, r.data)
-        .filter((f) => !known.has(`${r.id}/${f.fileId}`))
-        .map((f) => `${r.id}/${f.fileId}`),
+        .filter((f) => !known.has(knownKey(r.id, f.fileId)))
+        .map((f) => ({ rowId: r.id, fileId: f.fileId })),
     );
 }
 
-async function knowHeldFiles(ctx: Ctx, lost: string[], known: Known, blank: Info): Promise<void> {
+async function knowHeldFiles(ctx: Ctx, lost: Lost[], known: Known, blank: Info): Promise<void> {
   if (!lost.length) {
     return;
   }
-  const holds = await ctx.own(FILES).held(lost.map((k) => k.slice(k.indexOf('/') + 1)));
+  const holds = await ctx.own(FILES).held(lost.map((l) => l.fileId));
   for (const h of holds.filter((x) => x.mine)) {
-    for (const k of lost.filter((x) => x.endsWith(`/${h.key}`))) {
-      known.set(k, { fileId: h.key, status: 'uploaded', url: `/files/${h.key}`, ...ownMembers(blank, h.info ?? {}) });
+    for (const l of lost.filter((x) => x.fileId === h.key)) {
+      known.set(knownKey(l.rowId, l.fileId), {
+        fileId: h.key,
+        status: 'uploaded',
+        url: `/files/${h.key}`,
+        ...ownMembers(blank, h.info ?? {}),
+      });
     }
   }
 }
 
 function keptFile(known: Known, id: string, blank: Info) {
   return (f: File): File => {
-    const stored = known.get(`${id}/${f.fileId}`);
+    const stored = known.get(knownKey(id, f.fileId));
     if (stored) {
       return { ...f, ...stored };
     }
     return { ...blank, fileId: f.fileId || randomUUID(), status: 'pending', url: '' };
   };
+}
+
+function knownKey(rowId: string, fileId: string): string {
+  return `${rowId}/${fileId}`;
 }

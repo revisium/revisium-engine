@@ -230,3 +230,25 @@ chain('files: an uploaded file is uploaded again only with the same hash and siz
   see(draft(), 'photos', 'poster', { title: 'Poster', photo: uploaded(replacementPhoto, { ...posterFile, size: 6 }) }),
   usage(['posters'], { posters: [2, 11], here: [2, 11] }),
 ]);
+
+// Regression: a squashed file's receipt went also to a file whose id ends with its id (`dir/<id>`): two copies of one.
+chain('files: a squashed file written again beside a file whose id ends with its id; only the same id is uploaded', [
+  table('posts', obj({ title: str, cover: file, gallery: arr(file) })),
+  put('posts', 'launch', { title: 'Launch', cover: { fileId: 'launch-cover' }, gallery: [] }),
+  upload('posts', 'launch', 'launch-cover'),
+  commit(),
+  put('posts', 'launch', { title: 'Launch', cover: { fileId: 'next-cover' }, gallery: [] }),
+  upload('posts', 'launch', 'next-cover'),
+  commit(),
+  squash({ policy: { keepLast: 1 } }),
+  put('posts', 'launch', {
+    title: 'Launch',
+    cover: { fileId: 'launch-cover' },
+    gallery: [{ fileId: 'dir/launch-cover' }],
+  }),
+  see(draft(), 'posts', 'launch', {
+    title: 'Launch',
+    cover: uploaded('launch-cover'),
+    gallery: [pending('dir/launch-cover')],
+  }),
+]);

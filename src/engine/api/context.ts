@@ -20,8 +20,7 @@ import {
 import { type Q, type Scope, SNAPSHOT, transaction } from '../foundation/db/index.ts';
 import { writeTransaction, type Upkeep } from '../versioning/calls/index.ts';
 import { leaveSets } from '../operations/partial/index.ts';
-import { reads } from '../data/reads/store/reads.ts';
-import { versionsOf } from '../data/reads/rows.ts';
+import { reads, versionsOf } from '../data/reads/index.ts';
 import { alive } from '../versioning/branches/index.ts';
 import { afterCommit } from '../operations/retention/index.ts';
 import { CATALOG, catalogRowWithLog, getRow } from '../versioning/versions/index.ts';
@@ -84,7 +83,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
       store: reads(q, p),
       tables: () => schemas.tables(q, p),
       versions: async (name, uids) =>
-        versionsOf({ plugins, edges, ctxOf }, q, p, (await schemas.table(q, p, name)).nodes, uids),
+        versionsOf({ plugins, edges, ctxOf }, { q, p }, (await schemas.table(q, p, name)).nodes, uids),
       write: async (name, rows, by) => {
         await path.write(ctx, [{ name, rows }], { event: by ? { by } : {} });
       },

@@ -255,19 +255,48 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/physical.ts the physical index: the lease of its name, the build, the drop, the orphan drop
       store/catalog.ts the catalog reads of `ensureIndex` and of a revert
       ddl.test.ts, entries.test.ts unit tests of the pure parts
-    reads/
-      rows.ts          get, list, query, count, search in one snapshot; `shown`: rows as readers see them
-      find.ts          `find`: every value of a definition across tables (places from the schema), paged, admitted by
-                       scanLimit
-      query.ts         `compileQuery`: link predicates and sort
-      admission.ts     use and refusal of indexes: a big table serves a query only when a ready index covers it
-      store/query.ts   query: library where/orderBy over ver.data + reader condition, keyset (one sort part: a row comparison,
-                       an index bound, and the null group as its own statement); sort by a link driven from the target
-                       table; count (visibility inline, `upTo`); statistics DDL; admission's bounded count; bitmap scans off
-                       for a served query
-      store/reads.ts   typed reads for plugins at a point (ctx.store): by id, by uid, page, by value (cap), absent, names,
-                       lastNames, counts, ordered referrers page, everHeld, writtenMatching; the value index DDL
-      store/search.ts  revision-wide search: one union statement over a values tsvector, admission by scanLimit
+    reads/             the query surface: get, list, query, count, search, find, the typed reads plugins get; entry
+                       index.ts (re-exports only)
+      types.ts         Uses (the parts a read takes), Handle (the parts and the project scope)
+      shown.ts         `shown`: rows as readers see them (references by name, then each plugin's projection);
+                       `versionsOf`: what a row write returns; a row as a read returns it
+      rows.ts          get and list in one snapshot
+      query/query.ts   query and count in one snapshot: compiled, columned, admitted, read
+      query/types.ts   Request (a query, its link sort `By`, a `Count`), Admitted (a request and its implied bounds)
+      query/checked.ts `checked`: a caller's query refused before any SQL (fields, directions, paths)
+      query/language.ts the fields, logic keys and directions of the query language; a path as segments
+      query/unsupported.ts a query library error as `unsupported`
+      query/links.ts   `compileQuery`: conditions on a link compare names, resolved to uids; a sort by one scalar link
+      query/columns.ts `columned`: a condition on a system field as one on its column
+      query/sorts.ts   a sort by a row time or a plain path as its index key
+      query/admission/served.ts `served`: a big table serves a query only through a ready index; the implied bounds
+      query/admission/need.ts the index a query needs (its shape, `scan_refused` naming the entry) and which entries
+                       serve it
+      query/admission/conditions.ts the conditions of an AND-only `where`, equalities and ranges
+      query/admission/big.ts a table found big, cached
+      search/search.ts `searchAt`: the searched tables, a page of hits read as `get` reads them
+      search/admission.ts a search through ready search indexes, else bounded by scanLimit
+      find/find.ts     `findAt`: the values of a definition across tables, paged by (table, id, path)
+      find/tables.ts   the tables that use the definition (places from the schema), admitted by scanLimit
+      find/values.ts   the values of rows as `get` reads them, those `where` takes
+      find/places.ts   the values at a place of a row (array items, recursions), path order; unit test places.test.ts
+      find/types.ts    Finding (a find at a point), Using (a table and its places)
+      store/library.ts the prisma-pg-json translation: `whereSql`, the library's sort parts and keyset condition
+      store/sort.ts    a sort's parts: an index key or the library's
+      store/cursor.ts  past the cursor row: a keyset condition, or for one sort part an index bound and the null group
+      store/rows.ts    `queryRows`: a page of rows in sort order after the cursor row
+      store/by-target.ts a sort by a link driven from the target table, the null group apart
+      store/count.ts   a count (visibility inline, `upTo`)
+      store/bounds.ts  the bounds an index implies for a served query's equalities and range
+      store/scan.ts    admission's bounded version count; bitmap scans off for a served query
+      store/matching.ts a `where` over values that are not rows (`find`)
+      store/search.ts  a search's statements: versions per unindexed table, one union over a values tsvector
+      store/fill.ts    a page filled by reads in turn
+      store/run.ts     a statement's rows
+      store/plugin/reads.ts `reads`: the typed reads at a point (ctx.store), composed of rows.ts (by id, by uid, by
+                       value, referring), names.ts (absent, names, lastNames, UUID), referrers.ts (counts, the
+                       referrers page), history.ts (everHeld, writtenMatching); holds.ts: a field holds a value, as
+                       its index matches
     rows/
       write.ts         the one write path of rows: prepare → validate → before → persist → after; `stage(ctx, parts)`
                        returns the events, `verify(ctx, events)` runs `after`, `write` = both (callers choose only when to

@@ -15,20 +15,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/data/reads/admission.ts",
-    "to": "node_modules/.pnpm/sql-template-tag@5.2.1/node_modules/sql-template-tag/dist/index.js",
-    "unresolvedTo": "sql-template-tag",
-    "dependencyTypes": [
-      "npm",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "drivers-only-in-store"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/engine/data/rows/kinds.ts",
     "to": "src/engine/data/derive/dependants.ts",
     "unresolvedTo": "../derive/dependants.ts",

@@ -1,58 +1,38 @@
-// Revision-wide search: rows of the given tables at a point whose string and number values hold all the words
-// (`plainto_tsquery('simple')`: whole words, any case), by table name then id, keyset-paged. A table answers through its
-// ready `{ "kind": "search" }` index; tables without one are scanned only while they hold at most `limit` versions
-// together, and the matching versions (every branch and revision) are counted up to `limit`: over either is
-// `scan_refused`. One statement: a branch per table (its partial index applies), then the reader condition. Plain PostgreSQL: built-in tsvector and GIN.
-import { EngineError, type Hit } from '../../../foundation/types/types.ts';
-import { SEARCH, indexStates, searchExpressionOf, tablesWithReadyIndex } from '../../indexes/index.ts';
 import sql, { join, raw } from 'sql-template-tag';
-import { VERSION, visibleAt } from '../../../versioning/versions/index.ts';
+import type { Hit } from '../../../foundation/types/types.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
+import { VERSION, visibleAt } from '../../../versioning/versions/index.ts';
+import { SEARCH, searchExpressionOf } from '../../indexes/index.ts';
 
-export async function search(
-  q: Q,
-  p: Point,
-  ts: { uid: string; name: string }[],
-  text: string,
-  after: string[],
-  take: number,
-  limit: number,
-) {
-  const ready = await tablesWithReadyIndex(
-    q,
-    ts.map((t) => t.uid),
-    SEARCH,
+// A search at a point: its tables, its words, its page after the cursor (table, id), and the cap on matches.
+export type Search = {
+  tables: { uid: string; name: string }[];
+  text: string;
+  after: string[];
+  take: number;
+  limit: number;
+};
+
+// Per table: its versions, counted up to limit + 1.
+export async function versionsOfTables(q: Q, uids: string[], limit: number): Promise<{ uid: string; n: number }[]> {
+  const counted = uids.map(
+    (uid) => sql`
+        select ${uid}::text as uid,
+          (select count(*) from (select from ver where tbl = ${uid} limit ${limit + 1}) x)::int as n`,
   );
-  // Per table without a ready index: its versions, counted up to limit + 1.
-  const unindexed = ts
-    .filter((t) => !ready.has(t.uid))
-    .map(
-      (t) => sql`
-        select ${t.uid}::text as uid,
-          (select count(*) from (select from ver where tbl = ${t.uid} limit ${limit + 1}) x)::int as n`,
-    );
-  const open = (unindexed.length ? (await q.query(join(unindexed, ' union all '))).rows : []) as {
-    uid: string;
-    n: number;
-  }[];
-  if (open.reduce((n, t) => n + t.n, 0) > limit) {
-    const named: string[] = []; // the tables holding versions, most first, each with the state of its entry
-    for (const t of open.filter((x) => x.n).sort((x, y) => y.n - x.n))
-      named.push(
-        ((name, [s]) => `${name} (${s.job ? `building (job ${s.job})` : 'declare { "kind": "search" } in x-indexes'})`)(
-          ts.find((x) => x.uid === t.uid)!.name,
-          await indexStates(q, t.uid, [SEARCH]),
-        ),
-      );
-    throw new EngineError(
-      'scan_refused',
-      `more than ${limit} versions in tables without a ready search index: ${named.join(', ')}; or name the tables to search`,
-    );
+  if (!counted.length) {
+    return [];
   }
-  if (!ts.length) return [];
+
+  return (await q.query(join(counted, ' union all '))).rows;
+}
+
+// One statement: a branch per table (its partial index applies), then the reader condition; `n`: the matching versions
+// of every branch and revision, counted up to limit + 1.
+export async function matchingVersions(q: Q, p: Point, { tables, text, after, take, limit }: Search) {
   // The search entry's expression, literal so that its index matches.
   const document = raw(searchExpressionOf(SEARCH));
-  const matching = ts.map(
+  const matching = tables.map(
     (t) => sql`
       select ${t.name}::text as t, uid, seq, branch, ended, id, data, note, created, updated from ver
       where tbl = ${t.uid} and ${document} @@ plainto_tsquery('simple', ${text})`,
@@ -65,7 +45,6 @@ export async function search(
       select * from m v where ${visibleAt('v', p)} and (v.t, v.id) > (${join(after)}) order by v.t, v.id limit ${take}
     ) v on true
   `);
-  if (rows[0].n > limit)
-    throw new EngineError('scan_refused', `more than ${limit} versions match: add a word or name the tables to search`);
-  return rows.filter((r) => r.id !== null) as Hit[];
+
+  return rows as (Hit & { n: number })[];
 }

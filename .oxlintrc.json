@@ -37,6 +37,7 @@
         "src/engine/data/tables/**/*.ts",
         "src/engine/data/refs/**/*.ts",
         "src/engine/data/indexes/**/*.ts",
+        "src/engine/data/reads/**/*.ts",
         "src/engine/operations/migrations/**/*.ts",
         "src/engine/operations/changes/**/*.ts",
         "src/engine/operations/partial/**/*.ts",

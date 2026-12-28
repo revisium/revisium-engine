@@ -1098,8 +1098,8 @@ holding it: the use must be an array's items or lie inside them (at `tags[]` the
 the `lines` item; at `details.author` it is `unsupported`). Repaired rows are written in the same call, validated whole
 (a repair that breaks the row, e.g. below `minItems`, refuses the removal naming the row; formulas follow); more
 rows to repair than [Limits](#limits) allows is `too_large` with the count of rows. The removals written together
-(a `batch`, an inline `removeMany`) count as one: a row referring to several of them counts once. `restrict` is checked
-first, across all of them: a referrer under it refuses `in_use` however many rows there are to repair. Rows removed together may link each other. Deleting a table some
+(a `batch`, a `removeMany` in the call or as a job, its replays included) count as one: a row referring to several of
+them counts once. `restrict` is checked first, across all of them: a referrer under it refuses `in_use` however many rows there are to repair. Rows removed together may link each other. Deleting a table some
 schema links to is `in_use`, naming the linking tables, even with no rows.
 
 **Migration**: a field that becomes a link (a plain string written as a `builtin:Link` use, keeping its id or its
@@ -1567,7 +1567,7 @@ Every cap and default size of the engine, in one place; the other pages link her
 | Rows in one `putMany` or `batch`; ids in one id list (`patchMany`, `removeMany`) | 2,000 | `too_large` |
 | Rows `patchMany` / `removeMany` change inside the call | 500 | the call runs a job of its kind |
 | Formula dependants of a write recomputed in its transaction | 500 | a `recompute` job, named in `pending` |
-| Referring rows the removals written together repair (`clear`, `remove-item`; a row holding several references counts once) | 500 | `too_large` with the count |
+| Referring rows the removals written together repair (`clear`, `remove-item`; a row holding several references counts once; a `removeMany` job: all its rows, its replays included) | 500 | `too_large` with the count |
 | Rows a `mirror` apply removes one by one (tables dropped as tables do not count) | 10,000 | `too_large` |
 | Versions of a table before it is big (`scanLimit`, a `create` option) | 10,000 | unserved queries and counts `scan_refused` |
 | Versions a `find` reads | `scanLimit` | `scan_refused` |

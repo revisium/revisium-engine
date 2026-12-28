@@ -209,6 +209,8 @@ const squash = await shop.squash('main', { wait: false });
 - A switched job cannot be stopped: revert the Draft to undo it.
 - Writers faster than the replay delay the switch; after 20 stalled replays the switch takes up to 5,000 rows under
   the fence, blocking writers for that time.
+- A row written at D while a `removeMany` job runs that still links a row the job removes fails the job at its replay
+  (`dangling_ref`); a removal in the call would have repaired it.
 - Catalog changes (table rename and delete, definitions) wait for the job.
 - With every worker off, a job stays queued and a waiting call never returns.
 - A job past the point where it can fail (a step kind, a sweep, a cleanup) that fails on every try is retried without

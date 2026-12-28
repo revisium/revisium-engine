@@ -32,7 +32,7 @@ export async function derive(s: Step, pass: Pass) {
 
 // Rows of table `name` at G through the kind's change and the write path: written when they differ from what is
 // stored, and passed to the hooks then (every row when `all`); removals staged, then verified (`staged`: by a later
-// pass of the kind).
+// pass of the kind). Returns the rows removed.
 export async function apply(s: Step, name: string, rows: Row[], how: { all: boolean; staged?: boolean }) {
   const { ctx, job, kind } = s;
   const out = rows.map((r) => (r.hit && kind.change ? kind.change(job, r) : r));
@@ -45,4 +45,6 @@ export async function apply(s: Step, name: string, rows: Row[], how: { all: bool
     event: kept.length ? await kind.event?.(ctx, job, kept) : undefined,
   });
   listFailing(job, bad);
+
+  return rows.filter((_, i) => !out[i]);
 }

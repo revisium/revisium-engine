@@ -218,14 +218,15 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        `admittedExclusively`: the same under the exclusive lock
       types.ts         InDraft: a Draft change in a transaction of its own, implemented by the composition root
     generations/       generation G above the Draft while users write; entry index.ts (re-exports only)
-      types.ts         Kind (what a kind adds to a generation), Row, Copy, Path (what the composition root hands it),
-                       Generation, Step
+      types.ts         Kind (what a kind adds to a generation: also `stagesReplayed` and `drained`, the matching rows a
+                       replay removed), Row, Removed, Copy, Path (what the composition root hands it), Generation, Step
       handler.ts       `generationHandler`: the step of a job's generation by its state
       step.ts          `stepAt`: a step's context at G
       start.ts         start: the fence, G taken, the kind's plan, the rows it expects to read
       advance.ts       the passes in order (the kind's own, transform, drain, derive), then the approach to the switch
       passes.ts        a transform page, a derive page, rows through the kind's change and the write path (`apply`)
-      replay.ts        the replay of the rows written at D meanwhile (`drain`), per table under a savepoint
+      replay.ts        the replay of the rows written at D meanwhile (`drain`), per table under a savepoint; the
+                       matching rows it removed handed to the kind
       switch.ts        replays until few rows are left, stalls counted; the switch under the fence, or a fold down
       sweep.ts         the rows left at D folded into G, then the kind's DDL and done
       clean.ts         a failed, cancelled or dry job's rows deleted, a revert's orphan indexes dropped, its end
@@ -268,7 +269,11 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       convert.ts       a migration step's conversion per field: encode, decode, a pair or field reference refused
       backlinks.ts     referrers, counts, references, linksFrom
       repair.ts        `repair`: a row as clear or remove-item leaves it; unit test repair.test.ts
-      refusals.ts      `namedRefusal`: a refusal naming tables, rows or fields
+      refusals.ts      `namedRefusal`: a refusal naming tables, rows or fields; a removal's `linkedRefusal` (`in_use`)
+                       and `tooManyRepairs` (`too_large`)
+      cap.ts           `REPAIRS`, the repair cap; `PAGE`, referrers read at once
+      repaired.ts      `writeRepaired`: each referring row of a removal written once, per table; `heldIn`
+      removed.ts       `refuseOrRepairRemoved`: a job's removed rows checked and repaired as one removal
       hooks/integrity.ts the hooks of references in the write path: `before`, `after`, `prepare` (a moved `of`) and
                        `checkPartial`
       hooks/before.ts  the locks of a change, the rows and the table kept for its `after`
@@ -335,8 +340,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/run.ts     a statement's rows
       store/plugin/reads.ts `reads`: the typed reads at a point (ctx.store), composed of rows.ts (by id, by uid, by
                        value, referring), names.ts (absent, names, lastNames, UUID), referrers.ts (counts, the
-                       referrers page), history.ts (everHeld, writtenMatching); holds.ts: a field holds a value, as
-                       its index matches
+                       referrers page), removed.ts (the referrers of removed rows, one statement), history.ts
+                       (everHeld, writtenMatching); holds.ts: a field holds a value, as its index matches
     rows/              row writes: the one write path, the rows a client writes, a patch, many rows, the bulk job
                        kinds; entry index.ts (re-exports only)
       types.ts         Uses (the parts a row write takes), Tables (a table by name, as a pass needs it), `LIST`
@@ -382,9 +387,10 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       many/many.ts     `many`: patch, patchMany, removeMany (inline up to `BULK` rows, else a job of that kind)
       many/select.ts   the rows of an id list or a filter, and the job's selection
       bulk/kind.ts     the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a
-                       removal: staged chunks, then a verify pass); `changeRow`; `derivePass`: a pass that reads a
-                       table once through the write path
-      store/bulk.ts    the rows a bulk job changes, as the SQL its generation reads them by
+                       removal: staged chunks, a removal pass, then a verify pass; replayed removals checked after each
+                       drain); `changeRow`; `derivePass`: a pass that reads a table once through the write path
+      bulk/removals.ts `repairRemoved`, `repairReplayed`: a job's removed rows through refs, its repaired rows kept
+      store/bulk.ts    the rows a bulk job changes, as the SQL its generation reads them by; the rows it removed
     derive/            dependants recomputed through the write path; entry index.ts (re-exports only)
       types.ts         Changed, Source, Probe, Due, Deriving
       derivation.ts    `derivation`: `readEdges`, `dependants`, `propagate` bound to the plugins, the write and the tables

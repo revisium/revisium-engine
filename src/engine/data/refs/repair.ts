@@ -1,7 +1,7 @@
 import type { Path } from '../../foundation/types/index.ts';
 import { get, map } from '../../foundation/kit/index.ts';
 
-type Holds = (v: any) => boolean;
+export type Holds = (v: any) => boolean;
 
 // `data` as the removal of the rows `holds` names leaves it at edge `f`: clear sets the reference to null, remove-item
 // drops the array item holding it.

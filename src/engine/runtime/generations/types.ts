@@ -7,6 +7,9 @@ import type { Job, JobKind, Pass, Plan } from '../jobs/index.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };
 
+// The rows of table `name` a replay removed.
+export type Removed = { name: string; rows: Row[] };
+
 // A jsonb transform of `s.data` (`fns`: run first). fresh: rows without a version at G only; changed: a row the
 // transform leaves as it is keeps its version, unless G holds one.
 type Transform = { joins: string; out: string; bad: string[]; fns?: string[] };
@@ -29,6 +32,9 @@ export type Kind = JobKind & {
   change?(job: Job, r: Row): Row | null;
   // The hooks see every scanned row, not only the changed ones.
   every?: boolean;
+  // The matching rows a replay removes are staged, and handed to `drained` once the drain is replayed.
+  stagesReplayed?(job: Job): boolean;
+  drained?(ctx: Ctx, job: Job, removed: Removed[]): Promise<void>;
   // Its own passes: the next cursor, null when done.
   steps?: Record<string, (ctx: Ctx, job: Job, pass: Pass) => Promise<string | null>>;
   // What its rows events say besides the rows.

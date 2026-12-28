@@ -154,7 +154,7 @@ nodes handed to hooks are cached and read-only.
 |---|---|
 | `p` | the point: the locked Draft for writes; inside a job, the job's generation |
 | `tables()` | the tables visible at `p`: `{ name, uid, schema, raw, nodes, version }` |
-| `store` | typed reads at `p`: `byId`, `byUid`, `byValue`, `referring`, `absent`, `names`, `lastNames`, `counts`, `referrers`, `everHeld`, `writtenMatching` |
+| `store` | typed reads at `p`: `byId`, `byUid`, `byValue`, `referring`, `absent`, `names`, `lastNames`, `counts`, `referrers`, `removedReferrers`, `everHeld`, `writtenMatching` |
 | `versions(table, uids)` | the version tokens these rows show, as a row write returns them |
 | `write(table, rows, by?)` | rows through the whole write path, nested in the running change |
 | `setSchema(name, edit)` | a table's or definition's schema edited: a new catalog version, no data migration |
@@ -178,6 +178,7 @@ reads by value. A value that is no uid is never a row's uid.
 | `lastNames(uids)` | the last id each row held on any branch of the project: the name of a row gone at `p`, for a refusal |
 | `counts(refs, id, cap?)` | per field, the rows holding `id`, counted up to `cap`; a row holding it twice in an array counts once |
 | `referrers(refs, id, after?, limit?)` | rows holding `id` in one of the fields, after `after`: tables in the order they first appear in `refs`, then id, then path; `after` skips the tables whose name sorts before its table, so pages follow table names only when `refs` is sorted by table |
+| `removedReferrers(gone, of)` | for removed rows (`gone`: a statement of their uids, joined, never listed), in one statement: `rows`, the rows holding one of them in an `of.repairing` field with `of.repaired`, each counted once; the first `of.cap + 1` of them (`holders`) and the uids they hold (`held`); `subjects`, the rows holding them in an `of.restricting` field, as a removal in the call names them (the first `of.cap + 1` removed rows held, in id order); `first`, the first removed row's id, read when they refuse |
 | `everHeld(tbl, ids)` | id and data of every stored version of these rows on any branch; not another job's generation |
 | `writtenMatching(tbl, jsonpaths)` | ids of rows written at `p` whose data matches one of the jsonpaths, in id order |
 

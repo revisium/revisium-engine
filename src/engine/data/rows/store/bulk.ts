@@ -4,3 +4,7 @@ import { whereSql } from '../../reads/index.ts';
 // The rows a bulk job changes: of table `tbl`, the resolved `uids` or those `where` takes.
 export const bulkMatch = (tbl: string, uids: string[] | undefined, where: any) =>
   sql`(v.tbl = ${tbl}::uuid and (${uids ? sql`v.uid = any(${uids}::uuid[])` : whereSql(where)}))`;
+
+// The uids of table `tbl` removed at a job's generation G (its versions there with no id).
+export const removedAtG = (job: { branch: number; seq?: string | null }, tbl: string) =>
+  sql`select g.uid from ver g where g.branch = ${job.branch} and g.seq = ${job.seq} and g.tbl = ${tbl}::uuid and g.id is null`;

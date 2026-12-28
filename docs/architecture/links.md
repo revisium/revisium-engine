@@ -97,7 +97,12 @@ such as falling below `minItems`, refuses the removal naming that row; formulas 
 repair than [Limits](../API.md#limits) allows is `too_large`, naming their count; a row that holds several references
 counts once. The removals of one write (a `batch`, an inline `removeMany`) are counted together: `refs` stages each
 row removal in `before` and checks them all at the first removal verified, `restrict` across all of them before any
-count, and the count across all of them before any repair. Rows removed together (a `batch`, `removeMany`) may link each other.
+count, and the count across all of them before any repair. A `removeMany` job is one removal too: after its rows are
+removed, one statement over all of them reads the `restrict` referrers to name and the rows to repair; `in_use` first,
+then `too_large`, each naming the first removed row by id, as the call does; else each referring row is written once,
+against all of them, before the job verifies its removals page by page. The rows its replays remove are checked the
+same way after each replay, the rows repaired before counted with them. Rows removed together (a `batch`,
+`removeMany`) may link each other.
 
 Deleting a table that any schema links to is `in_use`, naming the linking tables, even with no rows. Its table
 references, and the field references of its fields, get their policy. A save or migration that removes a field

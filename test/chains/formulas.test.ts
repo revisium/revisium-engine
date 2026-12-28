@@ -30,6 +30,7 @@ import {
   rows,
   search,
   see,
+  setSchema,
   settle,
   table,
 } from '../dsl/actions.ts';
@@ -751,6 +752,32 @@ chain('formulas: referrers sorted by a system id, a failed field and texts beyon
     labelsInOrder: true,
   }),
   see(draft(), 'parents', 'two', { name: 'two', byId: 'x,y', byLabel: 'x,y', byScore: 'x,y', labelsInOrder: true }),
+]);
+
+// The sort field of referrers is matched as a field: one written in backticks is the field it names, so a formula
+// sorting by a field that reads it back is a cycle, and a nested field `a.b` is not the field named "a.b".
+chain('formulas: a sort field of referrers is matched by its name, also one in backticks', [
+  table('parents', obj({ name: str, p: num })),
+  table(
+    'kids',
+    obj({
+      parent: link('parents'),
+      x: num,
+      'sort rank': formula('parent.p'),
+      'a.b': num,
+      a: obj({ b: formula('@row.parent.p') }),
+    }),
+  ),
+  refused(
+    'invalid_data',
+    undefined,
+    setSchema('parents', obj({ name: str, p: formula('coalesce(@referrers(kids.parent, `sort rank`)[0].x, 0)') })),
+  ),
+  setSchema('parents', obj({ name: str, p: formula('coalesce(@referrers(kids.parent, `a.b`)[0].x, 0)') })),
+  put('parents', 'ann', { name: 'ann' }),
+  put('kids', 'k2', { parent: 'ann', x: 2, 'a.b': 2, a: {} }),
+  put('kids', 'k1', { parent: 'ann', x: 1, 'a.b': 1, a: {} }),
+  see(draft(), 'parents', 'ann', { name: 'ann', p: 1 }),
 ]);
 
 // Field names that are not plain words are read in backticks: a formula field may sit under such a key, or under a

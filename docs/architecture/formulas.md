@@ -113,8 +113,9 @@ rename recomputes only the reads that observe ids.
 ## Cycles and schema refusals
 
 At every schema save, the plugin checks the formulas of every table at the point together, as one graph by field
-across tables. A cycle is `invalid_data`, also across tables or through a self link; a formula reading its own field
-in a neighbouring item (`@prev`, `@next`) is no cycle. The graph is kept per set of table versions, a bounded number of sets in
+across tables; the link and the sort field of `@referrers(…)` are reads of those fields. A cycle is `invalid_data`,
+also across tables or through a self link; a formula reading its own field in a neighbouring item (`@prev`, `@next`)
+is no cycle. The graph is kept per set of table versions, a bounded number of sets in
 a process ([Limits](../API.md#limits)); past that, the oldest goes and is built again when read. Also refused:
 
 | Case | Refusal |

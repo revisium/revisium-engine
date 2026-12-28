@@ -233,7 +233,7 @@ function refusal(table: string, formulas: Map<string, Formula>, p: PlacedProblem
 }
 
 // The fields a read depends on, by table: its place in this row, else the places on its legs (the link it passes, the
-// field read there, the link and the sort field of referrers).
+// field read there, the link and the sort field of referrers, names written as places).
 function targets(table: string, r: Read): { table: string; place: string }[] {
   if (!r.legs) return r.place ? [{ table, place: r.place }] : [];
   return r.legs.flatMap((leg) => {
@@ -241,7 +241,9 @@ function targets(table: string, r: Read): { table: string; place: string }[] {
       at = !m ? table : 'to' in m ? m.to : m.back;
     const back =
       m && 'back' in m
-        ? [m.link, leg.sortedBy].filter((p) => p !== undefined).map((place) => ({ table: at, place }))
+        ? [m.link, leg.sortedBy]
+            .filter((name) => name !== undefined)
+            .map((name) => ({ table: at, place: pathText([{ kind: 'field', name }]) }))
         : [];
     return [{ table: at, place: leg.place }, ...back];
   });

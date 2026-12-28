@@ -5,8 +5,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { afterEach, test } from 'node:test';
 import create from '@revisium/engine';
-import { closeAll, DB, engine, PLUGINS, q, SLACK, sleep, until } from '../harness/db.ts';
-import { buildWaits, holdSnapshot, library } from '../harness/indexes.ts';
+import { closeAll, DB, engine, PLUGINS, q, side, SLACK, sleep, until } from '../harness/db.ts';
+import { buildWaits, holdSnapshot, library, nameOf, uidOf, yearSpec } from '../harness/indexes.ts';
 import { num, obj, str } from '../dsl/schema.ts';
 
 afterEach(closeAll);
@@ -80,6 +80,37 @@ void test('close() with a timeout waits for a build that ends within it', async 
     await closed;
   }
   assert.equal(await stateOf(job), 'done');
+});
+
+const takeWaits = async () =>
+  (
+    await q(`select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'
+      and query ~ '^\\s*insert into \\S*lease'`)
+  ).length > 0;
+
+// The test locks the lease row of the index name, so the build's take of the name waits in its statement.
+void test('close() during a build whose take of its index name waits for a row lock resolves within its timeout', async () => {
+  await engine(DB, { worker: false }); // the database, made and initialised
+  const closing = create(DB, PLUGINS, SHORT);
+  await closing.init();
+  const locker = await side().connect();
+  let closed: Promise<void> | undefined;
+  try {
+    const p = await library('close-build-take', closing, 0, obj({ title: str, year: num }));
+    const lease = `index:${nameOf(await uidOf('books'), yearSpec)}`;
+    await q(`insert into lease values ($1, gen_random_uuid(), now())`, [lease]);
+    await locker.query('begin');
+    await locker.query('select from lease where name = $1 for update', [lease]);
+    await p.patchSchema('main', 'books', [...declareYear]);
+    await until('the take waits', takeWaits);
+    closed = closing.close({ timeout: 200 });
+    const within = await Promise.race([closed.then(() => true), sleep(3000 * SLACK).then(() => false)]);
+    assert.ok(within, 'close() still waits for the take');
+  } finally {
+    await locker.query('rollback').catch(() => undefined);
+    locker.release();
+    await (closed ?? closing.close());
+  }
 });
 
 // PostgreSQL does not notice a dead client while its backend waits for a lock: the build of a killed worker goes on, and

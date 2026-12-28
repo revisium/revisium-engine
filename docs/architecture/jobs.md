@@ -167,8 +167,9 @@ An index build, a squash, a seal and owner upkeep refuse nothing: commit and rev
   gives back the other, the lane's turn ends and the job waits for the next one. A worker with both lanes busy holds
   four.
 - `close()` lets the job lane end its step. An index build may end within the close's `timeout` (default: the lease);
-  then it is cancelled, as a lost lease cancels it, and the try charged for it is given back: the job waits for any
-  worker as before its claim.
+  then its attempt stops, wherever it is (waiting for the name, or in its build): it sends no further statement, its
+  statement in flight is cancelled, and a cancel not answered within a quarter of the lease closes its connection.
+  The try charged for it is given back: the job waits for any worker as before its claim.
 - An attempt holds a lease on its job (`lease`, default in [Limits](../API.md#limits)), renewed every quarter of it. The
   claim locks the job row before the lease, as a step does, and skips a job whose row a step holds. Expiry only
   permits a takeover: a lapsed lease may be taken by another worker's claim, and until one takes it, the step that

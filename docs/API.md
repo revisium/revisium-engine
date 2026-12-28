@@ -220,8 +220,9 @@ tests only; other engine instances on the database must be stopped.
 
 ### `close({ timeout? }) → void`
 Stops this instance's worker and closes the pool. A job's step in flight ends first. An index build in flight may end
-within `timeout` (ms, default: the `lease`, [Limits](#limits)); one still running then is cancelled, and its job stays
-queued for any worker, its tries as they were before the build began. The options type is `CloseOptions`.
+within `timeout` (ms, default: the `lease`, [Limits](#limits)); one still running then, or still waiting for its index
+name, is cancelled, and its job stays queued for any worker, its tries as they were before the build began. Its
+statement ends at most a quarter of the lease after the timeout. The options type is `CloseOptions`.
 
 ### Handles
 The `Engine` is also the handle of project `default` (its project methods act on `default`). `project(name)` returns

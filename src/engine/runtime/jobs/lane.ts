@@ -1,3 +1,5 @@
+import { Stopped } from './stop.ts';
+
 // A loop of turns, one at a time, that waits IDLE after a turn that found nothing to do.
 export const IDLE = 250;
 
@@ -82,7 +84,7 @@ export class Lane {
       await this.loop;
       return;
     }
-    const late = setTimeout(() => this.stopping.abort(new Error('the engine closes')), ms);
+    const late = setTimeout(() => this.stopping.abort(new Stopped()), ms);
     try {
       await this.loop;
     } finally {

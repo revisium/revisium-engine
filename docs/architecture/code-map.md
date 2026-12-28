@@ -101,7 +101,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         pool.ts        the pool: a statement sent to it runs in a transaction of its own; clients within a bounded wait
         pool.test.ts   unit test of a pair checkout that fails halfway
         backends.ts    `cancelStatement`: the protocol's cancel request for a client's statement, on a connection of its
-                       own, within a bound; `releaseClient` (discarded when a cancel for it did not settle)
+                       own, within a bound; `refusedOnceAborted` (a client's statements refused once a signal aborts);
+                       `closeConnection`; `releaseClient` (discarded when a cancel for it did not settle)
         backends.test.ts unit tests of a cancel a stalled proxy never answers or resets
         point.ts       `point`: a branch or a revision of a project as a point
         locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock, the
@@ -192,6 +193,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        time); `hold` (reset), stop
       lane.ts          class Lane: a loop of turns, the idle wait, the end of a turn, `hold`, stop (a turn still running
                        after the bound is told to stop)
+      stop.ts          `stoppable`: a build attempt's step ended by close: its statements refused, the one in flight
+                       cancelled, its connection closed when the cancel is not answered; `Stopped`, `NEVER`
       attempt.ts       one attempt at a job: its two clients (work, renewal) taken within a quarter of the lease, its
                        lease held while it runs, a failure retried or failing the job, a stopped attempt's try given
                        back
@@ -318,9 +321,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       listing.ts       `indexesOf`: a table's entries and implicit indexes with their states
       store/registry.ts the statements on `idx`: registration with the table's `index` job (its entries locked, tables in uid order),
                        states, builds pending, orphans and their fenced removal
-      held.ts          `holdingIndexName`: the lease of an index name taken (the wait ends once the job is lost or the
-                       engine stops), held by `whileHeld` on the renewal's client, the work's statement cancelled and
-                       failed once the name is lost or the engine stops
+      held.ts          `holdingIndexName`: the lease of an index name taken (the wait ends once the job is lost), held
+                       by `whileHeld` on the renewal's client, the work's statement cancelled and failed once the name
+                       is lost
       drops.ts         the orphan drops of a job and of a partial revert's call (its own lease, renewed on a reserved
                        client), each held under its name
       store/physical.ts the physical index: the build (over any index of its name), the orphan drop (the entry unmarked first, removed last),

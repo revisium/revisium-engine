@@ -3,7 +3,7 @@ import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/index.ts';
 import type { Put, Q } from '../../foundation/db/index.ts';
 import type { Ctx, CtxOf, Event, Found, Storage } from '../plugin-host/index.ts';
-import type { Job, JobKind, Pass, Plan } from '../jobs/index.ts';
+import type { Job, JobKind, Lease, Pass, Plan } from '../jobs/index.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };
 
@@ -62,7 +62,8 @@ export type Path = {
     ): Promise<{ written: number; staged: Event[] }>;
     write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<string[]>;
   };
-  dropOrphanIndexes(db: pg.Pool, tables: string[]): Promise<void>;
+  orphanIndex(q: Q, tables: string[]): Promise<string | null>;
+  dropOrphanIndexes(db: pg.Pool, tables: string[], lease?: Lease): Promise<void>;
 };
 
 // What every state's step stands on: the worker's pool, the composition root's parts and the kinds.

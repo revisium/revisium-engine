@@ -16,6 +16,7 @@ import {
   project,
   purgeProject,
   put,
+  putMany,
   refused,
   rev,
   see,
@@ -229,4 +230,40 @@ chain('files: an uploaded file is uploaded again only with the same hash and siz
   upload('photos', 'poster', replacementPhoto, { ...posterFile, size: 6 }),
   see(draft(), 'photos', 'poster', { title: 'Poster', photo: uploaded(replacementPhoto, { ...posterFile, size: 6 }) }),
   usage(['posters'], { posters: [2, 11], here: [2, 11] }),
+]);
+
+// Regression: a squashed file's receipt went also to a file whose id ends with its id (`dir/<id>`): two copies of one.
+chain('files: a squashed file written again beside a file whose id ends with its id; only the same id is uploaded', [
+  table('posts', obj({ title: str, cover: file, gallery: arr(file) })),
+  put('posts', 'launch', { title: 'Launch', cover: { fileId: 'launch-cover' }, gallery: [] }),
+  upload('posts', 'launch', 'launch-cover'),
+  commit(),
+  put('posts', 'launch', { title: 'Launch', cover: { fileId: 'next-cover' }, gallery: [] }),
+  upload('posts', 'launch', 'next-cover'),
+  commit(),
+  squash({ policy: { keepLast: 1 } }),
+  put('posts', 'launch', {
+    title: 'Launch',
+    cover: { fileId: 'launch-cover' },
+    gallery: [{ fileId: 'dir/launch-cover' }],
+  }),
+  see(draft(), 'posts', 'launch', {
+    title: 'Launch',
+    cover: uploaded('launch-cover'),
+    gallery: [pending('dir/launch-cover')],
+  }),
+]);
+
+// Regression: the files a write knows were found by `<row id>/<fileId>`: row `cards` with file `deck/ace` and row
+// `cards/deck` with file `ace` shared one key, and the new row took the other's uploaded file.
+chain('files: in one putMany, a row and a new row whose id and file id join to the same text keep their own files', [
+  table('posts', obj({ title: str, cover: file })),
+  put('posts', 'cards', { title: 'Cards', cover: { fileId: 'deck/ace' } }),
+  upload('posts', 'cards', 'deck/ace'),
+  putMany('posts', [
+    { id: 'cards', data: { title: 'Cards!', cover: { fileId: 'deck/ace' } } },
+    { id: 'cards/deck', data: { title: 'Deck', cover: { fileId: 'ace' } } },
+  ]),
+  see(draft(), 'posts', 'cards', { title: 'Cards!', cover: uploaded('deck/ace') }),
+  see(draft(), 'posts', 'cards/deck', { title: 'Deck', cover: pending('ace') }),
 ]);

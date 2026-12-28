@@ -168,14 +168,16 @@ void test('a search on a table with a ready search index uses that physical inde
 
 void test('a build ends failed when its name is taken; the leftover of a killed build is dropped and built again', async () => {
   const p = await library('builds');
-  const name = nameOf(await uidOf('books'), yearSpec);
+  let name = nameOf(await uidOf('books'), yearSpec);
   const declare = (entries: object[]) =>
     p.patchSchema('main', 'books', [{ op: 'add', path: '/x-indexes', value: entries }]);
   await q(`create table "${name}" (x int)`);
   await declare([{ fields: [['year']] }]);
   await until('the build ended', () => buildEnded(name));
   assert.equal(await stateOf(p, 'books'), 'failed', 'built where a table holds the name');
+  await revertedThenCommitted(p, name);
   await q(`drop table "${name}"`);
+  name = nameOf(await uidOf('books'), yearSpec);
   await declare([]);
   const release = await holdSnapshot();
   const declared = declare([{ fields: [['year']] }])
@@ -259,6 +261,18 @@ async function buildWaits() {
   return (await q(`${activity} and wait_event = 'virtualxid'`)).length > 0;
 }
 // The build job of index `name` ended: no job of it is unfinished (an index job stays new until it ends).
+// The entry of a build that failed on a taken name is all a revert of its table leaves to clean: the revert ends, the
+// other relation keeps the name, and the Draft (both tables again) commits.
+async function revertedThenCommitted(p: Project, taken: string) {
+  const { job } = await p.revert('main', { wait: false });
+  await until('the revert ends', async () => (await p.job(job!))?.state === 'done', 20_000);
+  assert.equal((await q('select from idx where name = $1', [taken])).length, 0, 'the entry of the taken name is left');
+  assert.equal((await q('select to_regclass($1) as r', [taken]))[0].r, taken, 'the table holding the name is gone');
+  await p.createTable('main', 'authors', obj({ name: str }));
+  const { pending } = await p.createTable('main', 'books', books);
+  for (const id of pending ?? []) await p.waitJob(id);
+  await p.commit('main');
+}
 const buildEnded = async (name: string) =>
   !(await q(`select from idx i join job j on j.id = i.job where i.name = $1 and j.state in ('new', 'run')`, [name]))
     .length;
@@ -311,6 +325,50 @@ void test('a ready entry serves a query when a wider entry declared before it is
   } finally {
     await release();
   }
+});
+
+// A revert drops the indexes of the tables created in its Draft after its last page; a lock on `ver` keeps the drop
+// waiting, and it is killed there. The killed drop keeps the lease of the index name until it lapses (a minute); the
+// test lapses it at once. The retry drops the indexes before the job ends.
+void test('a revert whose index drop fails drops them on the retry: no index of a table created in its Draft is left', async () => {
+  const p = await library('revert-drop-killed');
+  const names = (await q('select name from idx where tbl = $1', [await uidOf('books')])).map((r) => r.name as string);
+  const built = async () =>
+    (await q('select from unnest($1::text[]) n where to_regclass(n) is not null', [names])).length;
+  const registered = async () => (await q('select from idx where name = any($1)', [names])).length;
+  assert.ok(names.length > 0 && (await built()) === names.length, 'the link index of books was built');
+  const reader = await side().connect();
+  await reader.query('begin');
+  await reader.query('lock table ver in access share mode');
+  const { job } = await p.revert('main', { wait: false });
+  const kill = `select pg_terminate_backend(pid) from pg_stat_activity where query ilike 'drop index concurrently%' and datname = current_database()`;
+  await until('the drop waits for the lock', async () => (await q(kill)).length > 0).finally(async () => {
+    await reader.query('commit');
+    reader.release();
+  });
+  await q(`update lease set until = now() where name = any($1)`, [names.map((n) => `index:${n}`)]);
+  await p.waitJob(job!);
+  assert.equal(await built(), 0, 'an index of the reverted table is left');
+  assert.equal(await registered(), 0, 'a registry entry of the reverted table is left');
+});
+
+// A purge drops the indexes only its branches used as a revert does: an entry whose index was never built (a table
+// holds its name) loses only the entry, and the purge ends.
+void test('a purge of a branch whose index was never built, its name taken, removes the entry and ends', async () => {
+  const p = await library('purged-taken');
+  await p.commit('main');
+  await p.fork('side', { branch: 'main', at: 'head' });
+  await p.createTable('side', 'notes', obj({ text: str, year: num }));
+  const name = nameOf(await uidOf('notes'), yearSpec);
+  await q(`create table "${name}" (x int)`);
+  await p.patchSchema('side', 'notes', [{ op: 'add', path: '/x-indexes', value: [{ fields: [['year']] }] }]);
+  await until('the build ended', () => buildEnded(name));
+  await p.deleteBranch('side');
+  const { job } = await p.purgeBranch('side', { wait: false });
+  await until('the purge ends', async () => !(await q('select from job where id = $1', [job])).length, 20_000);
+  assert.equal((await q('select from idx where name = $1', [name])).length, 0, 'the entry of the taken name is left');
+  assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, name, 'the table holding the name is gone');
+  await q(`drop table "${name}"`);
 });
 
 // The type `indexes` returns, checked by tsc: the search entry has no fields, so a reader narrows before reading them.

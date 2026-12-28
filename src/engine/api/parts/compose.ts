@@ -6,7 +6,7 @@ import { writeTransaction, type Upkeep } from '../../versioning/calls/index.ts';
 import { leaveSets } from '../../operations/partial/index.ts';
 import { afterCommit } from '../../operations/retention/index.ts';
 import { Schemas } from '../../data/tables/index.ts';
-import { dropOrphanIndexes } from '../../data/indexes/index.ts';
+import { dropOrphanIndexes, orphanIndex } from '../../data/indexes/index.ts';
 import { writePath } from '../../data/rows/index.ts';
 import { Edges, integrity } from '../../data/refs/index.ts';
 import { derivation } from '../../data/derive/index.ts';
@@ -43,6 +43,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
     rec,
     upkeep,
     afterCommit,
+    orphanIndex,
     dropOrphanIndexes,
   };
 }

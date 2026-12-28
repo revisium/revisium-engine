@@ -64,6 +64,11 @@ Every method follows these rules; a new method is checked against them.
     then existence (`not_found`, a name or id taken, a row given twice), then validity (`invalid_data` and the rest).
     A call too large to read (`too_large`) is refused before all of them. `fork` checks "from a Draft" before "name
     taken".
+17. **Arguments.** A call takes its arguments when it is made: each plain object it is given (options, an `At`, a row's
+    data; of any realm) is copied one level deep, so changing its fields after the call changes nothing. The copy keeps
+    every own property, enumerable or not, and the object's prototype; an accessor stays an accessor and is read when
+    the call reads it. Nested objects and lists are not copied: the caller leaves them as they are until the call
+    settles. Any other object (a class instance, an object of another prototype) is passed as it is.
 
 ---
 
@@ -1446,7 +1451,8 @@ one. `{}` or anything else: `unsupported`.
 
 ### `with({ request?, expectDraft?, actor? }) → handle`
 Returns the same handle (a project's, or the root's with `createProject`, `projects`, `project`; never `init`/`close`)
-bound to that call context; every method of it carries the context; `with` again replaces it.
+bound to that call context; every method of it carries the context; `with` again replaces it. The context is taken
+when `with` is called, as an argument is (API rule 17): a later change to the object does not reach the handle.
 
 - **`request`**: an idempotency key chosen by the client, unique per project (the root's calls are project `default`'s).
   The first success of a call that writes is stored with its result; a retry with the same id (lost reply, restart, any

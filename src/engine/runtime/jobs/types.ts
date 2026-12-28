@@ -38,11 +38,11 @@ export type JobHandler = (c: pg.PoolClient, job: Job, lease: Lease) => Promise<A
 
 // What every kind may add: a step kind's step (true once done), and what a done job returns to its caller.
 export type JobKind = {
-  step?(c: pg.PoolClient, job: Job): Promise<boolean | AfterCommit>;
+  step?(c: pg.PoolClient, job: Job, lease: Lease): Promise<boolean | AfterCommit>;
   result?(job: Job): unknown;
 };
 
 // The handler of each kind; `unregistered` takes a job of a kind this engine does not know.
 export type JobHandlers = { byKind: Record<KindName, JobHandler>; unregistered: JobHandler };
 
-export type StepKind = JobKind & { step(c: pg.PoolClient, job: Job): Promise<boolean | AfterCommit> };
+export type StepKind = JobKind & { step(c: pg.PoolClient, job: Job, lease: Lease): Promise<boolean | AfterCommit> };

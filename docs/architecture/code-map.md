@@ -111,6 +111,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        a Draft's touch, the queueing of an owner's upkeep step), `noted`, `pending`
       guard.ts         `guard`: every method of a handle asks the host's hook, then runs in its call's context
       identity.ts      a call's identity: the method and a digest of its arguments, `wait` left out
+      taken.ts         `takenAtCall`: an argument as the call takes it when made: a plain object copied one level
       transaction.ts   `writeTransaction`: the write transaction of a call: claim, the body, touches, record (a read
                        takes db's plain `transaction`)
       claim.ts         the request-id claim: the deciding transaction, a replay of the stored result, its refusals
@@ -125,6 +126,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/tables.sql request (a call's request id and its stored result, `at` for forgetRequests), touch (a Draft's
                        version = sum of `k`: a row per writer; every 1,024th folds the rows it sees into one)
       identity.test.ts unit test of call identities
+      taken.test.ts    unit test of the arguments a call takes
     keys/              the SQL expression of a field of row data, one source for an index and the reader it serves;
                        pure, entry index.ts: expressions.ts (Key; `keyExpression`, `setExpression`, `searchExpression`,
                        the text width); paths.ts (the row times and their keys; `keyAt`: the key of a query path typed by

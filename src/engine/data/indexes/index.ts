@@ -6,5 +6,5 @@ export { runIndexJob } from './job.ts';
 export { indexesOf } from './listing.ts';
 export { ensureIndex } from './ensure.ts';
 export { buildingJobs, indexStates, orphanIndex, registerIndexes, tablesWithReadyIndex } from './store/registry.ts';
-export { dropIndex, dropOrphanIndexes } from './store/physical.ts';
+export { dropOrphanIndex, dropOrphanIndexes } from './store/physical.ts';
 export { tablesWrittenInDraft } from './store/catalog.ts';

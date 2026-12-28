@@ -345,7 +345,7 @@ module.exports = {
     // api is a group of one module, src/engine/api/: the root imports only its entry.
     error('only-through-the-entry', { pathNot: api }, { path: `${api}(?!index\\.ts$)` }),
     ...outsideThroughTheEntry,
-    // The formulas plugin has no index.ts yet: from outside its folder only formulas.ts is imported.
+    // The formulas plugin's entry is formulas.ts: from outside its folder only it is imported.
     error('only-through-the-entry', { pathNot: pluginFormulas }, { path: `${pluginFormulas}(?!formulas\\.ts$)` }),
   ],
   options: {

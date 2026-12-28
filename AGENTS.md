@@ -46,8 +46,7 @@ Where things are documented:
 - The gate has no baseline: any violation fails it. Fix the import; never weaken a rule to make one pass.
 - Lint limits: in `.oxlintrc.json` an override holds `max-lines` 200, `max-lines-per-function` 40, `max-params` 4,
   `complexity` 10 and `max-depth` 3 (blank lines and comments not counted); `*.test.ts` files have no function-length
-  limit. The override's `files` list names the folders held to them: all of `src/` but the formulas plugin, which joins
-  in the change that refactors it; the list then becomes `src/**/*.ts`. A folder never leaves the list. The row methods
+  limit. The override holds all of `src/` (`src/**/*.ts`); no folder leaves it. The row methods
   of a handle (`src/engine/api/handles/methods/rows.ts`) take up to 5 parameters: the public API's positional
   arguments.
 - No line budgets. Simplify, never compress code to fit.

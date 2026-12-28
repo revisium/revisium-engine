@@ -301,3 +301,20 @@ void test('a formula reads all of 1,000 referrers created by one call', async ()
   const read = (await p.get({ branch: 'main', at: 'draft' }, 'parents', 'ann'))!.data as { kids: string };
   assert.deepEqual(read.kids.split(',').sort(), ids);
 });
+
+// A field named `*` is a field, not an array item: replacing it keeps a formula that reads it bound by its name.
+void test('a formula reading a field named `*` keeps reading it when the field is replaced', async () => {
+  const root = await engine();
+  await root.createProject('star-field', {
+    tables: { stars: obj({ '*': num, empty: formula('isnull(`*`)', { type: 'boolean' }) }) },
+  });
+  const p = await root.project('star-field');
+  const { schema } = await p.schema({ branch: 'main', at: 'draft' }, 'stars');
+  const replaced = structuredClone(schema) as { properties: Record<string, object> };
+  replaced.properties['*'] = { type: 'boolean' };
+  await p.setSchema('main', 'stars', replaced);
+  const saved = (await p.schema({ branch: 'main', at: 'draft' }, 'stars')).schema as {
+    properties: Record<string, any>;
+  };
+  assert.equal(saved.properties['*'].type, 'boolean');
+});

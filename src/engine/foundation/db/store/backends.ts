@@ -4,16 +4,19 @@ import pg from 'pg';
 type Keyed = { host: string; port: number; processID: number; secretKey: number };
 type Canceller = { connect(port: number | string, host?: string): void; cancel(processID: number, key: number): void };
 
-// Clients a cancel was sent for that did not settle in time: it may still land on their next statement.
+// Clients a cancel was sent for that did not settle in time, or whose connection failed once the request was out: it may
+// still land on their next statement.
 const unsettled = new WeakSet<object>();
 
 // The statement `c` runs, cancelled by the protocol's cancel request on a connection of its own (pg's Connection: the
 // request names `c`'s key, not a backend), so a pooler passes it to the server that runs `c`'s statement and drops it
 // when none does; the server ignores one that comes between statements. Settles once the request is sent and its
-// connection closed, or after `ms`: the connection is destroyed then, and `c` is one to discard (`releaseClient`).
+// connection closed, or after `ms`: the connection is destroyed then, and `c` is one to discard (`releaseClient`), as
+// it is when the connection fails after the request was sent.
 export function cancelStatement(c: pg.PoolClient, ms: number): Promise<void> {
   const { host, port, processID, secretKey } = c as unknown as Keyed;
   const con = new pg.Connection() as unknown as Canceller & pg.Connection;
+  let sent = false;
   return new Promise((resolve) => {
     const late = setTimeout(() => {
       unsettled.add(c);
@@ -21,9 +24,17 @@ export function cancelStatement(c: pg.PoolClient, ms: number): Promise<void> {
       resolve();
     }, ms);
     const settled = () => (clearTimeout(late), resolve());
-    con.once('connect', () => con.cancel(processID, secretKey));
+    con.once('connect', () => {
+      con.cancel(processID, secretKey);
+      sent = true;
+    });
     con.once('end', settled);
-    con.once('error', settled);
+    con.once('error', () => {
+      if (sent) {
+        unsettled.add(c);
+      }
+      settled();
+    });
     connectTo(con, host, port);
   });
 }

@@ -45,3 +45,29 @@ void test('a cancel that a stalled proxy never settles ends after its bound, its
     proxy.stop();
   }
 });
+
+// A proxy that takes the cancel request and resets the connection: it may still forward the request late.
+async function resetting() {
+  const server = createServer((s) => s.once('data', () => s.resetAndDestroy()));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { port: (server.address() as { port: number }).port, stop: () => server.close() };
+}
+
+void test('a cancel whose connection fails after the request was sent leaves the client discarded', async () => {
+  const proxy = await resetting();
+  let discarded: unknown;
+  const c = {
+    host: '127.0.0.1',
+    port: proxy.port,
+    processID: 1,
+    secretKey: 2,
+    release: (d: unknown) => (discarded = d),
+  };
+  try {
+    await cancelStatement(c as unknown as pg.PoolClient, 2_000);
+    releaseClient(c as unknown as pg.PoolClient);
+    assert.equal(discarded, true, 'the client went back to its pool');
+  } finally {
+    proxy.stop();
+  }
+});

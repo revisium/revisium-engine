@@ -102,7 +102,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         pool.test.ts   unit test of a pair checkout that fails halfway
         backends.ts    `cancelStatement`: the protocol's cancel request for a client's statement, on a connection of its
                        own, within a bound; `releaseClient` (discarded when a cancel for it did not settle)
-        backends.test.ts unit test of a cancel a stalled proxy never answers
+        backends.test.ts unit tests of a cancel a stalled proxy never answers or resets
         point.ts       `point`: a branch or a revision of a project as a point
         locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock, the
                        `init` lock; every advisory lock class

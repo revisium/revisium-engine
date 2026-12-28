@@ -9,7 +9,7 @@ type RowsEvent = Extract<Event, { kind: 'rows' }>;
 
 type Stored = { id: string; data: unknown };
 
-// Known files by `<row id>/<fileId>`.
+// Known files by row id and fileId (`knownKey`).
 type Known = Map<string, File>;
 
 type Lost = { rowId: string; fileId: string };
@@ -74,5 +74,5 @@ function keptFile(known: Known, id: string, blank: Info) {
 }
 
 function knownKey(rowId: string, fileId: string): string {
-  return `${rowId}/${fileId}`;
+  return JSON.stringify([rowId, fileId]);
 }

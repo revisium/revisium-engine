@@ -68,14 +68,15 @@ async function stageRows(writer: Writer, ctx: Ctx, { name, t: known, rows, was: 
   const t = known ?? (await writer.tableOf(ctx.q, ctx.p, name));
   const { e, valid } = await prepareRows(writer.plugins, ctx, { name, t, rows }, o);
   const out = valid.filter(differsFrom(stored));
+  const written = out.length;
   const event = { ...e, rows: o.all ? valid : out };
   const tableUnchanged = event.rows.length === 0 && stored !== undefined;
   if (tableUnchanged) {
-    return { written: out.length };
+    return { written };
   }
   await persist(writer.plugins, ctx, event, () => putRows(ctx.q, ctx.p, t.uid, out));
 
-  return { event, written: out.length };
+  return { event, written };
 }
 
 // A row equal to its stored form (data and note) is not written again.

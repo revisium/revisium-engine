@@ -65,7 +65,7 @@ import {
 import { ensureIndex, indexesOf } from '../data/indexes/index.ts';
 import { migrating, upgrade } from '../operations/migrations/index.ts';
 import { exported, packaged } from '../operations/packages/index.ts';
-import { batch, copyRow, many, moveIn, one, writeRows } from '../data/rows/index.ts';
+import { batch, copyRow, givenExpect, many, moveIn, one, writeRows } from '../data/rows/index.ts';
 import type { Core } from './context.ts';
 
 export const DEFAULT: Scope = { project: 1 }; // init makes project `default` first
@@ -156,7 +156,7 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     dropChangeSet: (branch: string, name: string, o?: { revert?: boolean }) => dropChangeSet(own, branch, name, o),
 
     put: (branch: string, name: string, id: string, data: unknown, o: PutExpect = {}) =>
-      writeRows(core, s, { branch, op: 'put', name, rows: [{ id, data, expect: o.expect }] }).then(one),
+      writeRows(core, s, { branch, op: 'put', name, rows: [{ id, data, expect: givenExpect(o) }] }).then(one),
     putMany: (branch: string, name: string, rows: (Row & PutExpect)[]) =>
       writeRows(core, s, { branch, op: 'putMany', name, rows }),
     rename: (branch: string, name: string, id: string, to: string, o?: Expect) =>

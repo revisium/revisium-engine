@@ -26,22 +26,21 @@ export async function many(
   change: ManyRows,
   o: Wait & Expect = {},
 ): Promise<Operation | Written> {
-  const { expect, wait } = o;
   const out = await engine.inDraftExclusively(s, change.branch, change.op, (ctx) =>
-    changeInDraft(engine, ctx, change, expect),
+    changeInDraft(engine, ctx, change, o),
   );
   if (typeof out === 'string') {
-    return engine.work.operation(s, out, { wait });
+    return engine.work.operation(s, out, { wait: o.wait });
   }
 
   return out;
 }
 
-async function changeInDraft(engine: Uses, ctx: Ctx, { op, name, rows, how }: ManyRows, expect?: string) {
+async function changeInDraft(engine: Uses, ctx: Ctx, { op, name, rows, how }: ManyRows, o: Expect) {
   const t = await engine.schemas.table(ctx.q, ctx.p, name);
   const { found, select } =
     'ids' in rows
-      ? await selectByIds(engine, ctx, t, { ids: rows.ids, expect })
+      ? await selectByIds(engine, ctx, t, { ids: rows.ids, options: o })
       : await selectByFilter(engine, ctx, t, rows);
   const args = { ...(await changeArgs(engine, ctx, t, how)), ...select };
   const changedNow = found !== null && found.length <= BULK;

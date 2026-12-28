@@ -20,10 +20,9 @@ export const batch = (engine: Uses, s: Scope, branch: string, changes: Batch) =>
     await expectAll(engine, ctx, changes);
     const ts = await tablesOf(engine, ctx, changes);
     refuseGivenTwice(given);
-    await removedRows(ctx, ts, changes); // existence before validity
+    await refuseMissingRemoved(ctx, ts, changes); // existence before validity
     const puts = await writeAuthored(engine, ctx, putsOf(changes));
-    const gone = (await removedRows(ctx, ts, changes)).map((was, i) => ({ name: changes[i].table, was, out: [] }));
-    await engine.path.replace(ctx, gone);
+    await engine.path.replace(ctx, await removalsOf(ctx, ts, changes));
 
     return written(engine, ctx, puts, true);
   });
@@ -64,18 +63,21 @@ function refuseGivenTwice(given: string[]) {
   }
 }
 
-// The removed rows of each table, as stored now.
-async function removedRows(ctx: Ctx, ts: Compiled[], changes: Batch) {
-  const rows = [];
+const removedIds = (x: Batch[number]) => (x.remove ?? []).map((r) => r.id);
+
+async function refuseMissingRemoved(ctx: Ctx, ts: Compiled[], changes: Batch) {
   for (const [i, x] of changes.entries()) {
-    rows.push(
-      await byIds(
-        ctx,
-        ts[i],
-        (x.remove ?? []).map((r) => r.id),
-      ),
-    );
+    await byIds(ctx, ts[i], x.table, removedIds(x));
+  }
+}
+
+// Each table's removed rows as the puts left them, named as the entry was when its rows were read.
+async function removalsOf(ctx: Ctx, ts: Compiled[], changes: Batch) {
+  const gone = [];
+  for (const [i, x] of changes.entries()) {
+    const name = x.table;
+    gone.push({ name, was: await byIds(ctx, ts[i], name, removedIds(x)), out: [] });
   }
 
-  return rows;
+  return gone;
 }

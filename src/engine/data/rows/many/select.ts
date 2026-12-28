@@ -1,4 +1,4 @@
-import { EngineError, type RowSet } from '../../../foundation/types/types.ts';
+import { EngineError, type Expect, type RowSet } from '../../../foundation/types/types.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { columned, compileQuery, queryRows, served, whereSql } from '../../reads/index.ts';
 import type { Compiled } from '../../tables/index.ts';
@@ -13,18 +13,19 @@ export async function selectByIds(
   engine: Pick<Uses, 'plugins' | 'edges' | 'ctxOf'>,
   ctx: Ctx,
   t: Compiled,
-  { ids, expect: version }: { ids: string[]; expect?: string },
+  { ids, options }: { ids: string[]; options: Expect },
 ) {
   if (ids.length > LIST) {
     throw new EngineError('too_large', `more than ${LIST} ids: use a filter`);
   }
+  const version = options.expect;
   await expect(
     engine,
     ctx,
     t,
     ids.map((id) => ({ id, expect: version })),
   );
-  const found = await byIds(ctx, t, ids);
+  const found = await byIds(ctx, t, t.name, ids);
 
   return { found, select: { uids: found.map((r) => r.uid) } };
 }

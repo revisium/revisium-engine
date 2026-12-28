@@ -7,6 +7,9 @@ import { shown } from '../../reads/index.ts';
 import type { Compiled } from '../../tables/index.ts';
 import type { Uses } from '../types.ts';
 
+// The expectation the caller's options hold as their own, as a spread copies them.
+export const givenExpect = <O extends { expect?: unknown }>(o: O) => ({ ...o }).expect as O['expect'];
+
 type Showing = Pick<Uses, 'plugins' | 'edges' | 'ctxOf'>;
 type Subject = { table: string; id: string };
 
@@ -51,15 +54,15 @@ function refuseRows(code: 'conflict' | 'exists', reason: string, rows: Subject[]
   }
 }
 
-// Rows of table `t` by id; an id no row holds is not_found.
-export async function byIds(ctx: Ctx, t: Compiled, ids: string[]) {
+// Rows of table `t` by id; an id no row holds is not_found, named in table `name`.
+export async function byIds(ctx: Ctx, t: Compiled, name: string, ids: string[]) {
   const rows = await ctx.store.byId(t.uid, ids);
   const missing = ids.filter((id) => !rows.some((r) => r.id === id));
   if (missing.length) {
     throw rowsRefused(
       'not_found',
-      `no such rows in ${t.name}`,
-      missing.map((id) => ({ table: t.name, id })),
+      `no such rows in ${name}`,
+      missing.map((id) => ({ table: name, id })),
     );
   }
 

@@ -18,7 +18,7 @@ export async function plan(
     refuseOp(shape, o);
   }
   const valued = ops.filter((o) => 'value' in o);
-  const rows = await encodedValues(engine.edges, ctx, t, valued);
+  const rows = valued.length ? await encodedValues(engine.edges, ctx, t, valued) : []; // no await without values
 
   return {
     table: t.name,
@@ -29,9 +29,6 @@ export async function plan(
 
 // Each value as a row holding only it, encoded.
 async function encodedValues(edges: Edges, ctx: Ctx, t: Table, valued: SchemaPatch[]) {
-  if (!valued.length) {
-    return [];
-  }
   const [{ rows }] = await encodeNames(edges, ctx, [
     { t, rows: valued.map((o, i) => ({ id: `patch:${i}`, data: skeleton(keysOf(o.path), o.value) })) },
   ]);

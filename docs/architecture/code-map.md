@@ -333,7 +333,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       authored/move.ts `moveIn`: rename, remove; `copyRow`: copy
       authored/batch.ts `batch`: its refusals in order, the puts, then the removals through `replace`
       authored/written.ts `written`: the versions a row write returns; `one`
-      authored/transaction.ts `draftWrite`: a checked change takes the Draft exclusively
+      authored/transaction.ts `draftWrite`: a change that checks a version (a string `expect`) takes the Draft
+                       exclusively; a create-only check (`expect: null`) stays under the shared lock
       patch/plan.ts    `plan`: a JSON Patch planned once against a table, values encoded as a put encodes them
       patch/refusals.ts the ops a patch refuses (`unsupported`): the op, a computed field, below a pair, a moved
                        reference, a value holding a field reference

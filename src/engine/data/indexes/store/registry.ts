@@ -31,8 +31,11 @@ function uidOrder(a: { uid: string }, b: { uid: string }): number {
   return a.uid < b.uid ? -1 : 1;
 }
 
+// The branch row is locked in key-share mode first, as the job a registration may queue needs it: a merge that holds the
+// row and waits for an entry then never waits for this transaction while it holds that entry.
 export async function registerIndexes(q: Q, branch: number, uid: string, wanted: Spec[]): Promise<void> {
   const entries = wanted.map((spec) => ({ name: indexName(uid, spec), spec: JSON.stringify(spec) }));
+  await q.query(sql`select from branch where id = ${branch} for key share`);
   const unready = (await lockedEntries(q, uid, entries)).filter((e) => !e.ready).map((e) => e.name);
   if (unready.length === 0) {
     return;

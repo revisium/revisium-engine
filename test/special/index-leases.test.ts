@@ -491,3 +491,36 @@ void test('ensureIndex registers on its own transaction connection: it commits w
   await until('its build ends', buildsEnded);
   assert.equal(registered, 1, 'the registration waited for a second connection');
 });
+
+// A merge holds its branch row and then waits for a registry entry. `ensureIndex` of a table whose entry is not ready
+// (and has no job) queues a job, which needs a key-share lock on the branch: taken before the entry, so the two wait in
+// one order, no deadlock.
+void test('ensureIndex takes its branch lock before the entry: a merge holding the branch and then the entry does not deadlock', async () => {
+  const p = await library('ensure-merge', await engine(DB, SHORT));
+  const name = nameOf(await uidOf('books'), yearSpec);
+  await p.ensureIndex('books', ['year']);
+  await q('update idx set ready = false where name = $1', [name]);
+  const deadlocks = async () =>
+    Number((await q('select deadlocks from pg_stat_database where datname = current_database()'))[0].deadlocks);
+  const before = await deadlocks();
+  const merge = await side().connect();
+  let ensured: Promise<unknown> = Promise.resolve();
+  try {
+    await merge.query('begin');
+    await merge.query(
+      `select from branch where name = 'main' and project = (select id from project where name = $1) for update`,
+      ['ensure-merge'],
+    );
+    ensured = p.ensureIndex('books', ['year']).catch((e: Error) => e);
+    await sleep(500); // the call reaches its lock waits
+    await merge.query('select from idx where name = $1 for update', [name]);
+    await merge.query('commit');
+  } finally {
+    await merge.query('rollback').catch(() => undefined);
+    merge.release();
+  }
+  const out = await ensured;
+  await until('its build ends', buildsEnded);
+  assert.ok(!(out instanceof Error), `the call failed: ${String(out)}`);
+  assert.equal(await deadlocks(), before, 'the call and the merge deadlocked');
+});

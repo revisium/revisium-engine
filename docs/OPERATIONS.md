@@ -61,7 +61,12 @@ port 6543, Neon's pooled endpoint), as well as directly:
   that refuses it leaves the work to end on its own, and what it then writes is refused (the lease is checked there).
   The exchange waits at most a quarter of `lease`; one that does not settle by then is dropped, and the work's
   connection is closed after the work instead of going back to the pool, as the cancel may still land on it; so is
-  one whose cancel connection failed after the request was sent.
+  one whose cancel connection failed after the request was sent;
+- set `client_connection_check_interval` (for example `10s`) on the engine's role or database (`alter role … set`,
+  `alter database … set`): PostgreSQL does not see a dead client while its statement waits for a lock, so an index
+  build of a worker that died goes on, holding its lock on `ver`; with the setting the server ends it within seconds.
+  The engine does not set it. Limit: without it, the worker that takes over the job waits behind the dead worker's
+  build until that build ends.
 
 Checked: the test suite passes through PgBouncer 1.26 in transaction mode, except two tests skipped there:
 - "a build whose lease renewal fails …" (`test/special/index-leases.test.ts`): it fails the renewal by terminating its

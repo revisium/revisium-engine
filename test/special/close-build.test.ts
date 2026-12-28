@@ -86,7 +86,9 @@ void test('close() with a timeout waits for a build that ends within it', async 
 // holds its lock on `ver`, which the next build's `drop index concurrently` of the same name waits for.
 void test(
   'a build killed with its process leaves no statement running behind the worker that takes the job over',
-  { todo: "the dead worker's create index concurrently runs on until the snapshot it waits for ends" },
+  {
+    todo: "without client_connection_check_interval, a takeover waits behind a dead worker's build until that build ends",
+  },
   async () => {
     const idle = await engine(DB, { worker: false });
     const p = await library('close-build-killed', idle, 0, obj({ title: str, year: num }));

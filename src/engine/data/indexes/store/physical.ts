@@ -16,18 +16,21 @@ import {
 // meanwhile. The entry is marked ready only while `lease` still holds the name, and the job's lease is not checked
 // there: what the entry says depends only on its spec, which the name encodes, so a builder holding the name publishes
 // the same entry whichever attempt holds the job. A build that cannot mark it drops what it built, unless another
-// holder took the name meanwhile (that index is theirs); false: the name was lost.
+// holder took the name meanwhile (that index is theirs), and so does one whose mark fails; false: the name was lost.
 export async function buildIndex(c: pg.PoolClient, name: string, lease: Lease): Promise<boolean> {
   const entry = await registered(c, name);
   if (!entry || entry.ready) {
     return true;
   }
   await createPhysicalIndex(c, name, entry, lease);
-  if (await markHeldReady(c, name, lease)) {
-    return true;
+  const marked = await markHeldReady(c, name, lease).catch(async (e: unknown) => {
+    await dropUnlessTaken(c, name, lease).catch(() => undefined);
+    throw e;
+  });
+  if (!marked) {
+    await dropUnlessTaken(c, name, lease);
   }
-  await dropUnlessTaken(c, name, lease);
-  return false;
+  return marked;
 }
 
 // The lease re-read just before the drop narrows the window in which another holder takes the name and builds, it does

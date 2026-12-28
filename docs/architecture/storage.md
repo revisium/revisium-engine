@@ -205,6 +205,9 @@ branch and revision. An index job builds each with `create index concurrently` a
   its entry ready, leaving a ready entry without an index (reads that would use it are slower, not wrong; no build runs
   for a ready entry), or create its index after its entry was removed, leaving an index without an entry, which no
   registry scan finds.
+- **A table restored after its entry was unmarked** keeps that entry, not ready, when its schema no longer declares the
+  index (one `ensureIndex` made, say): no build is queued for it. Readers ignore an entry that is not ready, so it only
+  takes space; reconciling such entries on a restore is a follow-up.
 - **Statistics.** A partial index gives the planner no statistics on its expressions, so a build also creates a
   statistics object on each expression it compares; the next `analyze` fills it.
 

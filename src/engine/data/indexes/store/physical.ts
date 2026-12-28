@@ -66,15 +66,16 @@ async function isValid(q: Q, name: string): Promise<boolean | undefined> {
 
 // Under the lease of its name, `c` outside a transaction, as a concurrent drop needs: the entry is marked not ready, in
 // a transaction that finds its table still without a version, then the index goes, still under the name, and then the
-// entry, in a transaction that finds the table still gone. A drop that fails keeps the entry for its retry; a table that
-// comes back meanwhile keeps its entry, not ready, for its build. An entry whose index was never built (another
+// entry, in a transaction that finds the table still gone. The index is dropped only while no other holder took the name
+// (`dropUnlessTaken`, with its limit). A drop that fails keeps the entry for its retry; a table that comes back
+// meanwhile keeps its entry, not ready, for its build. An entry whose index was never built (another
 // relation holds its name) has only the entry to remove.
 export async function dropHeldOrphanIndex(c: pg.PoolClient, name: string, lease: Lease): Promise<void> {
   if (!(await alone(c, () => unmarkedIfOrphan(c, name, lease)))) {
     return;
   }
-  if ((await isValid(c, name)) !== undefined) {
-    await c.query(dropIndexSql(name));
+  if ((await isValid(c, name)) !== undefined && !(await dropUnlessTaken(c, name, lease))) {
+    throw lostLease(indexLease(name));
   }
   await alone(c, () => removedIfOrphan(c, name, lease));
 }

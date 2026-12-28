@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { EngineError } from '../../foundation/types/index.ts';
 import { alone, clientsWithin, releaseClient, rollback, type Q } from '../../foundation/db/index.ts';
-import { clearTries, claimJob, failJob, giveBackTry } from './store/worker.ts';
+import { clearTries, claimJob, failJob, unclaim, type Claim } from './store/worker.ts';
 import { jobLease, release, type Lease } from './store/leases.ts';
 import { writeHoldingJob } from './fence.ts';
 import { whileHeld, type Renewal } from './renewal.ts';
@@ -45,13 +45,14 @@ async function attemptOn(
   steps: Steps,
   c: pg.PoolClient,
   id: string,
-  { lease, renewer, stop }: Omit<Stoppable, 'lost'>,
+  { lease, renewer, stop }: Omit<Stoppable, 'lost' | 'claim'>,
 ): Promise<boolean> {
-  if (!(await alone(c, () => claimJob(c, id, lease)))) {
+  const claim = await alone(c, () => claimJob(c, id, lease));
+  if (!claim) {
     return false;
   }
   const lost = new AbortController();
-  const renewal = { lease, renewer, lost: lost.signal, stop };
+  const renewal = { lease, renewer, lost: lost.signal, stop, claim };
   const held = { name: jobLease(id), lease };
   try {
     await whileHeld(
@@ -66,15 +67,16 @@ async function attemptOn(
   }
 }
 
-type Stoppable = Renewal & { stop: AbortSignal };
+type Stoppable = Renewal & { stop: AbortSignal; claim: Claim };
 
-// A step that the engine's close stopped is not a failed try: the job waits for any worker, as it was before the claim.
+// A step that the engine's close stopped is not a failed try: the claim is undone, and the job waits for any worker as it
+// was before it.
 async function stepOrFailure(steps: Steps, c: pg.PoolClient, id: string, renewal: Stoppable) {
   const step = () => stepJob(steps, c, id, renewal);
   await stoppable(c, renewal.stop, renewal.lease.ms / 4, step).catch(async (e) => {
     await rollback(c);
     if (e instanceof Stopped) {
-      await writeHoldingJob(c, id, renewal.lease, () => giveBackTry(c, id));
+      await writeHoldingJob(c, id, renewal.lease, () => unclaim(c, id, renewal.claim));
     } else if (e !== LAPSED) {
       await writeHoldingJob(c, id, renewal.lease, () => failed(c, id, e));
     }

@@ -211,7 +211,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       control.ts       the jobs API of an engine: wait, a call's operation, cancel, a purge's end, the job list, one job
       info.ts          a job as `JobInfo`: its public state and phase, its progress; unit test info.test.ts
       store/queue.ts   a new job, a keyed job's quiet spell, the finished jobs pruned, a full revert's job, a job removed
-      store/worker.ts  the picks (lanes from KINDS; the index builds apart), the claim of a try and its give-back, the
+      store/worker.ts  the picks (lanes from KINDS; the index builds apart), the claim of a try and its undoing (try, start), the
                        job taken and locked, failure and retry, a job saved, a step saved, a job done
       store/views.ts   what callers see: a job's end and kind, cancel, the job rows (`JobRow`), table names
       store/guards.ts  the guard table's reads, the first unfinished job that is not upkeep

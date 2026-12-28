@@ -39,18 +39,21 @@ export const pickBuild = async (q: Q, last: string) =>
     `)
   ).rows as { id: string }[];
 
-// False: another attempt holds the job, or its step. The job row is locked before the lease, as a step locks them, and
-// skipped when a step holds it.
-export const claimJob = async (q: Q, id: string, l: Lease) =>
-  !!(
+// What the claim changed: `first` when it began the job (it had no `started`). Undefined: another attempt holds the
+// job, or its step. The job row is locked before the lease, as a step locks them, and skipped when a step holds it.
+export const claimJob = async (q: Q, id: string, l: Lease): Promise<Claim | undefined> =>
+  (
     await q.query(sql`
-      with j as (select from job where id = ${id} for no key update skip locked),
+      with j as (select started from job where id = ${id} for no key update skip locked),
         l as (${taking(jobLease(id), l, sql`exists (select from j)`)})
       update job set tries = tries + 1, started = coalesce(started, now())
       from (${ASYNC}) unflushed
       where id = ${id} and exists (select from l)
+      returning (select started is null from j) as first
     `)
-  ).rowCount;
+  ).rows[0];
+
+export type Claim = { first: boolean };
 
 const lockedJob = (q: Q, id: string, mode: 'update' | 'no key update') =>
   q.query<Job>(sql`select * from job where id = ${id} for ${keyword(mode)}`);
@@ -73,9 +76,12 @@ export const unflushed = (q: Q) => q.query(ASYNC);
 
 export const clearTries = (q: Q, id: string) => q.query(sql`update job set tries = 0 where id = ${id}`);
 
-// The try the claim charged, for an attempt that was stopped, not failed.
-export const giveBackTry = (q: Q, id: string) =>
-  q.query(sql`update job set tries = greatest(tries - 1, 0) where id = ${id}`);
+// What the claim changed, undone for an attempt that was stopped, not failed: its try, and the start of a job it began.
+export const unclaim = (q: Q, id: string, claim: Claim) =>
+  q.query(sql`
+    update job set tries = greatest(tries - 1, 0), started = case when ${claim.first} then null else started end
+    where id = ${id}
+  `);
 
 // The error is the job's only when it ends it; until then it is the retry's, with the count. A step kind, a sweep and
 // a cleanup are never failed: their back-off stops growing at LONGEST_WAIT.

@@ -59,8 +59,11 @@ void test('close() during a build that waits for a snapshot cancels it after one
     const within = await Promise.race([closed.then(() => true), sleep(3000 * SLACK).then(() => false)]);
     assert.ok(within, 'close() still waits for the build');
     assert.equal(await buildWaits(), false, 'the build was not cancelled');
-    const row = (await q('select state, tries, retry from job where id = $1', [job]))[0];
-    assert.deepEqual(row, { state: 'new', tries: 0, retry: null }, 'the stopped try was counted');
+    const tries = (await q('select tries from job where id = $1', [job]))[0].tries;
+    assert.equal(tries, 0, 'the stopped try was counted');
+    const info = await (await (await engine(DB, { worker: false })).project('close-build-cancel')).job(job);
+    assert.equal(info.state, 'queued', `the stopped job shows ${info.state} ${info.phase ?? ''}`);
+    assert.equal(info.retry, undefined, 'the stopped job shows a retry');
   } finally {
     await release();
     await closed;

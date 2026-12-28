@@ -524,3 +524,26 @@ void test('ensureIndex takes its branch lock before the entry: a merge holding t
   assert.ok(!(out instanceof Error), `the call failed: ${String(out)}`);
   assert.equal(await deadlocks(), before, 'the call and the merge deadlocked');
 });
+
+// A unique index on another table of the schema holds the generated name. The build drops nothing of it: it fails, as
+// when a table holds the name, and the unique index stays.
+void test('a build whose name a unique index of another table holds fails and leaves that index', async () => {
+  const p = await library('build-collision', await engine(DB, SHORT));
+  const name = nameOf(await uidOf('books'), yearSpec);
+  await q(`create unique index ${name} on lease (name)`);
+  try {
+    const [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+    const ended = await p.waitJob(job).then(
+      () => 'done',
+      (e: Error) => e.message,
+    );
+    assert.match(ended, /the name is taken/);
+    const [index] = await q(
+      `select indisunique as unique, indrelid = 'lease'::regclass as on_lease from pg_index where indexrelid = to_regclass($1)`,
+      [name],
+    );
+    assert.deepEqual(index, { unique: true, on_lease: true }, 'the unique index of the name was dropped');
+  } finally {
+    await q(`drop index if exists ${name}`);
+  }
+});

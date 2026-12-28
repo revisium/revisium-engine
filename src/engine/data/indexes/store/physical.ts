@@ -41,27 +41,38 @@ async function dropUnlessTaken(c: pg.PoolClient, name: string, lease: Lease): Pr
   return true;
 }
 
-// Over any index of the name: an entry that is not ready may have one a killed build left (invalid), or a drop that
-// died between removing the entry and the index (valid, its table's versions since restored or never back). Not over
-// one another holder of the name builds: the name lost, the build fails.
+// Over any index of the name that is one of ours: an entry that is not ready may have one a killed build left (invalid),
+// or a drop that died between its index and its entry. Not over one another holder of the name builds: the name lost,
+// the build fails. Not over an index that is not ours (another table's, or a unique one): the name taken, the build
+// fails and drops nothing.
 async function createPhysicalIndex(c: pg.PoolClient, name: string, entry: Registered, lease: Lease): Promise<void> {
-  if ((await isValid(c, name)) !== undefined && !(await dropUnlessTaken(c, name, lease))) {
+  const found = await indexOf(c, name);
+  if (found && !found.ours) {
+    throw nameTaken(name);
+  }
+  if (found && !(await dropUnlessTaken(c, name, lease))) {
     throw lostLease(indexLease(name));
   }
   await c.query(createIndexSql(name, entry.tbl, entry.spec));
-  if (!(await isValid(c, name))) {
-    throw new Error(`index ${name} was not built: the name is taken`);
+  const built = await indexOf(c, name);
+  if (!built?.valid || !built.ours) {
+    throw nameTaken(name);
   }
   for (const statement of createStatisticsSql(entry.spec)) {
     await c.query(statement);
   }
 }
 
-async function isValid(q: Q, name: string): Promise<boolean | undefined> {
-  const { rows } = await q.query(
-    sql`select indisvalid as ok from pg_index where indexrelid = to_regclass(${`${SCHEMA}.${name}`})`,
-  );
-  return rows[0]?.ok;
+const nameTaken = (name: string) => new Error(`index ${name} was not built: the name is taken`);
+
+// The index of the name, if one is: whether it is valid, and whether it is ours (a non-unique index on `ver`); another
+// relation of the name (a table) is none.
+async function indexOf(q: Q, name: string): Promise<{ valid: boolean; ours: boolean } | undefined> {
+  const { rows } = await q.query(sql`
+    select indisvalid as valid, indrelid = to_regclass(${`${SCHEMA}.ver`}) and not indisunique as ours
+    from pg_index where indexrelid = to_regclass(${`${SCHEMA}.${name}`})
+  `);
+  return rows[0];
 }
 
 // Under the lease of its name, `c` outside a transaction, as a concurrent drop needs: the entry is marked not ready, in
@@ -69,12 +80,12 @@ async function isValid(q: Q, name: string): Promise<boolean | undefined> {
 // entry, in a transaction that finds the table still gone. The index is dropped only while no other holder took the name
 // (`dropUnlessTaken`, with its limit). A drop that fails keeps the entry for its retry; a table that comes back
 // meanwhile keeps its entry, not ready, for its build. An entry whose index was never built (another
-// relation holds its name) has only the entry to remove.
+// relation, or an index not ours, holds its name) has only the entry to remove.
 export async function dropHeldOrphanIndex(c: pg.PoolClient, name: string, lease: Lease): Promise<void> {
   if (!(await alone(c, () => unmarkedIfOrphan(c, name, lease)))) {
     return;
   }
-  if ((await isValid(c, name)) !== undefined && !(await dropUnlessTaken(c, name, lease))) {
+  if ((await indexOf(c, name))?.ours && !(await dropUnlessTaken(c, name, lease))) {
     throw lostLease(indexLease(name));
   }
   await alone(c, () => removedIfOrphan(c, name, lease));

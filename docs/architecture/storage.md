@@ -195,7 +195,8 @@ branch and revision. An index job builds each with `create index concurrently` a
   so has committed its revert; the indexes it did not drop and their entries stay, for an operator to drop
   ([OPERATIONS.md](../OPERATIONS.md#retention)).
 - **A killed build** leaves an invalid index; the next build drops it first, as it drops any index of its name. A build
-  that ends without a valid index (another relation holds the name) is retried, then fails its job, and the index
+  that ends without a valid index (another relation holds the name), or that finds an index of its name that is not
+  one of ours (another table's, or a unique one), drops nothing of it: it is retried, then fails its job, and the index
   shows `failed`.
 - **Limits of the name lease** (a physical name per build, a follow-up required before rc, removes them). Every drop of
   an index (a build's of what stands on its name, a build's of what it could not mark, an orphan drop's) re-reads the

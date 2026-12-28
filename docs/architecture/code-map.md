@@ -219,7 +219,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       types.ts         InDraft: a Draft change in a transaction of its own, implemented by the composition root
     generations/       generation G above the Draft while users write; entry index.ts (re-exports only)
       types.ts         Kind (what a kind adds to a generation: also `stagesReplayed` and `drained`, the removals of
-                       matching rows a replay staged), Row, Copy, Path (what the composition root hands it), Generation, Step
+                       matching rows a replay staged; `checkPlan`), Row, Copy, Path (what the composition root hands it),
+                       Generation, Step
       handler.ts       `generationHandler`: the step of a job's generation by its state
       step.ts          `stepAt`: a step's context at G
       start.ts         start: the fence, G taken, the kind's plan, the rows it expects to read
@@ -275,7 +276,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       repaired.ts      `writeRepaired`: each referring row of a removal written once, per table; `heldIn`
       removed.ts       `refuseOrRepairRemoved`: a job's removed rows checked and repaired as one removal; unit test
                        removed.test.ts
-      holders.ts       `writeHolders`: the rows a job repairs, read by uid, written once per table; the uids written
+      holders.ts       `writeHolders`: the rows a job repairs, each table's read by uid before its write; the uids
+                       storage wrote
       decided.ts       `decide`, `isDecided`: the removal events a job decided, engine state
       hooks/integrity.ts the hooks of references in the write path: `before`, `after`, `prepare` (a moved `of`) and
                        `checkPartial`
@@ -392,7 +394,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       bulk/kind.ts     the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a
                        removal: staged chunks, a removal pass, then a verify pass; replayed removals checked after each
                        drain); `changeRow`; `derivePass`: a pass that reads a table once through the write path
-      bulk/removals.ts `repairRemoved`, `repairReplayed`: a job's removed rows through refs, its repaired uids kept
+      bulk/removals.ts `repairRemoved`, `repairReplayed`: a job's removed rows through refs, its repaired uids kept;
+                       `checkRemovalPlan`: a plan of an earlier build refused
       store/bulk.ts    the rows a bulk job changes, as the SQL its generation reads them by; the rows it removed
     derive/            dependants recomputed through the write path; entry index.ts (re-exports only)
       types.ts         Changed, Source, Probe, Due, Deriving

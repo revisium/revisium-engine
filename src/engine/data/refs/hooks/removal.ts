@@ -1,6 +1,5 @@
 import type { Backlink } from '../../../foundation/types/index.ts';
 import { seq } from '../../../foundation/kit/index.ts';
-import { FIELDS, TABLES } from '../addresses.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Edge } from '../edges.ts';
 import { PAGE, REPAIRS } from '../cap.ts';
@@ -93,7 +92,7 @@ async function refuseRestricted(ctx: Ctx, removal: Removal, restricting: Edge[])
 // A row removal reads the referrers of its first `PAGE` linked rows (no read past them); a table or field removal
 // every one's.
 async function linkedBy(ctx: Ctx, removal: Removal, restricting: Edge[]) {
-  if (removal.table === FIELDS || removal.table === TABLES) {
+  if (removal.of !== 'row') {
     return (await seq(removal.uids, (u) => ctx.store.referrers(restricting, u, undefined, PAGE))).flat();
   }
 

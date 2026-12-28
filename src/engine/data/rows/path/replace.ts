@@ -1,7 +1,7 @@
 import type { Put } from '../../../foundation/db/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { verify } from './hooks.ts';
-import { stage, write } from './stage.ts';
+import { stage, writeCounted } from './stage.ts';
 import type { ReplaceOpts, Replaced, Writer } from './types.ts';
 
 // Stored rows of tables → their new form: all removals staged, then verified per table as one event (`staged`: the
@@ -17,7 +17,7 @@ export async function replace(writer: Writer, ctx: Ctx, parts: Replaced[], o: Re
   let written = parts.reduce((n, x) => n + x.out.filter((r) => !r).length, 0);
   for (const { name, was, out } of parts) {
     if (out.some((r) => r)) {
-      written += await write(writer, ctx, [{ name, was, rows: out.filter((r): r is Put => !!r) }], o);
+      written += (await writeCounted(writer, ctx, [{ name, was, rows: out.filter((r): r is Put => !!r) }], o)).written;
     }
   }
 

@@ -230,35 +230,60 @@ void test('a repair that breaks a row refuses naming the same row in the call an
   assert.deepEqual(job, inline);
 });
 
-// A worker that stopped after saving a plan of the earlier shape (staged, then verify): the next one decides the
-// removals before it verifies them.
-void test('a job resumed from a plan without its removal pass still refuses a restrict referrer', async () => {
-  let rewrite: Promise<{ plan: { passes: { step: string }[] } }[]> | undefined;
-  const stops: Plugin = {
-    keyword: 'x-worker-stops',
-    async before(ctx, e) {
-      if (ctx.job && e.kind === 'row' && e.to === null && !rewrite) {
-        const earlier = `jsonb_set(plan::jsonb, '{passes}', (plan::jsonb -> 'passes') - 1)::json`;
-        rewrite = q(`update job set plan = ${earlier} where id = $1 returning plan`, [ctx.job.id], URL);
-        throw new Error('the worker stops');
-      }
-    },
-  };
-  const { p, id } = await library('earlier-plan', undefined, [stops]);
-  await putAuthors(p, id, numbered('a', 600));
-  await p.put('main', 'reviews', 'r0', { of: 'a-0000' });
-  const refused = await refusalOf(p.removeMany('main', 'authors', {}, { wait: true }));
-  const [saved] = (await rewrite)!;
-  assert.deepEqual(
-    saved.plan.passes.map((x) => x.step),
-    ['derive', 'verify'],
-  );
+// A plan this build did not save (an earlier shape: no removal pass, or no `decided`) fails the job before any step
+// of it runs, its generation discarded: nothing is removed or repaired.
+void test('a removeMany job whose saved plan is of an earlier shape fails cleanly', async () => {
+  const earlier = [
+    `jsonb_set(plan::jsonb, '{passes}', (plan::jsonb -> 'passes') - 1)::json`,
+    `(plan::jsonb - 'decided')::json`,
+  ];
+  for (const [i, shape] of earlier.entries()) {
+    let rewrite: Promise<unknown> | undefined;
+    const stops: Plugin = {
+      keyword: 'x-worker-stops',
+      async before(ctx, e) {
+        if (ctx.job && e.kind === 'row' && e.to === null && !rewrite) {
+          rewrite = q(`update job set plan = ${shape} where id = $1`, [ctx.job.id], URL);
+          throw new Error('the worker stops');
+        }
+      },
+    };
+    const spy: Spy = { repairs: 0 };
+    const { p, id } = await library(`earlier-plan-${i}`, spy, [stops]);
+    await putAuthors(p, id, numbered('a', 600));
+    await putBooks(p, ['a-0000']);
+    const refused = await refusalOf(p.removeMany('main', 'authors', {}, { wait: true }));
+    await rewrite;
+    assert.deepEqual(refused, {
+      code: 'invalid_state',
+      message: 'a removeMany job saved by an earlier build: run it again',
+      subjects: [],
+    });
+    assert.equal(await p.count(draft, 'authors'), 600);
+    assert.equal(spy.repairs, 0);
+    for (const e of opened.splice(0)) {
+      await e.close();
+    }
+  }
+});
+
+// The read bound follows the kind of removal, not the table's name: rows of a table named `#fields` are rows.
+void test('a row removal from a table named #fields reads the referrers of its first 501 linked rows', async () => {
+  const { p, id } = await library('named-fields');
+  const linked = numbered('a', 502);
+  await p.createTable('main', 'lists', obj({ of: arr(link('authors')) }));
+  await putAuthors(p, id, linked);
+  await p.putMany('main', 'lists', [
+    { id: 'all', data: { of: linked.slice(0, 501) } },
+    { id: 'last', data: { of: [linked[501]] } },
+  ]);
+  await p.renameTable('main', 'authors', '#fields');
+  const refused = await refusalOf(p.batch('main', [{ table: '#fields', remove: linked.map((a) => ({ id: a })) }]));
   assert.deepEqual(refused, {
     code: 'in_use',
-    message: 'authors/a-0000 is linked',
-    subjects: [{ table: 'reviews', id: 'r0' }],
+    message: '#fields/a-0000 is linked',
+    subjects: [{ table: 'lists', id: 'all' }],
   });
-  assert.equal(await p.count(draft, 'authors'), 600);
 });
 
 // Whether refs checks a removal is the engine's: a plugin setting a field on the event changes nothing.

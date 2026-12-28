@@ -38,7 +38,7 @@ async function rowChanged(h: Hooks, ctx: Ctx, e: Of<'row'>) {
   }
   const isRemoval = e.to === null;
   if (isRemoval && !isDecided(e)) {
-    await repairReferrers(h, ctx, { table: e.table, id: e.id, uids: was.map((r) => r.uid) });
+    await repairReferrers(h, ctx, { table: e.table, id: e.id, uids: was.map((r) => r.uid), of: 'row' });
   }
   await h.derived.propagate(ctx, e.table, was, !isRemoval);
 }
@@ -51,7 +51,7 @@ async function tableChanged(h: Hooks, ctx: Ctx, e: Of<'table'>) {
   await refuseLinkedTable(h.edges, ctx, e.table);
   const dropped = h.dropped.get(e)!;
   const fields = (await fieldsOf(ctx, [dropped])).map((f) => f.addr);
-  await repairReferrers(h, ctx, { table: TABLES, id: e.table, uids: [dropped.uid, ...fields] });
+  await repairReferrers(h, ctx, { table: TABLES, id: e.table, uids: [dropped.uid, ...fields], of: 'table' });
 }
 
 async function refuseLinkedTable(edges: Edges, ctx: Ctx, table: string) {
@@ -74,5 +74,5 @@ async function schemaChanged(h: Hooks, ctx: Ctx, e: Of<'schema'>) {
   const uid = (await uidOf(ctx, e.table))!;
   const now = new Set((await fieldsOf(ctx, [{ name: e.table, uid, nodes: e.nodes }])).map((f) => f.addr));
   const was = (await fieldsOf(ctx, [{ name: e.table, uid, nodes: e.was }])).map((f) => f.addr);
-  await repairReferrers(h, ctx, { table: FIELDS, id: e.table, uids: was.filter((a) => !now.has(a)) });
+  await repairReferrers(h, ctx, { table: FIELDS, id: e.table, uids: was.filter((a) => !now.has(a)), of: 'field' });
 }

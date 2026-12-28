@@ -32,6 +32,8 @@ export type Kind = JobKind & {
   // The matching rows a replay removes are staged; `drained` gets their removal events once the drain is replayed.
   stagesReplayed?(job: Job): boolean;
   drained?(ctx: Ctx, job: Job, staged: Event[]): Promise<void>;
+  // Throws when the saved plan is not one this build makes (before any step of it runs).
+  checkPlan?(job: Job): void;
   // Its own passes: the next cursor, null when done.
   steps?: Record<string, (ctx: Ctx, job: Job, pass: Pass) => Promise<string | null>>;
   // What its rows events say besides the rows.
@@ -58,7 +60,7 @@ export type Path = {
       parts: { name: string; was: Found[]; out: (Put | null)[] }[],
       o: { all?: boolean; staged?: boolean; bad?: Select[]; event?: object },
     ): Promise<{ written: number; staged: Event[] }>;
-    write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<number>;
+    write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<string[]>;
   };
   dropOrphanIndexes(db: pg.Pool, tables: string[]): Promise<void>;
 };

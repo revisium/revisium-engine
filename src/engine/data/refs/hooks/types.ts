@@ -7,7 +7,8 @@ export type Stored = { uid: string; id: string; data: any };
 
 export type Of<K extends Event['kind']> = Extract<Event, { kind: K }>;
 
-export type Write = (ctx: Ctx, parts: { name: string; rows: Put[] }[]) => Promise<unknown>;
+// Returns the uids storage wrote.
+export type Write = (ctx: Ctx, parts: { name: string; rows: Put[] }[]) => Promise<string[]>;
 
 export type Propagation = {
   readEdges(ctx: Ctx): Promise<ReadEdge[]>;
@@ -31,7 +32,7 @@ export type Hooks = {
 };
 
 // A removed row, table or field: `uids`, the identities its referrers hold.
-export type Removal = { table: string; id: string; uids: string[] };
+export type Removal = { table: string; id: string; uids: string[]; of: 'row' | 'table' | 'field' };
 
 // The removals of one write: those staged and not yet checked, then (`checked`) the referrers of each uid and the distinct
 // rows holding them, so the cap and restrict hold across the whole write.

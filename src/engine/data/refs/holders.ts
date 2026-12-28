@@ -10,41 +10,46 @@ import { repair, type Holds } from './repair.ts';
 const BATCH = 1000;
 const UID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// The rows a job repairs, read by uid (one still there), each written once per table in their order, against the
-// removed rows (`gone`) its references hold. Returns the uids of the rows written.
-export async function writeHolders(write: Write, ctx: Ctx, holders: Holder[], fix: { es: Edge[]; gone: Sql }) {
-  const byUid = new Map((await ctx.store.byUid(holders.map((h) => h.uid))).map((r) => [r.uid, r]));
-  const there = holders.flatMap((h) => rowOf(byUid, h));
-  const holds = heldIn(await removedHeld(ctx, fix, there));
-  const written: string[] = [];
-  for (const name of new Set(there.map((h) => h.name))) {
-    const rows = there
-      .filter((h) => h.name === name)
-      .map(({ r }) => ({ r, data: repairedAt(fix.es, name, holds, r.data) }));
-    const changed = rows.filter(({ r, data }) => !same(r.data, data));
+// The removed rows: a statement of their uids, asked in batches; `among`, their uids themselves (a replay's own).
+export type Gone = { sql: Sql; among?: string[] };
+
+// The rows a job repairs, per table in their order: read by uid just before the table's write (after the hooks of the
+// one before), repaired from their current values against the removed rows they hold, written once. Returns the uids
+// storage wrote.
+export async function writeHolders(write: Write, ctx: Ctx, holders: Holder[], fix: { es: Edge[]; gone: Gone }) {
+  const wrote: string[] = [];
+  for (const name of new Set(holders.map((h) => h.table))) {
+    const rows = await currentRows(
+      ctx,
+      holders.filter((h) => h.table === name),
+    );
+    const es = fix.es.filter((f) => f.table === name);
+    const holds = heldIn(fix.gone.among ?? (await removedHeld(ctx, fix.gone.sql, es, rows)));
+    const changed = rows
+      .map((r) => ({ r, data: es.reduce(repair(holds), r.data) }))
+      .filter((x) => !same(x.r.data, x.data));
     if (changed.length) {
-      await write(ctx, [{ name, rows: changed.map(({ r, data }) => ({ id: r.id, uid: r.uid, data })) }]);
-      written.push(...changed.map(({ r }) => r.uid));
+      wrote.push(
+        ...(await write(ctx, [{ name, rows: changed.map(({ r, data }) => ({ id: r.id, uid: r.uid, data })) }])),
+      );
     }
   }
 
-  return written;
+  return wrote;
 }
 
-function rowOf(byUid: Map<string, Found>, h: Holder) {
-  const r = byUid.get(h.uid);
-  if (!r || r.id === null) {
-    return [];
-  }
+// The holders still there, in their order, as stored now.
+async function currentRows(ctx: Ctx, holders: Holder[]): Promise<Found[]> {
+  const byUid = new Map((await ctx.store.byUid(holders.map((h) => h.uid))).map((r) => [r.uid, r]));
 
-  return [{ name: h.table, r }];
+  return holders.flatMap((h) => {
+    const r = byUid.get(h.uid);
+    return r && r.id !== null ? [r] : [];
+  });
 }
-
-const repairedAt = (es: Edge[], name: string, holds: Holds, data: unknown) =>
-  es.filter((f) => f.table === name).reduce(repair(holds), data);
 
 // The uids the rows' references hold that are removed, asked `BATCH` at a time.
-async function removedHeld(ctx: Ctx, fix: { es: Edge[]; gone: Sql }, there: { name: string; r: Found }[]) {
+async function removedHeld(ctx: Ctx, gone: Sql, es: Edge[], rows: Found[]) {
   const values = new Set<string>();
   const seen: Holds = (v) => {
     for (const x of [v, v?.row]) {
@@ -54,13 +59,13 @@ async function removedHeld(ctx: Ctx, fix: { es: Edge[]; gone: Sql }, there: { na
     }
     return false;
   };
-  for (const { name, r } of there) {
-    repairedAt(fix.es, name, seen, r.data);
+  for (const r of rows) {
+    es.reduce(repair(seen), r.data);
   }
   const all = [...values];
   const removed: string[] = [];
   for (let i = 0; i < all.length; i += BATCH) {
-    removed.push(...(await ctx.store.removedAmong(fix.gone, all.slice(i, i + BATCH))));
+    removed.push(...(await ctx.store.removedAmong(gone, all.slice(i, i + BATCH))));
   }
 
   return removed;

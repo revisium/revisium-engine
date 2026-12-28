@@ -39,7 +39,7 @@ async function beforeRow(h: Hooks, ctx: Ctx, e: Of<'row'>) {
   if (e.to !== null || isDecided(e)) {
     return;
   }
-  stageRemoval(h, ctx, { table: e.table, id: e.id, uids: h.old.get(e)!.map((r) => r.uid) });
+  stageRemoval(h, ctx, { table: e.table, id: e.id, uids: h.old.get(e)!.map((r) => r.uid), of: 'row' });
   const repairs = (await h.edges.into(ctx, e.table)).some((f) => f.on !== 'restrict');
   // No writer in between the repairs and the removal.
   if (repairs) {

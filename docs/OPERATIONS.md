@@ -59,9 +59,9 @@ port 6543, Neon's pooled endpoint), as well as directly:
 
 Checked: the test suite passes through PgBouncer 1.26 in transaction mode.
 
-Pool size: one connection per concurrent call (a partial revert that drops indexes: one more for its lease renewal),
-plus one for the worker's step and one for its lease renewal. A
-terminated backend fails the call that used it, never the process.
+Pool size: one connection per concurrent call, plus one for the worker's step and one for its lease renewal. A partial
+revert that drops indexes holds two: the drop's and its lease renewal's, which it waits for at most a quarter of `lease`
+and without which it fails before any drop. A terminated backend fails the call that used it, never the process.
 
 Options for the worker's connections:
 - `workerUrl`: a connection string for the worker only (its jobs, index builds and leases). Calls use `databaseUrl`. Use it

@@ -275,7 +275,8 @@ Drops the Draft's changes (or the selection's). A full revert keeps the built-in
 while a job is unfinished (it never cancels one: cancel first, then revert). A full revert is itself a job
 (`kind: 'revert'`, named in `job`; `wait` as for every job): the Draft's changes are gone from every read at once, and
 the job deletes them. The job ends by dropping the indexes of the tables created in the Draft. A partial revert
-finishes in the call.
+finishes in the call, dropping those indexes after its commit; a drop that cannot hold the lease of its index name
+fails the call with the revert committed ([storage.md](architecture/storage.md), Drops).
 
 ### Partial commit and revert
 `commit(branch, { select })` publishes only the selection (a field: the Head row with that field from the Draft); the

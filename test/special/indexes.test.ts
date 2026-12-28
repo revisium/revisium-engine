@@ -352,24 +352,50 @@ void test('a revert whose index drop fails drops them on the retry: no index of 
   assert.equal(await registered(), 0, 'a registry entry of the reverted table is left');
 });
 
+// The index names of a table, and how many of them are built and registered.
+async function indexesOf(table: string) {
+  const names = (await q('select name from idx where tbl = $1', [await uidOf(table)])).map((r) => r.name as string);
+  const built = async () =>
+    (await q('select from unnest($1::text[]) n where to_regclass(n) is not null', [names])).length;
+  const registered = async () => (await q('select from idx where name = any($1)', [names])).length;
+  return { names, built, registered };
+}
+// A lock on `ver` keeps an index drop waiting until the returned release.
+async function dropsHeld() {
+  const reader = await side().connect();
+  await reader.query('begin');
+  await reader.query('lock table ver in access share mode');
+  return async () => (await reader.query('commit'), reader.release());
+}
+const dropWaits = async () =>
+  (
+    await q(
+      `select from pg_stat_activity where query ilike 'drop index concurrently%' and datname = current_database() and state = 'active'`,
+    )
+  ).length > 0;
+// The end of a call, read without waiting for it.
+function outcomeOf(call: Promise<unknown>) {
+  const o: { ended: boolean; error?: Error } = { ended: false };
+  call.then(
+    () => (o.ended = true),
+    (e: Error) => Object.assign(o, { ended: true, error: e }),
+  );
+  return o;
+}
+
 // A partial revert drops the indexes of the table it removes in the call, under a lease of its own; a lock on `ver` keeps
 // the drop waiting past the lease time. The test lapses the lease at once (a short `lease` renews it every quarter): the
 // call renews it, so another builder cannot take the name while the drop runs.
 void test('a partial revert renews the lease of an index name while its drop waits: another builder cannot take the name', async () => {
   const p = await library('revert-part-leased', await engine(DB, { lease: 1000 }));
-  const names = (await q('select name from idx where tbl = $1', [await uidOf('books')])).map((r) => r.name as string);
-  const leases = names.map((n) => `index:${n}`);
-  const built = async () =>
-    (await q('select from unnest($1::text[]) n where to_regclass(n) is not null', [names])).length;
+  const { names, built, registered } = await indexesOf('books');
   assert.ok(names.length > 0 && (await built()) === names.length, 'the link index of books was built');
-  const reader = await side().connect();
-  await reader.query('begin');
-  await reader.query('lock table ver in access share mode');
+  const release = await dropsHeld();
   const reverted = p.revert('main', { select: [{ table: 'books' }] });
   let taken: unknown[];
   try {
-    const waiting = `select from pg_stat_activity where query ilike 'drop index concurrently%' and datname = current_database()`;
-    await until('the drop waits for the lock', async () => (await q(waiting)).length > 0);
+    await until('the drop waits for the lock', dropWaits);
+    const leases = names.map((n) => `index:${n}`);
     const lapsed = await q(`update lease set until = now() where name = any($1) returning name`, [leases]);
     assert.equal(lapsed.length, 1, 'the drop holds the lease of its index name');
     const held = `select from lease where name = $1 and until > clock_timestamp()`;
@@ -381,13 +407,82 @@ void test('a partial revert renews the lease of an index name while its drop wai
       [lapsed[0].name],
     );
   } finally {
-    await reader.query('commit');
-    reader.release();
+    await release();
   }
   await reverted;
   assert.equal(taken.length, 0, 'another builder took the index name while the drop ran');
   assert.equal(await built(), 0, 'an index of the reverted table is left');
-  assert.equal((await q('select from idx where name = any($1)', [names])).length, 0, 'a registry entry is left');
+  assert.equal(await registered(), 0, 'a registry entry is left');
+});
+
+// Another holder takes the lease of the index name while the drop waits: the call cancels the drop and fails, and the
+// registry entry stays.
+void test('a partial revert whose index lease another holder takes cancels its drop and fails, the entry kept', async () => {
+  const p = await library('revert-part-lost', await engine(DB, { lease: 1000 }));
+  const { names, registered } = await indexesOf('books');
+  const release = await dropsHeld();
+  const outcome = outcomeOf(p.revert('main', { select: [{ table: 'books' }] }));
+  try {
+    await until('the drop waits for the lock', dropWaits);
+    await q('update lease set holder = gen_random_uuid() where name = any($1)', [names.map((n) => `index:${n}`)]);
+    await until('the revert ends while the lock is held', async () => outcome.ended, 5_000);
+    assert.equal(await dropWaits(), false, 'the drop was not cancelled');
+  } finally {
+    await release();
+  }
+  assert.match(String(outcome.error?.message), /^the lease index:ix_\w+ was lost$/);
+  assert.equal(await registered(), names.length, 'the entry of the lost name was removed');
+});
+
+// Nine calls of another project wait for its branch, the tenth connection of the engine's pool drops: the renewal finds
+// no connection within a quarter of the lease, and the call fails before any drop.
+void test('a partial revert with no connection left for its lease renewal fails before it drops an index', async () => {
+  const root = await engine(DB, { lease: 1000 });
+  const p = await library('revert-part-pool', root);
+  await root.createProject('revert-part-pool-busy', { tables: { notes: obj({ text: str }) } });
+  const busy = await root.project('revert-part-pool-busy');
+  const { names, built, registered } = await indexesOf('books');
+  const locker = await side().connect();
+  await locker.query('begin');
+  await locker.query(
+    `select from branch where name = 'main' and project = (select id from project where name = $1) for update`,
+    ['revert-part-pool-busy'],
+  );
+  const puts = Array.from({ length: 9 }, (_, i) => busy.put('main', 'notes', `note-${i}`, { text: 'x' }));
+  try {
+    const waiting = `select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+    await until('nine calls wait for the branch', async () => (await q(waiting)).length >= 9);
+    await assert.rejects(p.revert('main', { select: [{ table: 'books' }] }), {
+      message: /^no connection for the lease renewal of the index drops within 250 ms$/,
+    });
+  } finally {
+    await locker.query('commit');
+    locker.release();
+  }
+  await Promise.all(puts);
+  assert.equal(await built(), names.length, 'an index was dropped');
+  assert.equal(await registered(), names.length, 'an entry was removed');
+});
+
+// The renewal's connection (the one that renewed after the drop began) is terminated while the drop waits: the call
+// fails with the renewal's error once the drop has settled.
+void test('a partial revert whose lease renewal fails ends failed with that error after its drop', async () => {
+  const p = await library('revert-part-renewal', await engine(DB, { lease: 1000 }));
+  const release = await dropsHeld();
+  const outcome = outcomeOf(p.revert('main', { select: [{ table: 'books' }] }));
+  try {
+    await until('the drop waits for the lock', dropWaits);
+    const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
+      where datname = current_database() and state = 'idle' and query ~ '^\\s*update \\S*lease\\S* set until'
+        and query_start > (select query_start from pg_stat_activity where query ilike 'drop index concurrently%')`;
+    await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
+    await sleep(500); // two renewals: the next one fails
+  } finally {
+    await release();
+  }
+  await until('the revert ends', async () => outcome.ended, 5_000);
+  assert.ok(outcome.error, 'the revert ended without the renewal error');
+  assert.doesNotMatch(outcome.error.message, /lease .* was lost/);
 });
 
 // A purge drops the indexes only its branches used as a revert does: an entry whose index was never built (a table

@@ -3,15 +3,23 @@ import sql from 'sql-template-tag';
 import { SCHEMA, type Q } from '../../../foundation/db/index.ts';
 import { release, take, type Lease } from '../../../runtime/jobs/index.ts';
 import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql } from '../ddl.ts';
-import { deleteEntry, markReady, orphanIndex, registered, type Registered } from './registry.ts';
+import {
+  deleteEntry,
+  deleteHeldEntry,
+  indexLease,
+  markReady,
+  orphanIndex,
+  registered,
+  type Registered,
+} from './registry.ts';
 
 const POLL_MS = 50;
 
 // Builders and drops of one index name take turns under its lease. The lease is polled, never waited for in a
 // statement: a waiting statement holds a snapshot, and the holder's `create index concurrently` waits for every
 // snapshot, so the two would deadlock.
-async function holdingLease(q: Q, index: string, lease: Lease, work: () => Promise<void>): Promise<void> {
-  const name = `index:${index}`;
+export async function holdingLease(q: Q, index: string, lease: Lease, work: () => Promise<void>): Promise<void> {
+  const name = indexLease(index);
   while (!(await take(q, name, lease))) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
@@ -82,4 +90,12 @@ export async function dropOrphanIndex(q: Q, name: string, lease: Lease): Promise
     }
     await dropIndex(q, name);
   });
+}
+
+// As `dropOrphanIndex` under the lease, the entry removed only while `lease` still holds the name; false: it does not.
+export async function dropHeldOrphanIndex(q: Q, name: string, lease: Lease): Promise<boolean> {
+  if ((await isValid(q, name)) !== undefined) {
+    await q.query(dropIndexSql(name));
+  }
+  return deleteHeldEntry(q, name, lease);
 }

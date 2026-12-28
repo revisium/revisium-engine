@@ -98,7 +98,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         statements.ts  begin with the written-versions count and the settings (`set local`), plain begin, commit,
                        rollback, the replay savepoint
         statistics.ts  the written-versions count, `analyze ver` on stale statistics
-        pool.ts        the pool: a statement sent to it runs in a transaction of its own
+        pool.ts        the pool: a statement sent to it runs in a transaction of its own; a client within a bounded wait
+        backends.ts    a client's backend, and a cancel of its statement
         point.ts       `point`: a branch or a revision of a project as a point
         locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock, the
                        `init` lock; every advisory lock class
@@ -187,8 +188,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       worker.ts        class Worker: the loop, the lanes taking turns, the idle wait, `hold` (init), stop
       attempt.ts       one attempt at a job: its lease, renewed while it runs, its client, a failure retried or failing the
                        job
-      renewal.ts       `whileRenewing`: work run while a heartbeat renews its holder's leases (a job's attempt, a partial
-                       revert's index drop)
+      renewal.ts       the heartbeat; `whileRenewing` (a job's attempt: its holder's leases renewed); `whileHeld` (one
+                       lease name renewed on a client of its own, the work interrupted and failed once the name is lost)
       step.ts          one step of a job: the transaction, its call context, the kind's handler, the commit under the
                        lease (the final one synchronous), fresh statistics after a big step
       stepped.ts       the handler of a step kind (retention, an owner's upkeep): one call per transaction until done
@@ -306,7 +307,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       listing.ts       `indexesOf`: a table's entries and implicit indexes with their states
       store/registry.ts the statements on `idx`: registration with the table's `index` job, states, builds pending,
                        orphans
-      store/physical.ts the physical index: the lease of its name, the build, the drop, the orphan drop
+      drop-in-call.ts  `dropOrphanIndexesInCall`: a partial revert's drops, each held by `whileHeld` on a reserved client
+      store/physical.ts the physical index: the lease of its name, the build, the drop, the orphan drop (its entry removed
+                       under the lease when the call holds it)
       store/catalog.ts the catalog reads of `ensureIndex` and of a revert
       ddl.test.ts, entries.test.ts unit tests of the pure parts
     reads/             the query surface: get, list, query, count, search, find, the typed reads plugins get; entry
@@ -557,7 +560,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       commit.ts        `commit`: whole, or a selection
       revert.ts        `revert`: whole by detach (a job, refused while a job runs), or a selection in the call
       part.ts          a part of the Draft committed or reverted, change sets pruned after it; a revert's orphan indexes
-                       dropped under a lease the call renews
+                       dropped in the call
       draft.ts         `draft`: the Draft's version and whether it differs from Head
       change-sets.ts   change sets written, listed, published or dropped as a part
   api/               the composition: builds the parts, registers the job kinds, the handles (nothing below imports

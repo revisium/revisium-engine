@@ -1,7 +1,8 @@
 export type { Point, Put, Q, Scope, Stored } from './types.ts';
 export { SNAPSHOT, SNAPSHOT_FNS, catalogs, snapshot, transaction } from './transaction.ts';
 export { ENGINE, FORMAT, createSchema, stamps } from './format.ts';
-export { pool } from './store/pool.ts';
+export { clientWithin, pool } from './store/pool.ts';
+export { backendOf, cancelStatement } from './store/backends.ts';
 export { point } from './store/point.ts';
 export {
   begin,

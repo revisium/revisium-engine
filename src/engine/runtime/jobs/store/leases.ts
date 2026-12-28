@@ -25,3 +25,7 @@ export const renew = async (q: Q, l: Lease): Promise<string[]> =>
 
 export const release = (q: Q, name: string, l: Lease) =>
   q.query(sql`delete from ${LEASE} where name = ${name} and holder = ${l.holder}`);
+
+// The lease, held by its holder and not lapsed: a condition another owner's statement takes.
+export const holding = (name: string, l: Lease) =>
+  sql`exists (select from ${LEASE} where name = ${name} and holder = ${l.holder} and until > clock_timestamp())`;

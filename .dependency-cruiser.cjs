@@ -171,7 +171,7 @@ module.exports = {
       kit,
       schemaModel,
       versions,
-      jobs,
+      branches,
       pluginHost,
       draftGuard,
       generations,

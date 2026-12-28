@@ -5,7 +5,7 @@ import type { Point, Q } from '../../foundation/db/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import { catalog, type Schemas } from '../../data/tables/index.ts';
 import type { Edges } from '../../data/refs/index.ts';
-import type { WritePath } from '../../data/rows/write.ts';
+import type { WritePath } from '../../data/rows/index.ts';
 import { lockBranch } from '../../versioning/branches/index.ts';
 import { CATALOG, rowsAt } from '../../versioning/versions/index.ts';
 import { writtenAt } from './store/partial.ts';

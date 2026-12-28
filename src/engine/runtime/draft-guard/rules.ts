@@ -1,6 +1,7 @@
 import { EngineError } from '../../foundation/types/types.ts';
 import type { Q } from '../../foundation/db/index.ts';
-import { UNFINISHED, firstJobIn, migrationHeld, staleTables, tableNames } from '../jobs/index.ts';
+import { UNFINISHED, firstJobIn, migrationHeld, tableNames } from '../jobs/index.ts';
+import { staleTables } from '../../versioning/branches/index.ts';
 
 export async function refuseJobIn(q: Q, branch: number, states: string[], kinds: string[] | null = null) {
   const job = await firstJobIn(q, branch, states, kinds);

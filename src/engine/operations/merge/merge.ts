@@ -4,7 +4,7 @@ import { admittedExclusively, type InDraft } from '../../runtime/draft-guard/ind
 import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Schemas } from '../../data/tables/index.ts';
 import type { Edges } from '../../data/refs/index.ts';
-import type { WritePath } from '../../data/rows/write.ts';
+import type { WritePath } from '../../data/rows/index.ts';
 import { noted, pending } from '../../versioning/calls/index.ts';
 import { setMigratedTables, sourcePoint } from '../../versioning/branches/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';

@@ -3,7 +3,7 @@ import type { Node, Refs } from '../../../foundation/schema-model/tree.ts';
 import type { Job } from '../../../runtime/jobs/index.ts';
 import type { Ctx, Event } from '../../../runtime/plugin-host/index.ts';
 import type { Schemas } from '../../../data/tables/index.ts';
-import type { WritePath } from '../../../data/rows/write.ts';
+import type { WritePath } from '../../../data/rows/index.ts';
 
 type Uses = { schemas: Schemas; path: WritePath };
 

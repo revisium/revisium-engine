@@ -1,4 +1,4 @@
-// The guard table's reads, and what a Draft owes (`stale`).
+// The guard table's reads.
 import sql, { type Sql } from 'sql-template-tag';
 import type { Q } from '../../../foundation/db/index.ts';
 import { UNFINISHED } from '../states.ts';
@@ -24,9 +24,6 @@ const firstJob = async (q: Q, branches: number[], { states, kinds, except }: Whi
 export const firstUnfinishedNonUpkeepJob = (q: Q, branches: number[]) =>
   firstJob(q, branches, { states: UNFINISHED, kinds: null, except: UPKEEP_KINDS });
 
-export const staleTables = async (q: Q, b: number) =>
-  (await q.query(sql`select tbl from stale where branch = ${b}`)).rows as { tbl: string }[];
-
 // Whether the Draft holds a migration, and a migration job not run yet (its id).
 export const migrationHeld = async (q: Q, b: number) =>
   (
@@ -36,10 +33,3 @@ export const migrationHeld = async (q: Q, b: number) =>
       where id = ${b}
     `)
   ).rows[0] as { migrated: boolean; job: string | null };
-
-// A recompute job failed: the Draft owes its tables; one switched: it owes them no more.
-export const owe = (q: Q, branch: number, tables: string[]) =>
-  q.query(sql`insert into stale select ${branch}, unnest(${tables}::uuid[]) on conflict do nothing`);
-
-export const settle = (q: Q, branch: number, tables: string[]) =>
-  q.query(sql`delete from stale where branch = ${branch} and tbl = any(${tables}::uuid[])`);

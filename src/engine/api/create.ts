@@ -25,10 +25,10 @@ import {
   type StepKindName,
 } from '../runtime/jobs/index.ts';
 import { generationHandler, generationTables, type Kind } from '../runtime/generations/index.ts';
-import { derive } from '../data/derive/dependants.ts';
+import { derive } from '../data/derive/index.ts';
 import { migrate } from '../operations/migrations/index.ts';
 import { importer } from '../operations/packages/index.ts';
-import { bulk } from '../data/rows/kinds.ts';
+import { bulk } from '../data/rows/index.ts';
 import { purge, retentionTables, squash, seal } from '../operations/retention/index.ts';
 import { ENGINE, FORMAT, createSchema, dropSchema, pool, setupLock, stamps } from '../foundation/db/index.ts';
 import { callTables, writeTransaction } from '../versioning/calls/index.ts';

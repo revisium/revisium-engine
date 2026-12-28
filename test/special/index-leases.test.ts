@@ -456,3 +456,38 @@ void test('a build that cannot mark its entry ready drops what it built when no 
   assert.equal((await p.waitJob(job)).state, 'done');
   assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, name, 'the retry did not build it');
 });
+
+// Nine calls of another project wait for its branch, so one connection of the engine's ten is left. `ensureIndex`
+// registers its index on its transaction's connection only: the registration commits while the calls wait.
+void test('ensureIndex registers on its own transaction connection: it commits while the rest of the pool waits', async () => {
+  const root = await engine(DB, SHORT);
+  const p = await library('ensure-pool', root);
+  await root.createProject('ensure-pool-busy', { tables: { notes: obj({ text: str }) } });
+  const busy = await root.project('ensure-pool-busy');
+  await until('the builds of earlier tests end', buildsEnded);
+  const name = nameOf(await uidOf('books'), yearSpec);
+  const locker = await side().connect();
+  let puts: Promise<unknown>[] = [];
+  let ensured: Promise<unknown> = Promise.resolve();
+  let registered: number;
+  try {
+    await locker.query('begin');
+    await locker.query(
+      `select from branch where name = 'main' and project = (select id from project where name = $1) for update`,
+      ['ensure-pool-busy'],
+    );
+    puts = Array.from({ length: 9 }, (_, i) => busy.put('main', 'notes', `note-${i}`, { text: 'x' }));
+    const waiting = `select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+    await until('the calls take the rest of the pool', async () => (await q(waiting)).length >= 9);
+    ensured = p.ensureIndex('books', ['year']);
+    const entry = async () => (await q('select from idx where name = $1', [name])).length > 0;
+    await until('the entry commits', entry, 5_000).catch(() => undefined);
+    registered = (await q('select from idx where name = $1', [name])).length;
+  } finally {
+    await locker.query('rollback').catch(() => undefined);
+    locker.release();
+  }
+  await Promise.all([...puts, ensured]);
+  await until('its build ends', buildsEnded);
+  assert.equal(registered, 1, 'the registration waited for a second connection');
+});

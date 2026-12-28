@@ -3,7 +3,7 @@ import { type Q, constant, keyword } from '../../../foundation/db/index.ts';
 import type { Job } from '../types.ts';
 import { TRIES } from '../states.ts';
 import { OPEN, STEPS, UPKEEP } from './literals.ts';
-import { taking, type Lease } from './leases.ts';
+import { jobLease, taking, type Lease } from './leases.ts';
 
 // A retry waits a second per failed try, up to this.
 const LONGEST_WAIT = raw(`interval '60s'`);
@@ -37,7 +37,7 @@ export const claimJob = async (q: Q, id: string, l: Lease) =>
   !!(
     await q.query(sql`
       with j as (select from job where id = ${id} for no key update skip locked),
-        l as (${taking(`job:${id}`, l, sql`exists (select from j)`)})
+        l as (${taking(jobLease(id), l, sql`exists (select from j)`)})
       update job set tries = tries + 1, started = coalesce(started, now())
       from (${ASYNC}) unflushed
       where id = ${id} and exists (select from l)

@@ -1,8 +1,9 @@
+import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/index.ts';
 import type { Put, Q } from '../../foundation/db/index.ts';
 import type { Ctx, CtxOf, Event, Found, Storage } from '../plugin-host/index.ts';
-import type { Job, JobKind, Lease, Pass, Plan } from '../jobs/index.ts';
+import type { Job, JobKind, Pass, Plan, Renewal } from '../jobs/index.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };
 
@@ -62,7 +63,7 @@ export type Path = {
     write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<string[]>;
   };
   orphanIndex(q: Q, tables: string[]): Promise<string | null>;
-  dropOrphanIndexes(q: Q, tables: string[], lease: Lease): Promise<void>;
+  dropOrphanIndexes(c: pg.PoolClient, renewal: Renewal, tables: string[]): Promise<void>;
 };
 
 // What every state's step stands on: the composition root's parts and the kinds.

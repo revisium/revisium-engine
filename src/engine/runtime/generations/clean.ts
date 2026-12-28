@@ -9,9 +9,8 @@ import { drop } from './store/fold.ts';
 
 // Deletes the job's rows, seq in (base, seq], a page per step (its group kept in the plan; a revert job has none); once
 // both passes are walked, the job ends. A revert's tables created in its Draft (`orphans`) lose their indexes first:
-// each walked step that finds one left drops them after its commit on the step's client (a concurrent drop, under the
-// job's lease, which the worker renews), so a drop that failed, or a worker that died in it, runs again; the step that
-// finds none ends it.
+// each walked step that finds one left drops them after its commit (a concurrent drop, each holding its index name under
+// the attempt's lease), so a drop that failed, or a worker that died in it, runs again; the step that finds none ends it.
 export async function clean(g: Generation, c: pg.PoolClient, job: Job, renewal: Renewal) {
   job.plan ??= { passes: [] };
   job.plan.clean ??= { lo: job.base, hi: job.seq!, pass: 0, cursor: null };
@@ -35,7 +34,7 @@ export async function clean(g: Generation, c: pg.PoolClient, job: Job, renewal: 
 async function orphansDroppedThenCleaned(g: Generation, c: pg.PoolClient, job: Job, renewal: Renewal) {
   const orphans: string[] = job.args.orphans ?? [];
   if (orphans.length && (await g.parts.orphanIndex(c, orphans))) {
-    return () => g.parts.dropOrphanIndexes(c, orphans, renewal.lease);
+    return () => g.parts.dropOrphanIndexes(c, renewal, orphans);
   }
   return cleaned(g, c, job);
 }

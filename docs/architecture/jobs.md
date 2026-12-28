@@ -167,7 +167,10 @@ An index build, a squash, a seal and owner upkeep refuse nothing: commit and rev
   claim locks the job row before the lease, as a step does, and skips a job whose row a step holds. A step commits
   only while its lease is held; a step that outlived its lease rolls back. After one renewal that fails, or that finds
   the job with another holder, the attempt renews its lease no more: the lease lapses unless the step's commit renews
-  it, and the attempt ends with that error after its step. When a process dies, its lease lapses and another worker
+  it, and the attempt ends with that error after its step. What an attempt writes after its step's commit or for a
+  failure (an index job's or a sweep's end, the failure and its retry) is written in a transaction that locks the job
+  row, then the lease row, and finds the lease with the attempt; one that does not writes nothing: the try is lost,
+  and the attempt that holds the job records its own. When a process dies, its lease lapses and another worker
   takes the job from its last saved cursor.
 - A refusal (an engine error, such as `cast_failed`) fails the job at once, and it cleans its rows. Any other error is
   retried and fails the job after its tries ([Limits](../API.md#limits)). A try is charged before the step, so a step that kills the process counts

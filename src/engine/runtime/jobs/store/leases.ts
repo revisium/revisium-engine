@@ -26,6 +26,12 @@ export const renew = async (q: Q, l: Lease): Promise<string[]> =>
 export const release = (q: Q, name: string, l: Lease) =>
   q.query(sql`delete from ${LEASE} where name = ${name} and holder = ${l.holder}`);
 
-// The lease, held by its holder and not lapsed: a condition another owner's statement takes.
+export const jobLease = (id: string) => `job:${id}`;
+
+// The lease, held by its holder and not lapsed: a condition another owner's statement takes. It locks the lease row, so
+// no other holder takes the name before the statement's transaction ends.
 export const holding = (name: string, l: Lease) =>
-  sql`exists (select from ${LEASE} where name = ${name} and holder = ${l.holder} and until > clock_timestamp())`;
+  sql`exists (select from ${LEASE} where name = ${name} and holder = ${l.holder} and until > clock_timestamp() for update)`;
+
+export const holdsLocked = async (q: Q, name: string, l: Lease): Promise<boolean> =>
+  (await q.query(sql`select ${holding(name, l)} as held`)).rows[0].held;

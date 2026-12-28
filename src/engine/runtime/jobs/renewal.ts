@@ -7,8 +7,9 @@ export const lostLease = (name: string) => new Error(`the lease ${name} was lost
 // One name of a lease: the hold `whileHeld` keeps.
 export type Held = { name: string; lease: Lease };
 
-// A lease and the client of its own that renews it.
-export type Renewal = { lease: Lease; renewer: Q };
+// A lease and the client of its own that renews it; `lost` aborts once the work it serves has lost what it holds (a job
+// attempt's lease).
+export type Renewal = { lease: Lease; renewer: Q; lost: AbortSignal };
 
 // `work` gets a client for the lease's renewals, taken within a quarter of the lease; with none it does not run. `of`
 // names the work in that refusal.
@@ -23,7 +24,7 @@ export async function withRenewer<T>(
     throw new Error(`no connection for the lease renewal of ${of} within ${lease.ms / 4} ms`);
   }
   try {
-    const out = await work({ lease, renewer });
+    const out = await work({ lease, renewer, lost: new AbortController().signal });
     renewer.release();
     return out;
   } catch (e) {
@@ -39,13 +40,13 @@ export async function whileHeld<T>(
   renewer: Q,
   held: Held,
   work: () => Promise<T>,
-  interrupt: () => Promise<void>,
+  interrupt: (reason: unknown) => Promise<void>,
 ): Promise<T> {
   let lost: unknown;
   const stop = heartbeat(async () => {
     lost ??= await lossOf(renewer, held);
     if (lost !== undefined) {
-      await interrupt().catch(() => undefined);
+      await interrupt(lost).catch(() => undefined);
     }
   }, held.lease.ms / 4);
   let out: T;

@@ -74,12 +74,12 @@ export async function registered(q: Q, name: string): Promise<Registered | undef
   return rows[0];
 }
 
-export async function markReady(q: Q, name: string): Promise<void> {
-  await q.query(sql`update ${IDX} set ready = true where name = ${name}`);
-}
-
-export async function deleteEntry(q: Q, name: string): Promise<void> {
-  await q.query(sql`delete from ${IDX} where name = ${name}`);
+// Marked only while `lease` holds the name; false: it does not.
+export async function markHeldReady(q: Q, name: string, lease: Lease): Promise<boolean> {
+  const { rowCount } = await q.query(
+    sql`update ${IDX} set ready = true where name = ${name} and ${holding(indexLease(name), lease)}`,
+  );
+  return !!rowCount;
 }
 
 // Removed only while `lease` holds the name; false: it does not.

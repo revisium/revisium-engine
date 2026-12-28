@@ -20,7 +20,7 @@ export const purge = (storages: Storage[]): StepKind => ({
 
     const ix = await orphanIndex(q, p.tables);
     if (ix) {
-      return () => dropOrphanIndex(q, ix, renewal.lease);
+      return () => dropOrphanIndex(q, renewal, ix);
     }
 
     for (const s of storages) {

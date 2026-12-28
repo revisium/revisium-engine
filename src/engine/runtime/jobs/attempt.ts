@@ -3,7 +3,8 @@ import type pg from 'pg';
 import { EngineError } from '../../foundation/types/index.ts';
 import { alone, clientsWithin, rollback, type Q } from '../../foundation/db/index.ts';
 import { clearTries, claimJob, failJob } from './store/worker.ts';
-import { release, type Lease } from './store/leases.ts';
+import { jobLease, release, type Lease } from './store/leases.ts';
+import { writeHoldingJob } from './fence.ts';
 import { whileHeld, type Renewal } from './renewal.ts';
 import { LAPSED, stepJob, type Steps } from './step.ts';
 
@@ -33,27 +34,38 @@ export async function attemptJob(steps: Steps, id: string, ms: number): Promise<
   }
 }
 
-async function attemptOn(steps: Steps, c: pg.PoolClient, id: string, renewal: Renewal): Promise<boolean> {
-  if (!(await alone(c, () => claimJob(c, id, renewal.lease)))) {
+// A lost job lease aborts `lost`: index work stops waiting for a name. What the step and the work after its commit write
+// checks the lease in its own transaction, so a lost attempt commits nothing.
+async function attemptOn(
+  steps: Steps,
+  c: pg.PoolClient,
+  id: string,
+  { lease, renewer }: Omit<Renewal, 'lost'>,
+): Promise<boolean> {
+  if (!(await alone(c, () => claimJob(c, id, lease)))) {
     return false;
   }
-  const held = { name: `job:${id}`, lease: renewal.lease };
+  const lost = new AbortController();
+  const renewal = { lease, renewer, lost: lost.signal };
+  const held = { name: jobLease(id), lease };
   try {
-    await whileHeld(renewal.renewer, held, () => stepOrFailure(steps, c, id, renewal), rolledBackAtCommit);
+    await whileHeld(
+      renewer,
+      held,
+      () => stepOrFailure(steps, c, id, renewal),
+      async (why) => lost.abort(why),
+    );
     return true;
   } finally {
-    await release(c, held.name, renewal.lease).catch(() => undefined);
+    await release(c, held.name, lease).catch(() => undefined);
   }
 }
-
-// A step that outlives its job's lease is stopped by its commit, which rolls back.
-const rolledBackAtCommit = async () => undefined;
 
 async function stepOrFailure(steps: Steps, c: pg.PoolClient, id: string, renewal: Renewal) {
   await stepJob(steps, c, id, renewal).catch(async (e) => {
     await rollback(c);
     if (e !== LAPSED) {
-      await alone(c, () => failed(c, id, e));
+      await writeHoldingJob(c, id, renewal.lease, () => failed(c, id, e));
     }
   });
 }

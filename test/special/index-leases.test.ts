@@ -5,7 +5,17 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { closeAll, DB, engine, q, side, sleep, until } from '../harness/db.ts';
-import { buildWaits, holdSnapshot, library, nameOf, uidOf, yearSpec } from '../harness/indexes.ts';
+import {
+  buildWaits,
+  dropsHeld,
+  dropWaits,
+  holdSnapshot,
+  indexesOf,
+  library,
+  nameOf,
+  uidOf,
+  yearSpec,
+} from '../harness/indexes.ts';
 import { num, obj, str } from '../dsl/schema.ts';
 
 // Each test's engine closed when it ends: no worker of an earlier test takes a later test's job.
@@ -27,6 +37,16 @@ async function lapsedThenTaken(name: string): Promise<unknown[]> {
     [name],
   );
 }
+
+// The error a failed try of `job` left for its retry, read before the retry passes and clears it.
+async function retriedWith(job: string): Promise<string> {
+  const retried = `select retry -> 'error' ->> 'message' as message from job where id = $1 and retry is not null`;
+  let rows: { message: string }[] = [];
+  await until('the job is retried', async () => (rows = await q(retried, [job])).length > 0, 5_000);
+  return rows[0].message;
+}
+const takenByAnother = (names: string[]) =>
+  q('update lease set holder = gen_random_uuid() where name = any($1)', [names]);
 
 // Nine calls of another project wait for its branch while a build waits, so every other connection of the engine's pool
 // is taken: the attempt renews its leases on the connection it took before it claimed the job.
@@ -138,4 +158,145 @@ void test('a claim skips a job whose row a step holds: the step renews its lapse
   }
   assert.equal(await deadlocks(), before, 'the claim and the step deadlocked');
   await q('delete from lease where holder = $1', [holder]);
+  await p.waitJob(job!); // its index build ends before the next test holds a snapshot
+});
+
+// Another holder takes the lease of the index name while the build waits: the build is cancelled, the job retried with
+// the loss, and the retry builds the index once the other holder's lease lapses.
+void test('a build whose index name another holder takes is cancelled and retried, then built', async () => {
+  const p = await library('build-lost', await engine(DB, SHORT), 0, obj({ title: str, year: num }));
+  const lease = `index:${nameOf(await uidOf('books'), yearSpec)}`;
+  const release = await holdSnapshot();
+  let job: string;
+  let error: string;
+  try {
+    [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+    await until('the build waits', buildWaits);
+    await takenByAnother([lease]);
+    error = await retriedWith(job);
+    assert.equal(await buildWaits(), false, 'the build was not cancelled');
+  } finally {
+    await release();
+  }
+  assert.equal(error, `the lease ${lease} was lost`);
+  assert.equal((await p.waitJob(job)).state, 'done');
+});
+
+// The renewal's connection (the one that renewed after the build began) is terminated while the build waits, and the
+// lease lapses unrenewed: the attempt that lost it ends the job neither done nor failed, and the next attempt ends it.
+void test('a build whose lease renewal fails renews no more; the next attempt ends the job', async () => {
+  const p = await library('build-renewal', await engine(DB, SHORT), 0, obj({ title: str, year: num }));
+  const lease = `index:${nameOf(await uidOf('books'), yearSpec)}`;
+  const release = await holdSnapshot();
+  let job: string;
+  try {
+    [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+    await until('the build waits', buildWaits);
+    const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
+      where datname = current_database() and state = 'idle' and query ~ '^\\s*update \\S*lease\\S* set until'
+        and query_start > (select query_start from pg_stat_activity where query ilike 'create index concurrently%')`;
+    await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
+    const lapsed = `select from lease where name = $1 and until < clock_timestamp()`;
+    await until('no renewal holds the lease', async () => (await q(lapsed, [lease])).length > 0, 5_000);
+  } finally {
+    await release();
+  }
+  assert.equal((await p.waitJob(job)).state, 'done');
+});
+
+// A full revert drops the indexes of the table created in its Draft after its last page. Another holder takes the lease
+// of an index name while the drop waits: the drop is cancelled, the job retried with the loss and the entry kept; the
+// retry drops the index once the other holder's lease lapses.
+void test('a revert whose index name another holder takes cancels its drop and keeps the entry; the retry drops it', async () => {
+  const p = await library('revert-job-lost', await engine(DB, SHORT));
+  const { names, built, registered } = await indexesOf('books');
+  const release = await dropsHeld();
+  const { job } = await p.revert('main', { wait: false });
+  let error: string;
+  try {
+    await until('the drop waits for the lock', dropWaits);
+    await takenByAnother(names.map((n) => `index:${n}`));
+    error = await retriedWith(job!);
+    assert.equal(await dropWaits(), false, 'the drop was not cancelled');
+    assert.equal(await registered(), names.length, 'the entry of the lost name was removed');
+  } finally {
+    await release();
+  }
+  assert.match(error, /^the lease index:ix_\w+ was lost$/);
+  await p.waitJob(job!);
+  assert.equal(await built(), 0, 'an index of the reverted table is left');
+  assert.equal(await registered(), 0, 'a registry entry of the reverted table is left');
+});
+
+// A long `lease` renews only every 15 s: the drop ends before a renewal finds the name with another holder, and the
+// statement that removes the entry finds it.
+void test('a revert whose drop ends after another holder took the index name keeps the entry; the retry removes it', async () => {
+  const p = await library('revert-job-guarded', await engine(DB, { lease: 60_000 }));
+  const { names, built, registered } = await indexesOf('books');
+  const leases = names.map((n) => `index:${n}`);
+  const release = await dropsHeld();
+  const { job } = await p.revert('main', { wait: false });
+  try {
+    await until('the drop waits for the lock', dropWaits);
+    await takenByAnother(leases);
+  } finally {
+    await release();
+  }
+  assert.match(await retriedWith(job!), /^the lease index:ix_\w+ was lost$/);
+  assert.equal(await built(), 0, 'the drop did not end');
+  assert.equal(await registered(), names.length, 'the entry was removed under another holder');
+  await q('delete from lease where name = any($1)', [leases]);
+  await p.waitJob(job!);
+  assert.equal(await registered(), 0, 'the retry left the entry');
+});
+
+// Fencing: what publishes or removes index or job state checks its lease in the transaction that writes it, so it holds
+// without a cancel. A long `lease` renews only every 15 s: the work ends before a renewal finds the loss.
+
+// Another worker takes the job's lease while the build waits; the build ends, and its job is not ended by the attempt
+// that lost it. The job ends once its lease is free again.
+void test('an attempt that lost its job lease during a build does not end the job', async () => {
+  const p = await library('build-job-lost', await engine(DB, { lease: 60_000 }), 0, obj({ title: str, year: num }));
+  const name = nameOf(await uidOf('books'), yearSpec);
+  const release = await holdSnapshot();
+  let job: string;
+  try {
+    [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+    await until('the build waits', buildWaits);
+    await takenByAnother([`job:${job}`]);
+  } finally {
+    await release();
+  }
+  await until('the build is ready', async () => (await q('select from idx where name = $1 and ready', [name])).length);
+  await until(
+    'the attempt ends',
+    async () => (await q('select from lease where name = $1', [`index:${name}`])).length === 0,
+  );
+  assert.equal(
+    (await q('select state from job where id = $1', [job]))[0].state,
+    'new',
+    'the lost attempt ended the job',
+  );
+  await q('delete from lease where name = $1', [`job:${job}`]);
+  assert.equal((await p.waitJob(job)).state, 'done');
+});
+
+// Another holder takes the lease of the index name while the build waits; the build ends, and the entry is not marked
+// ready under the other holder. The retry marks it once the name is free again.
+void test('a build that ends after another holder took its index name does not mark the entry ready', async () => {
+  const p = await library('build-name-fenced', await engine(DB, { lease: 60_000 }), 0, obj({ title: str, year: num }));
+  const name = nameOf(await uidOf('books'), yearSpec);
+  const release = await holdSnapshot();
+  let job: string;
+  try {
+    [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+    await until('the build waits', buildWaits);
+    await takenByAnother([`index:${name}`]);
+  } finally {
+    await release();
+  }
+  assert.match(await retriedWith(job), /^the lease index:ix_\w+ was lost$/);
+  assert.equal((await q('select from idx where name = $1 and ready', [name])).length, 0, 'marked ready');
+  await q('delete from lease where name = $1', [`index:${name}`]);
+  assert.equal((await p.waitJob(job)).state, 'done');
 });

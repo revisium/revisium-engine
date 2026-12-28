@@ -33,5 +33,10 @@ export const jobLease = (id: string) => `job:${id}`;
 export const holding = (name: string, l: Lease) =>
   sql`exists (select from ${LEASE} where name = ${name} and holder = ${l.holder} and until > clock_timestamp() for update)`;
 
+// The name with `l`'s holder still, lapsed or not: no other holder took it.
+export const heldBy = async (q: Q, name: string, l: Lease): Promise<boolean> =>
+  (await q.query(sql`select exists (select from ${LEASE} where name = ${name} and holder = ${l.holder}) as held`))
+    .rows[0].held;
+
 export const holdsLocked = async (q: Q, name: string, l: Lease): Promise<boolean> =>
   (await q.query(sql`select ${holding(name, l)} as held`)).rows[0].held;

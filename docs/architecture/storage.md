@@ -184,7 +184,10 @@ branch and revision. An index job builds each with `create index concurrently` a
   ([jobs.md](jobs.md#workers-leases-and-retries)), or a partial revert's own (`lease`, a `create` option), renewed
   every quarter of it on a connection the call takes before the first drop, waiting at most a quarter of the lease;
   with none, the call fails before any drop. An entry is marked ready, and removed, only by a statement that locks the
-  lease row of its name and finds it with its holder; one that does not finds the lease lost. A renewal that fails, or
+  lease row of its name and finds it with its holder; one that does not finds the lease lost. Marking does not check
+  the job's lease: what an entry says depends only on its spec, which its name encodes, so a builder that holds the
+  name publishes the same entry whichever attempt holds the job. A build that cannot mark its entry drops what it
+  built, unless another holder took the name. A renewal that fails, or
   that finds the name with another holder, also cancels the build or the drop: by the protocol's cancel request for
   the work's own connection, sent on a connection of its own, so through a pooler it reaches only that statement.
   Either way the work fails once its statement has stopped: the job's try fails (an index job fails after its tries, a

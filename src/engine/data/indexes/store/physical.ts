@@ -1,19 +1,44 @@
 import type pg from 'pg';
 import sql from 'sql-template-tag';
 import { alone, SCHEMA, type Q } from '../../../foundation/db/index.ts';
-import type { Lease } from '../../../runtime/jobs/index.ts';
+import { heldBy, type Lease } from '../../../runtime/jobs/index.ts';
 import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql } from '../ddl.ts';
-import { markHeldReady, registered, removedIfOrphan, unmarkedIfOrphan, type Registered } from './registry.ts';
+import {
+  indexLease,
+  markHeldReady,
+  registered,
+  removedIfOrphan,
+  unmarkedIfOrphan,
+  type Registered,
+} from './registry.ts';
 
 // Under the lease of its name: the entry is read there, as another builder may have built it, or a revert dropped it,
-// meanwhile. The entry is marked ready only while `lease` still holds the name; false: it does not.
+// meanwhile. The entry is marked ready only while `lease` still holds the name, and the job's lease is not checked
+// there: what the entry says depends only on its spec, which the name encodes, so a builder holding the name publishes
+// the same entry whichever attempt holds the job. A build that cannot mark it drops what it built, unless another
+// holder took the name meanwhile (that index is theirs); false: the name was lost.
 export async function buildIndex(c: pg.PoolClient, name: string, lease: Lease): Promise<boolean> {
   const entry = await registered(c, name);
   if (!entry || entry.ready) {
     return true;
   }
   await createPhysicalIndex(c, name, entry);
-  return markHeldReady(c, name, lease);
+  if (await markHeldReady(c, name, lease)) {
+    return true;
+  }
+  await dropUnlessTaken(c, name, lease);
+  return false;
+}
+
+// The lease re-read just before the drop narrows the window in which another holder takes the name and builds, it does
+// not close it: a drop that comes after such a build removes that holder's index, leaving its entry ready without an
+// index (its reads are slower, not wrong) until the next build of the name. False: taken.
+async function dropUnlessTaken(c: pg.PoolClient, name: string, lease: Lease): Promise<boolean> {
+  if (!(await heldBy(c, indexLease(name), lease))) {
+    return false;
+  }
+  await c.query(dropIndexSql(name));
+  return true;
 }
 
 // Over any index of the name: an entry that is not ready may have one a killed build left (invalid), or a drop that

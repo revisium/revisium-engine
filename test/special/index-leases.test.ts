@@ -436,3 +436,23 @@ void test('a build over a valid index of its name whose entry is not ready rebui
   const [{ def }] = await q('select pg_get_indexdef(to_regclass($1)) as def', [name]);
   assert.match(def, /year/, 'the index of another column was kept');
 });
+
+// The lease of the index name lapses unrenewed while the build waits (a long `lease` renews every 15 s), no other
+// holder taking it: the build ends, cannot mark its entry ready, and drops what it built; the retry builds it again.
+void test('a build that cannot mark its entry ready drops what it built when no other holder took the name', async () => {
+  const p = await library('build-unmarked', await engine(DB, { lease: 60_000 }), 0, obj({ title: str, year: num }));
+  const name = nameOf(await uidOf('books'), yearSpec);
+  const release = await holdSnapshot();
+  let job: string;
+  try {
+    [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+    await until('the build waits', buildWaits);
+    await q(`update lease set until = now() - interval '1 second' where name = $1`, [`index:${name}`]);
+  } finally {
+    await release();
+  }
+  assert.match(await retriedWith(job), /^the lease index:ix_\w+ was lost$/);
+  assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, null, 'the unmarked build kept its index');
+  assert.equal((await p.waitJob(job)).state, 'done');
+  assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, name, 'the retry did not build it');
+});

@@ -7,10 +7,12 @@ export type By = { tbl: string; keys: string[]; direction: string };
 // `upTo`: counted no further than upTo + 1.
 export type Count = { upTo?: number };
 
-// `count`: the number of the matching rows instead of the rows.
-export type Request = Query & { by?: By; count?: Count };
+export type Request = Query & { by?: By };
 
-// `implied`: the bounds of the index that serves the request on a big table.
-export type Admitted = { query: Request; implied?: Sql };
+// `count`: the number of the matching rows instead of the rows.
+export type Asked = { request: Request; count?: Count };
+
+// `implied`: the bounds of the index that serves the query on a big table.
+export type Admitted = Asked & { implied?: Sql };
 
 export type Queried = { uid: string; schema: object };

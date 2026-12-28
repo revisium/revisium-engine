@@ -6,6 +6,7 @@ import type { Admitted, Queried } from '../query/types.ts';
 import { byTarget } from './by-target.ts';
 import { pastCursor } from './cursor.ts';
 import { fillPage } from './fill.ts';
+import { filterSql } from './filter.ts';
 import { whereSql, type SortPart } from './library.ts';
 import { run } from './run.ts';
 import { sortParts } from './sort.ts';
@@ -15,14 +16,14 @@ type Sorted = { tbl: string; cond: Sql; parts: SortPart[] };
 type Paged = { take: number; after?: string };
 
 // Rows of the table seen at `p` that match `where`, ordered by `orderBy` then id, after the row `after`.
-export async function queryRows(q: Q, p: Point, table: Queried, { query, implied = sql`true` }: Admitted) {
-  const { where: authored = {}, orderBy = [], take = 100, after, by } = query;
+export async function queryRows(q: Q, p: Point, table: Queried, { request, implied }: Admitted) {
+  const { where: authored = {}, orderBy = [], take = 100, after, by } = request;
   const where = columned(table.schema, authored);
   if (by) {
     return byTarget(q, p, { tbl: table.uid, cond: whereSql(where) }, { by, take, after });
   }
   const parts = [orderBy].flat().flatMap((o) => sortParts(table.schema, o));
-  const sorted = { tbl: table.uid, cond: sql`${whereSql(where)} and ${implied}`, parts };
+  const sorted = { tbl: table.uid, cond: filterSql(where, implied), parts };
 
   return sortedRows(q, p, sorted, { take, after });
 }

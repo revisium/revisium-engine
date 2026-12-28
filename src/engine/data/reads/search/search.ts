@@ -11,13 +11,12 @@ import { admitSearch } from './admission.ts';
 // Hits read as `get` reads them, by table name then id, a page in one snapshot.
 export const searchAt = ({ engine, s }: Handle, at: At, text: string, o: SearchOptions = {}) =>
   snapshot(engine.db, s, at, async (q, p) => {
-    const { tables, host, after, limit } = o;
-    const searched = (t: { name: string }) => (tables ? tables.includes(t.name) : listedByDefault(t.name, { host }));
-    const ts = (await engine.schemas.tables(q, p)).filter(searched);
-    requireTables(ts, tables);
-    const cursor = after ? JSON.parse(after) : ['', ''];
+    const all = await engine.schemas.tables(q, p);
+    const ts = all.filter((t) => (o.tables ? o.tables.includes(t.name) : listedByDefault(t.name, o)));
+    requireTables(ts, o.tables);
+    const cursor = o.after ? JSON.parse(o.after) : ['', ''];
     const read = (n: number) => searchHits(q, p, { tables: ts, text, after: cursor, take: n, limit: engine.scanLimit });
-    const page = await readPage(limit, read, (h) => JSON.stringify([h.table, h.id]));
+    const page = await readPage(o.limit, read, (h) => JSON.stringify([h.table, h.id]));
 
     return { ...page, items: await hitsShown(engine, { q, p }, ts, page.items) };
   });

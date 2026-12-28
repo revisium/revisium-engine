@@ -282,6 +282,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       find/places.ts   the values at a place of a row (array items, recursions), path order; unit test places.test.ts
       find/types.ts    Finding (a find at a point), Using (a table and its places)
       store/library.ts the prisma-pg-json translation: `whereSql`, the library's sort parts and keyset condition
+      store/filter.ts  a query's filter: its `where` and the bounds its index implies, for rows and a count alike
       store/sort.ts    a sort's parts: an index key or the library's
       store/cursor.ts  past the cursor row: a keyset condition, or for one sort part an index bound and the null group
       store/rows.ts    `queryRows`: a page of rows in sort order after the cursor row

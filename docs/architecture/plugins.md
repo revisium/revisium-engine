@@ -171,13 +171,13 @@ reads by value. A value that is no uid is never a row's uid.
 |---|---|
 | `byId(tbl, ids)` | the rows of table `tbl` with these ids, in id order |
 | `byUid(uids)` | the rows with these uids; a removed one has id null |
-| `byValue(tbl, paths, values, cap?)` | rows whose field at one of `paths` holds one of `values` (an array field: in any item): any `cap` of them, or all in id order |
+| `byValue(tbl, paths, values, cap?)` | rows whose field at one of `paths` holds one of `values` (an array field: in any item): any `cap` of them, or all in id order without a cap or with `cap` 0 |
 | `referring(tbl, path, values, limit)` | per value, the first `limit` rows in id order whose scalar field `path` holds it, with notes and creation times |
 | `absent(tbl, uids)` | the uids that are no live row of `tbl` |
 | `names(uids)` | the ids these rows have at `p` |
 | `lastNames(uids)` | the last id each row held on any branch of the project: the name of a row gone at `p`, for a refusal |
 | `counts(refs, id, cap?)` | per field, the rows holding `id`, counted up to `cap`; a row holding it twice in an array counts once |
-| `referrers(refs, id, after?, limit?)` | rows holding `id` in one of the fields, by table, id and path, after `after` |
+| `referrers(refs, id, after?, limit?)` | rows holding `id` in one of the fields, after `after`: tables in the order they first appear in `refs`, then id, then path; `after` skips the tables whose name sorts before its table, so pages follow table names only when `refs` is sorted by table |
 | `everHeld(tbl, ids)` | id and data of every stored version of these rows on any branch; not another job's generation |
 | `writtenMatching(tbl, jsonpaths)` | ids of rows written at `p` whose data matches one of the jsonpaths, in id order |
 

@@ -89,7 +89,7 @@ async function selectByFilter(engine: Uses, ctx: Ctx, t: Compiled, rows: ByFilte
   const ask = await compileQuery(engine.edges, ctx, t.nodes, { where: rows.where, take: BULK + 1 });
   const where = columned(t.schema, ask.where);
   whereSql(where);
-  const implied = await served(ctx.q, engine, t, ask).catch((e) =>
+  const implied = await served(ctx.q, engine, t, { request: ask }).catch((e) =>
     e.code === 'scan_refused' ? null : Promise.reject(e),
   );
   const found =
@@ -97,7 +97,7 @@ async function selectByFilter(engine: Uses, ctx: Ctx, t: Compiled, rows: ByFilte
       ? null
       : await ctx.store.byId(
           t.uid,
-          (await queryRows(ctx.q, ctx.p, t, { query: ask, implied })).map((r: { id: string }) => r.id),
+          (await queryRows(ctx.q, ctx.p, t, { request: ask, implied })).map((r: { id: string }) => r.id),
         );
   return { found, select: { where } };
 }

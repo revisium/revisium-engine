@@ -17,11 +17,11 @@ export const get = ({ engine, s }: Handle, at: At, name: string, id: string) =>
     return asRead(read);
   });
 
-export const list = ({ engine, s }: Handle, at: At, name: string, { after, limit }: Paging = {}) =>
+export const list = ({ engine, s }: Handle, at: At, name: string, o: Paging = {}) =>
   snapshot(engine.db, s, at, async (q, p) => {
     const t = await engine.schemas.table(q, p, name);
-    const read = (n: number) => listRows(q, p, t.uid, { after, limit: n });
-    const page = await readPage(limit, read, (r) => r.id);
+    const read = (n: number) => listRows(q, p, t.uid, { after: o.after, limit: n });
+    const page = await readPage(o.limit, read, (r) => r.id);
 
     return { ...page, items: (await shown(engine, { q, p }, t.nodes, page.items)).map(asRead) };
   });

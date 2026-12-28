@@ -2,7 +2,7 @@ import { EngineError } from '../../../../foundation/types/types.ts';
 import { format } from '../../../../foundation/schema-model/tree.ts';
 import { TIMES, keyAt, timeKey } from '../../../../versioning/keys/index.ts';
 import type { Spec } from '../../../indexes/index.ts';
-import type { Request } from '../types.ts';
+import type { Asked, Request } from '../types.ts';
 import { TIME_KEYS, dataPath, flat, idServed, isEq, isRange, type Cond } from './conditions.ts';
 
 // The index a query needs, with its equalities and its range on the index's fields.
@@ -19,8 +19,8 @@ export const entryOf = (s: Spec) =>
   JSON.stringify({ fields: s.fields.map((f) => TIMES.find((t) => timeKey(t).path === f.path) ?? f.path.split('.')) });
 
 // Undefined: no index is needed, the table is read in id order.
-export function neededIndex(schema: object, query: Request): Need | undefined {
-  const shape = shapeOf(query);
+export function neededIndex(schema: object, { request, count }: Asked): Need | undefined {
+  const shape = shapeOf(request, !!count);
   const fields = indexedPaths(shape);
   if (!fields.length) {
     return undefined;
@@ -49,13 +49,13 @@ export function serves(s: Spec, need: Need): boolean {
 
 const signature = (s: Spec) => s.fields.map((f) => `${f.path}:${f.type}`);
 
-function shapeOf(query: Request): Shape {
+function shapeOf(query: Request, counted: boolean): Shape {
   const cs = flat(query.where) ?? refuse();
   const sorts = [query.orderBy ?? []].flat().filter((o: any) => !o.id) as any[];
   const data: Cond[] = cs.filter((c) => !c.id);
   const eq = data.filter(isEq);
   const range = data.filter(isRange);
-  const shape = { cs, sorts, data, eq, range, sort: sortedPath(query, sorts, range) };
+  const shape = { cs, sorts, data, eq, range, sort: sortedPath(query, sorts, range, counted) };
   if (sortsUnservable(query, shape) || conditionsUnservable(shape)) {
     refuse();
   }
@@ -64,14 +64,14 @@ function shapeOf(query: Request): Shape {
 }
 
 // A count has no order: its range alone is served.
-function sortedPath(query: Request, sorts: any[], range: Cond[]): string | undefined {
+function sortedPath(query: Request, sorts: any[], range: Cond[], counted: boolean): string | undefined {
   if (query.by) {
     return format(query.by.keys);
   }
   if (sorts[0]) {
     return sortPath(sorts[0]);
   }
-  if (query.count) {
+  if (counted) {
     return range[0]?.path;
   }
 

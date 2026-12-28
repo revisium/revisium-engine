@@ -7,7 +7,11 @@ import { versionsUpTo } from '../store/scan.ts';
 import type { Finding, Using } from './types.ts';
 
 // By name; a definition is named as in `setDefinition` (a project one by its bare name) or as its `$ref`.
-export async function tablesUsing({ engine, q, p }: Finding, ref: string, only?: string[]): Promise<Using[]> {
+export async function tablesUsing(
+  { engine, q, p }: Pick<Finding, 'engine' | 'q' | 'p'>,
+  ref: string,
+  only?: string[],
+): Promise<Using[]> {
   const refs = await engine.schemas.refsAt(q, p);
   const name = ref.startsWith(DEF) || ref.startsWith(BUILTIN) ? ref : DEF + ref;
   if (!(name in refs)) {

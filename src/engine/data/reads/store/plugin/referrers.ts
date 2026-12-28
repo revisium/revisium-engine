@@ -4,18 +4,17 @@ import { keyword, type Point, type Q } from '../../../../foundation/db/index.ts'
 import { seq } from '../../../../foundation/kit/data.ts';
 import { format, segments } from '../../../../foundation/schema-model/tree.ts';
 import type { Reads, Ref } from '../../../../runtime/plugin-host/index.ts';
-import { liveAt, visibleAt } from '../../../../versioning/versions/index.ts';
+import { liveAt } from '../../../../versioning/versions/index.ts';
 import { run } from '../run.ts';
 import { holds } from './holds.ts';
 
-export const referrerReads = (q: Q, p: Point): Pick<Reads, 'counts' | 'referrers'> => ({
-  counts: (refs: Ref[], id: string, cap?: number) => countsOf(q, p, refs, { id, cap }),
+export const referrerReads = (q: Q, p: Point, at: Sql): Pick<Reads, 'counts' | 'referrers'> => ({
+  counts: (refs: Ref[], id: string, cap?: number) => countsOf(q, at, refs, { id, cap }),
   referrers: (refs: Ref[], id: string, after?: Backlink, limit = 100) => referrersOf(q, p, refs, { id, after, limit }),
 });
 
 // A row holding the value twice in an array counts once.
-function countsOf(q: Q, p: Point, refs: Ref[], { id, cap }: { id: string; cap?: number }) {
-  const at = visibleAt('v', p);
+function countsOf(q: Q, at: Sql, refs: Ref[], { id, cap }: { id: string; cap?: number }) {
   const bounded = cap === undefined ? empty : sql`limit ${cap}`;
   return seq(refs, async (f) => ({
     table: f.table,

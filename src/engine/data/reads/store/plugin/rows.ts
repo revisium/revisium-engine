@@ -1,24 +1,23 @@
-import sql, { join, raw } from 'sql-template-tag';
+import sql, { join, raw, type Sql } from 'sql-template-tag';
 import type { Point, Q } from '../../../../foundation/db/index.ts';
 import type { Found, Reads } from '../../../../runtime/plugin-host/index.ts';
 import { keyExpression } from '../../../../versioning/keys/index.ts';
-import { rowsByUid, visibleAt } from '../../../../versioning/versions/index.ts';
+import { rowsByUid } from '../../../../versioning/versions/index.ts';
 import { run } from '../run.ts';
 import { holds } from './holds.ts';
 
-export const rowReads = (q: Q, p: Point): Pick<Reads, 'byId' | 'byUid' | 'byValue' | 'referring'> => {
-  const at = visibleAt('v', p);
-  return {
-    byId: (tbl: string, ids: string[]): Promise<Found[]> =>
-      run(
-        q,
-        sql`select v.uid, v.tbl, v.id, v.data, v.note from ver v where v.tbl = ${tbl} and v.id = any(${ids}::text[]) and ${at} order by v.id`,
-      ),
-    byUid: async (uids: string[]): Promise<Found[]> => (await rowsByUid(q, p, uids)) as Found[],
-    byValue: (tbl: string, paths: string[], values: string[], cap?: number): Promise<Found[]> =>
-      run(
-        q,
-        sql`
+// `at`: the point's visibility, built when the store is.
+export const rowReads = (q: Q, p: Point, at: Sql): Pick<Reads, 'byId' | 'byUid' | 'byValue' | 'referring'> => ({
+  byId: (tbl: string, ids: string[]): Promise<Found[]> =>
+    run(
+      q,
+      sql`select v.uid, v.tbl, v.id, v.data, v.note from ver v where v.tbl = ${tbl} and v.id = any(${ids}::text[]) and ${at} order by v.id`,
+    ),
+  byUid: async (uids: string[]): Promise<Found[]> => (await rowsByUid(q, p, uids)) as Found[],
+  byValue: (tbl: string, paths: string[], values: string[], cap?: number): Promise<Found[]> =>
+    run(
+      q,
+      sql`
         select v.uid, v.tbl, v.id, v.data from ver v
         where (${join(
           paths.map((path) => holds(tbl, path, values, true)),
@@ -26,11 +25,11 @@ export const rowReads = (q: Q, p: Point): Pick<Reads, 'byId' | 'byUid' | 'byValu
         )}) and ${at}
         ${cap ? sql`limit ${cap}` : sql`order by v.id`}
       `,
-      ),
-    referring: (tbl: string, path: string, values: string[], limit: number): Promise<Found[]> =>
-      run(
-        q,
-        sql`
+    ),
+  referring: (tbl: string, path: string, values: string[], limit: number): Promise<Found[]> =>
+    run(
+      q,
+      sql`
         select v.*
         from unnest(${values}::text[]) t(x),
         lateral (
@@ -39,6 +38,5 @@ export const rowReads = (q: Q, p: Point): Pick<Reads, 'byId' | 'byUid' | 'byValu
           order by v.id limit ${limit}
         ) v
       `,
-      ),
-  };
-};
+    ),
+});

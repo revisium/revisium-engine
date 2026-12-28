@@ -3,13 +3,13 @@ import type { Point, Q } from '../../../foundation/db/index.ts';
 import { inCut, liveAt } from '../../../versioning/versions/index.ts';
 import { columned } from '../query/columns.ts';
 import type { Admitted, Queried } from '../query/types.ts';
-import { whereSql } from './library.ts';
+import { filterSql } from './filter.ts';
 import { run } from './run.ts';
 import { walkIndexOrder } from './scan.ts';
 
-export async function countRows(q: Q, p: Point, table: Queried, { query, implied = sql`true` }: Admitted) {
-  const { where: authored = {}, count } = query;
-  const cond = sql`${whereSql(columned(table.schema, authored))} and ${implied}`;
+export async function countRows(q: Q, p: Point, table: Queried, { request, count, implied }: Admitted) {
+  const { where: authored = {} } = request;
+  const cond = filterSql(columned(table.schema, authored), implied);
 
   return countMatching(q, p, sql`v.tbl = ${table.uid} and v.id is not null and ${cond}`, count?.upTo);
 }

@@ -3,7 +3,7 @@ import type { Q } from '../../../../foundation/db/index.ts';
 import { indexStates, specsOfTable, type Spec } from '../../../indexes/index.ts';
 import { impliedBounds } from '../../store/bounds.ts';
 import type { Uses } from '../../types.ts';
-import type { Queried, Request } from '../types.ts';
+import type { Asked, Queried } from '../types.ts';
 import { isBig } from './big.ts';
 import { entryOf, neededIndex, refuse, serves, type Need } from './need.ts';
 
@@ -15,13 +15,13 @@ export async function served(
   q: Q,
   engine: Pick<Uses, 'edges' | 'scanLimit'>,
   table: Queried,
-  query: Request,
+  asked: Asked,
 ): Promise<Sql | undefined> {
   const specs = specsOfTable(engine.edges, table.schema);
   if (!(await isBig(q, table.uid, engine.scanLimit))) {
     return undefined;
   }
-  const need = neededIndex(table.schema, query);
+  const need = neededIndex(table.schema, asked);
   if (!need) {
     return undefined;
   }

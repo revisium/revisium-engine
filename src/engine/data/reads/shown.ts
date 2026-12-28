@@ -28,5 +28,8 @@ export const shown = async <R extends Shown>(
   rows: R[],
 ) => plugins.reduce((rs, pl) => pl.project?.(nodes, rs) ?? rs, await readable(edges, ctxOf(at.q, at.p), nodes, rows));
 
-export const versionsOf = async (engine: Showing, at: ReadAt, nodes: Node[], uids: string[]) =>
-  (await shown(engine, at, nodes, await versionedRows(at.q, at.p, uids))).map((r) => r.version!);
+export async function versionsOf(engine: Showing, { q, p }: ReadAt, nodes: Node[], uids: string[]) {
+  const rows = await versionedRows(q, p, uids);
+
+  return (await shown(engine, { q, p }, nodes, rows)).map((r) => r.version!);
+}

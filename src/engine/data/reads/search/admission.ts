@@ -15,9 +15,12 @@ export async function admitSearch(q: Q, ts: Searched[], limit: number) {
   );
   const unindexed = ts.filter((t) => !ready.has(t.uid)).map((t) => t.uid);
   const open = await versionsOfTables(q, unindexed, limit);
-  if (open.reduce((n, t) => n + t.n, 0) <= limit) {
-    return;
+  if (open.reduce((n, t) => n + t.n, 0) > limit) {
+    await refuseUnindexed(q, ts, open, limit);
   }
+}
+
+async function refuseUnindexed(q: Q, ts: Searched[], open: { uid: string; n: number }[], limit: number) {
   const named: string[] = [];
   for (const t of open.filter((x) => x.n).sort((x, y) => y.n - x.n)) {
     named.push(

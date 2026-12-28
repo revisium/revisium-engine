@@ -21,13 +21,15 @@ const keysOf = (p: string | string[]) => pathSegments(p).map((k) => (/^(-?\d+|la
 // names of its targets.
 export async function compileQuery(edges: Edges, ctx: Ctx, ns: Node[], qy: Request): Promise<Request> {
   const es = edges.edgesOf(ns);
-  const by = await sortByReference(es, ctx, qy);
+  const sort = linkSortOf(es, qy);
+  const by = sort && (await byLink(es, ctx, sort));
+  const asked = { ...qy };
   const where = await resolvedWhere({ es, ctx }, qy.where);
   if (!by) {
-    return { ...qy, where };
+    return { ...asked, where };
   }
 
-  return { ...qy, where, orderBy: [], by };
+  return { ...asked, where, orderBy: [], by };
 }
 
 function referenceAt(es: Edge[], f: any, ops: string[]): Edge | undefined {
@@ -53,19 +55,22 @@ function readsPastTheReference(hit: Edge[], k: string[], f: object, ops: string[
   return Object.keys(f).some((o) => !['path', ...ops].includes(o));
 }
 
-async function sortByReference(es: Edge[], ctx: Ctx, qy: Request): Promise<By | undefined> {
+type LinkSort = { data: { path: string; direction?: string } };
+
+function linkSortOf(es: Edge[], qy: Request): LinkSort | undefined {
   const orders = [qy.orderBy ?? []].flat() as any[];
   const sorted = orders.filter((o) => o.data && referenceAt(es, o.data, SORT_OPS));
-  if (!sorted.length) {
-    return undefined;
-  }
-  const [{ data }] = sorted;
-  const e = referenceAt(es, data, SORT_OPS)!;
-  if (orders.length > 1 || e.pair) {
+  if (sorted.length > 0 && (orders.length > 1 || referenceAt(es, sorted[0].data, SORT_OPS)!.pair)) {
     throw new EngineError('unsupported', 'a sort by a reference: one scalar link, the only sort key');
   }
 
-  return { tbl: (await uidOf(ctx, e.target))!, keys: keysOf(data.path), direction: data.direction ?? 'asc' };
+  return sorted[0];
+}
+
+async function byLink(es: Edge[], ctx: Ctx, o: LinkSort): Promise<By> {
+  const tbl = (await uidOf(ctx, referenceAt(es, o.data, SORT_OPS)!.target))!;
+
+  return { tbl, keys: keysOf(o.data.path), direction: o.data.direction ?? 'asc' };
 }
 
 async function resolvedWhere(r: Resolving, w: any): Promise<any> {
@@ -119,9 +124,10 @@ async function storedName(ctx: Ctx, e: Edge, tables: Table[], x: any) {
   if (!e.pair) {
     return (await rowNamed(ctx, e, tables, [e.target, x])).row;
   }
-  const { table, row } = await rowNamed(ctx, e, tables, [x?.table, x?.row]);
+  const to = x?.table;
+  const { table, row } = await rowNamed(ctx, e, tables, [to, x?.row]);
 
-  return { table: table?.uid ?? `#${x?.table}`, row };
+  return { table: table?.uid ?? `#${to}`, row };
 }
 
 async function rowNamed(ctx: Ctx, e: Edge, tables: Table[], [to, id]: [string, unknown]) {

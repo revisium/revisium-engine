@@ -146,3 +146,17 @@ void test('an admit getter that throws fails create before a worker starts or co
   ]);
   assert.equal(opened.length, 0);
 });
+
+void test('a call takes its options when it is made: a change to the object after the call is not seen', async () => {
+  const e = await engine();
+  const project = `options-at-call-${process.pid}`;
+  await e.createProject(project);
+  const p = await e.project(project);
+  await p.createTable('main', 'counters', obj({ value: num }));
+  const { version } = await p.put('main', 'counters', 'clicks', { value: 1 });
+  const options = { expect: version };
+  const written = p.put('main', 'counters', 'clicks', { value: 2 }, options);
+  options.expect = 'not-the-version';
+  await written;
+  assert.deepEqual((await p.get({ branch: 'main', at: 'draft' }, 'counters', 'clicks'))?.data, { value: 2 });
+});

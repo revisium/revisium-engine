@@ -64,6 +64,9 @@ Every method follows these rules; a new method is checked against them.
     then existence (`not_found`, a name or id taken, a row given twice), then validity (`invalid_data` and the rest).
     A call too large to read (`too_large`) is refused before all of them. `fork` checks "from a Draft" before "name
     taken".
+17. **Arguments.** A call takes its arguments when it is made: each plain object it is given (options, an `At`, a row's
+    data) is copied one level deep, so changing its fields after the call changes nothing. Nested objects and lists are
+    not copied: the caller leaves them as they are until the call settles.
 
 ---
 

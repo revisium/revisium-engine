@@ -28,7 +28,8 @@ function guardedMethods(o: object, prefix: string, at: Admission): object {
 }
 
 function guardedMethod(op: string, fn: Method, at: Admission): Method {
-  return async (...args: unknown[]) => {
+  return async (...given: unknown[]) => {
+    const args = given.map(takenAtCall);
     await admitCall(op, args, at);
     const k = runningCall(op, args, at);
     const out = await calls.run(k, () => fn(...args));
@@ -38,6 +39,22 @@ function guardedMethod(op: string, fn: Method, at: Admission): Method {
     }
     return out;
   };
+}
+
+// Admission awaits: a caller may change its objects before the method runs, so each is taken one level deep now.
+function takenAtCall(arg: unknown): unknown {
+  if (isPlainObject(arg)) {
+    return { ...arg };
+  }
+  return arg;
+}
+
+function isPlainObject(arg: unknown): arg is object {
+  if (typeof arg !== 'object' || arg === null) {
+    return false;
+  }
+  const proto: unknown = Object.getPrototypeOf(arg);
+  return proto === Object.prototype || proto === null;
 }
 
 async function admitCall(op: string, args: unknown[], { where, admit, call }: Admission): Promise<void> {

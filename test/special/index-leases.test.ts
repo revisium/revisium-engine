@@ -51,6 +51,7 @@ async function retryOf(job: string): Promise<{ message: string; count: number }>
   await until('the job is retried', async () => (rows = await q(retried, [job])).length > 0, 5_000);
   return rows[0];
 }
+const buildsEnded = async () => !(await q(`select from job where kind = 'index' and state = 'new'`)).length;
 const takenByAnother = (names: string[]) =>
   q('update lease set holder = gen_random_uuid() where name = any($1)', [names]);
 
@@ -129,6 +130,43 @@ void test('a worker that finds one free connection of the pool takes none: the w
   assert.equal((await p.waitJob(job!)).state, 'done');
 });
 
+// Eight calls of another project wait for its branch, so the worker's two connections are the last of the engine's ten.
+// A migration's sweep registers the indexes of its tables on the worker's own connection: the job ends while the calls
+// wait.
+void test('a sweep registers its indexes on the worker connection: the job ends while the rest of the pool waits', async () => {
+  const idle = await engine(DB, { worker: false }); // the job stays queued until the test lets the worker take it
+  await idle.createProject('declare-pair', { tables: { books: obj({ title: str, year: num }) } });
+  await idle.createProject('declare-pair-busy', { tables: { notes: obj({ text: str }) } });
+  const p = await idle.project('declare-pair');
+  const { job } = await p.patchSchema('main', 'books', [...declareYear], { wait: false });
+  await q(`update job set retry_at = now() + interval '1 hour' where id = $1`, [job]);
+  const busy = await (await engine(DB)).project('declare-pair-busy');
+  await until('the builds of earlier tests end', buildsEnded); // a build would wait for the locker's snapshot
+  const locker = await side().connect();
+  let puts: Promise<unknown>[] = [];
+  let state: string;
+  try {
+    await locker.query('begin');
+    await locker.query(
+      `select from branch where name = 'main' and project = (select id from project where name = $1) for update`,
+      ['declare-pair-busy'],
+    );
+    puts = Array.from({ length: 8 }, (_, i) => busy.put('main', 'notes', `note-${i}`, { text: 'x' }));
+    const waiting = `select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+    await until('the calls take the rest of the pool', async () => (await q(waiting)).length >= 8);
+    await q(`update job set retry_at = now() where id = $1`, [job]);
+    const ended = `select state from job where id = $1 and state not in ('new', 'run', 'sweep')`;
+    await until('the job ends', async () => (await q(ended, [job])).length > 0, 10_000).catch(() => undefined);
+    state = (await q('select state from job where id = $1', [job]))[0].state;
+  } finally {
+    await locker.query('rollback').catch(() => undefined);
+    locker.release();
+  }
+  await Promise.all(puts);
+  await until('its build ends', buildsEnded); // before the next test holds a snapshot
+  assert.equal(state, 'done', 'the job waited for a third connection');
+});
+
 // A step holds its job row while its lease has lapsed (the test holds the row and stands for that step); another
 // worker's claim then skips the job instead of taking the lease and waiting for the row, so the step's renewal at its
 // commit waits for nothing: no deadlock.
@@ -164,7 +202,8 @@ void test('a claim skips a job whose row a step holds: the step renews its lapse
   }
   assert.equal(await deadlocks(), before, 'the claim and the step deadlocked');
   await q('delete from lease where holder = $1', [holder]);
-  await p.waitJob(job!); // its index build ends before the next test holds a snapshot
+  await p.waitJob(job!);
+  await until('its build ends', buildsEnded); // before the next test holds a snapshot
 });
 
 // Another holder takes the lease of the index name while the build waits: the build is cancelled, the job retried with

@@ -449,7 +449,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        lenient `else` resolved, the step appended to each target's log, the schema events
         markers.ts     the `derived` markers of a step
         events.ts      the schema events of a step's targets (`schemaEvents`, also an import's)
-        declare.ts     the indexes of the targets registered after the sweep (`declareTargets`, also an import's)
+        declare.ts     the indexes of the targets registered after the sweep, in its fenced transaction on the worker's
+                       client (`declareTargets`, also an import's)
         report.ts      the counters of a migration and its report
       store/transform/ migration op -> jsonb SQL text ('*' = every array element / dictionary value; a recursion as a
                        pg_temp function; encode / decode a link field)

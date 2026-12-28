@@ -11,7 +11,7 @@ import { afterEach, test } from 'node:test';
 import pg from 'pg';
 import create, { EngineError, type Engine, type Hook, type Op, type Plugin } from '@revisium/engine';
 import type { Q, Storage } from '../../src/plugins/authoring.ts';
-import { closeAll, DB, engine, PLUGINS, q, sleep, until } from '../harness/db.ts';
+import { closeAll, DB, engine, PLUGINS, q, SIDE, sleep, until } from '../harness/db.ts';
 import { num, obj, str } from '../dsl/schema.ts';
 
 const draft = { branch: 'main', at: 'draft' } as const;
@@ -340,17 +340,18 @@ void test('case 10: the gate refuses foreign table names; the catalog invariant 
 // Init's own stamp read holds `format` too, in a shared mode a check passes: the wait is for the exclusive mode. The
 // side lock is released on any outcome, so a failed wait does not leave init open and the engine's close waiting.
 void test('first use around init: a check read before the commit refuses only its call; a call after init passes', async () => {
-  const url = `${DB}_owners_init_race`;
+  const [url, sideUrl] = [`${DB}_owners_init_race`, `${SIDE}_owners_init_race`];
   const holdsFormat = 'create table marks_given (mark text); lock table format; select pg_advisory_xact_lock(7731)';
   const e = await library(url, [marksPlugin(marksAt(1, {}, holdsFormat))]);
-  const side = new pg.Client(url);
+  // Direct: through a transaction-mode pooler this session lock stays on a server process the engine's init may get.
+  const side = new pg.Client(sideUrl);
   await side.connect();
   await side.query('select pg_advisory_lock(7731)');
   const locks = (granted: boolean, mode = '%') =>
     q(
       `select from pg_locks where relation = 'revisium.format'::regclass and granted = $1 and mode like $2`,
       [granted, mode],
-      url,
+      sideUrl,
     );
   const initialised = e.init();
   let early: Promise<unknown>;

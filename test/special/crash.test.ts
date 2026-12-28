@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { commit, draft, migrate, nowait, putMany, rows, settle, table } from '../dsl/actions.ts';
 import { session } from '../dsl/run.ts';
 import { num, obj, str } from '../dsl/schema.ts';
-import { DB, engine, q, SLACK, until } from '../harness/db.ts';
+import { DB, engine, q, SIDE, SLACK, until } from '../harness/db.ts';
 
 const WORKER = new URL('../harness/worker.ts', import.meta.url).pathname;
 // 40,000 rows in the 20 chunks a putMany takes (at most 2,000 rows each).
@@ -65,14 +65,21 @@ void test('crash: kill -9 of the worker mid-job; its lease lapses, another worke
   await s.end();
 });
 
-// Regression and feature tests (counted apart): flakes, to the end of the file. The child's backends are known by their application name. Once none is left, whatever the
-// child sent before its death has landed (a backend ends its statement before it sees the closed socket), so the lease
-// read next is final: no renewal or release of it lands after the read (the read used to follow a 300 ms sleep).
+// Regression and feature tests (counted apart): flakes, to the end of the file. The child's backends are known by their application name. Once none is in a statement or a
+// transaction, whatever the child sent before its death has landed (a backend ends its statement before it sees the
+// closed socket), so the lease read next is final: no renewal or release of it lands after the read (the read used to
+// follow a 300 ms sleep). An idle one does not count: through a transaction-mode pooler the backend the child used last
+// stays in the pool, idle and under the child's name, until another client takes it.
 const CHILD_NAME = 'crash-test-worker';
 const CHILD_ENV = { ...process.env, PGAPPNAME: CHILD_NAME };
-const childGone = async () =>
-  !(await q('select from pg_stat_activity where datname = current_database() and application_name = $1', [CHILD_NAME]))
-    .length;
+const childGone = async (url = SIDE) =>
+  !(
+    await q(
+      `select from pg_stat_activity where datname = current_database() and application_name = $1 and state <> 'idle'`,
+      [CHILD_NAME],
+      url,
+    )
+  ).length;
 
 // audit-crash: a worker with the audit module killed mid patchMany job; the step it did not commit
 // leaves no edit, and once another worker ends the job every row is edited once, by its requester (A2, A4, A7).
@@ -97,7 +104,7 @@ void test('audit-crash: kill -9 of a worker mid patchMany job; once another fini
   await until('a step of the job committed', async () => (await edited()) > 0);
   w.kill('SIGKILL');
   if (w.exitCode === null && w.signalCode === null) await once(w, 'exit');
-  await until('the connections of the dead worker closed', childGone);
+  await until('the connections of the dead worker closed', () => childGone(`${SIDE}_audit_crash`));
   assert.ok((await e.job(job!)).state !== 'done', 'killed mid-job');
   await engine(url, { audit: audit({ level: 'edits' }) }); // another worker
   assert.equal((await e.waitJob(job!)).state, 'done');

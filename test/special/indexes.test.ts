@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import { after, test } from 'node:test';
 import type { IndexInfo, Project } from '@revisium/engine';
-import { closeAll, DB, engine, q, side, SLACK, sleep, until } from '../harness/db.ts';
+import { closeAll, DB, engine, q, side, SIDE, SLACK, sleep, until } from '../harness/db.ts';
 import {
   books,
   buildWaits,
@@ -411,25 +411,30 @@ void test('a partial revert with no connection left for its lease renewal fails 
 });
 
 // The renewal's connection (the one that renewed after the drop began) is terminated while the drop waits: the call
-// fails with the renewal's error once the drop has settled.
-void test('a partial revert whose lease renewal fails ends failed with that error after its drop', async () => {
-  const p = await library('revert-part-renewal', await engine(DB, { lease: 1000 }));
-  const release = await dropsHeld();
-  const outcome = outcomeOf(p.revert('main', { select: [{ table: 'books' }] }));
-  try {
-    await until('the drop waits for the lock', dropWaits);
-    const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
+// fails with the renewal's error once the drop has settled. A pooler keeps a client whose idle backend is terminated,
+// so the test runs on a direct connection only.
+void test(
+  'a partial revert whose lease renewal fails ends failed with that error after its drop',
+  { skip: DB !== SIDE && 'the engine goes through a pooler' },
+  async () => {
+    const p = await library('revert-part-renewal', await engine(DB, { lease: 1000 }));
+    const release = await dropsHeld();
+    const outcome = outcomeOf(p.revert('main', { select: [{ table: 'books' }] }));
+    try {
+      await until('the drop waits for the lock', dropWaits);
+      const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
       where datname = current_database() and state = 'idle' and query ~ '^\\s*update \\S*lease\\S* set until'
         and query_start > (select query_start from pg_stat_activity where query ilike 'drop index concurrently%')`;
-    await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
-    await sleep(500); // two renewals: the next one fails
-  } finally {
-    await release();
-  }
-  await until('the revert ends', async () => outcome.ended, 5_000);
-  assert.ok(outcome.error, 'the revert ended without the renewal error');
-  assert.doesNotMatch(outcome.error.message, /lease .* was lost/);
-});
+      await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
+      await sleep(500); // two renewals: the next one fails
+    } finally {
+      await release();
+    }
+    await until('the revert ends', async () => outcome.ended, 5_000);
+    assert.ok(outcome.error, 'the revert ended without the renewal error');
+    assert.doesNotMatch(outcome.error.message, /lease .* was lost/);
+  },
+);
 
 // A purge drops the indexes only its branches used as a revert does: an entry whose index was never built (a table
 // holds its name) loses only the entry, and the purge ends.

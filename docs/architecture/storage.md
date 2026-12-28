@@ -194,7 +194,11 @@ branch and revision. An index job builds each with `create index concurrently` a
   revert or a purge is retried), or the call fails. A builder of a job whose attempt lost the job stops waiting for a name. A partial revert that fails
   so has committed its revert; the indexes it did not drop and their entries stay, for an operator to drop
   ([OPERATIONS.md](../OPERATIONS.md#retention)).
-- **A killed build** leaves an invalid index; the next build drops it first, as it drops any index of its name. A build that ends without a valid index
+- **A killed build** leaves an invalid index; the next build drops it first, as it drops any index of its name,
+  re-reading the lease of the name just before. That narrows, and does not close, the window in which another holder
+  takes the name: a builder whose lease lapsed and was taken may still drop the new holder's index after that one
+  marked its entry ready, leaving a ready entry without an index: reads that would use it are slower, not wrong, and
+  no build runs for a ready entry. A physical name per build closes the window (a follow-up, required before rc). A build that ends without a valid index
   (another relation holds the name) is retried, then fails its job, and the index shows `failed`.
 - **Statistics.** A partial index gives the planner no statistics on its expressions, so a build also creates a
   statistics object on each expression it compares; the next `analyze` fills it.

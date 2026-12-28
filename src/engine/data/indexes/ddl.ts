@@ -56,8 +56,3 @@ function comparedExpressions(spec: Spec): string[] {
 export function dropIndexSql(name: string): string {
   return `drop index concurrently if exists ${SCHEMA}.${name}`;
 }
-
-// The invalid index a killed build leaves exists, and `create index if not exists` would keep it.
-export function dropLeftoverSql(name: string): string {
-  return `drop index concurrently ${SCHEMA}.${name}`;
-}

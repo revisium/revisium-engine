@@ -1,8 +1,8 @@
 import type pg from 'pg';
 import sql from 'sql-template-tag';
 import { alone, SCHEMA, type Q } from '../../../foundation/db/index.ts';
-import { heldBy, type Lease } from '../../../runtime/jobs/index.ts';
-import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql } from '../ddl.ts';
+import { heldBy, lostLease, type Lease } from '../../../runtime/jobs/index.ts';
+import { createIndexSql, createStatisticsSql, dropIndexSql } from '../ddl.ts';
 import {
   indexLease,
   markHeldReady,
@@ -22,7 +22,7 @@ export async function buildIndex(c: pg.PoolClient, name: string, lease: Lease): 
   if (!entry || entry.ready) {
     return true;
   }
-  await createPhysicalIndex(c, name, entry);
+  await createPhysicalIndex(c, name, entry, lease);
   if (await markHeldReady(c, name, lease)) {
     return true;
   }
@@ -32,7 +32,7 @@ export async function buildIndex(c: pg.PoolClient, name: string, lease: Lease): 
 
 // The lease re-read just before the drop narrows the window in which another holder takes the name and builds, it does
 // not close it: a drop that comes after such a build removes that holder's index, leaving its entry ready without an
-// index (its reads are slower, not wrong) until the next build of the name. False: taken.
+// index (its reads are slower, not wrong; a physical name per build, a follow-up, closes it). False: taken.
 async function dropUnlessTaken(c: pg.PoolClient, name: string, lease: Lease): Promise<boolean> {
   if (!(await heldBy(c, indexLease(name), lease))) {
     return false;
@@ -42,10 +42,11 @@ async function dropUnlessTaken(c: pg.PoolClient, name: string, lease: Lease): Pr
 }
 
 // Over any index of the name: an entry that is not ready may have one a killed build left (invalid), or a drop that
-// died between removing the entry and the index (valid, its table's versions since restored or never back).
-async function createPhysicalIndex(c: pg.PoolClient, name: string, entry: Registered): Promise<void> {
-  if ((await isValid(c, name)) !== undefined) {
-    await c.query(dropLeftoverSql(name));
+// died between removing the entry and the index (valid, its table's versions since restored or never back). Not over
+// one another holder of the name builds: the name lost, the build fails.
+async function createPhysicalIndex(c: pg.PoolClient, name: string, entry: Registered, lease: Lease): Promise<void> {
+  if ((await isValid(c, name)) !== undefined && !(await dropUnlessTaken(c, name, lease))) {
+    throw lostLease(indexLease(name));
   }
   await c.query(createIndexSql(name, entry.tbl, entry.spec));
   if (!(await isValid(c, name))) {

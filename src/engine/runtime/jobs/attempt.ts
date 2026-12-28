@@ -6,7 +6,7 @@ import { clearTries, claimJob, failJob, giveBackTry } from './store/worker.ts';
 import { jobLease, release, type Lease } from './store/leases.ts';
 import { writeHoldingJob } from './fence.ts';
 import { whileHeld, type Renewal } from './renewal.ts';
-import { NEVER, stoppable } from './stop.ts';
+import { NEVER, Stopped, stoppable } from './stop.ts';
 import { LAPSED, stepJob, type Steps } from './step.ts';
 
 const LOCK_TIMEOUT = '55P03';
@@ -73,7 +73,7 @@ async function stepOrFailure(steps: Steps, c: pg.PoolClient, id: string, renewal
   const step = () => stepJob(steps, c, id, renewal);
   await stoppable(c, renewal.stop, renewal.lease.ms / 4, step).catch(async (e) => {
     await rollback(c);
-    if (renewal.stop.aborted) {
+    if (e instanceof Stopped) {
       await writeHoldingJob(c, id, renewal.lease, () => giveBackTry(c, id));
     } else if (e !== LAPSED) {
       await writeHoldingJob(c, id, renewal.lease, () => failed(c, id, e));

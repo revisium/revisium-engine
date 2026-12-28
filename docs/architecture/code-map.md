@@ -194,7 +194,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       lane.ts          class Lane: a loop of turns, the idle wait, the end of a turn, `hold`, stop (a turn still running
                        after the bound is told to stop)
       stop.ts          `stoppable`: a build attempt's step ended by close: its statements refused, the one in flight
-                       cancelled, its connection closed when the cancel is not answered; `Stopped`, `NEVER`
+                       cancelled, its connection closed when the cancel is not answered, a failure it caused told
+                       apart as `Stopped`; `NEVER`; unit test stop.test.ts
       attempt.ts       one attempt at a job: its two clients (work, renewal) taken within a quarter of the lease, its
                        lease held while it runs, a failure retried or failing the job, a stopped attempt's try given
                        back

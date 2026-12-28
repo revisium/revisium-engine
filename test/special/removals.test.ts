@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import create, { type Engine, type Plugin, type RowSet } from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, until } from '../harness/db.ts';
-import { link, obj, str } from '../dsl/schema.ts';
+import { arr, link, obj, str } from '../dsl/schema.ts';
 
 const URL = `${DB}_removals`;
 const draft = { branch: 'main', at: 'draft' } as const;
@@ -182,4 +182,34 @@ void test('a replayed removal that takes a job past the cap refuses the job', as
   assert.equal(refused?.code, 'too_large');
   assert.match(refused!.message, / 501 rows to repair, over 500$/);
   await until('the job is failed', async () => (await p.job(op.job)).state === 'failed');
+});
+
+// The referrers of the first 501 linked rows only: here all one row, so a later linked row's referrer goes unnamed.
+void test('an in_use refusal reads the referrers of the first 501 linked rows, in the call and in a job alike', async () => {
+  const refusals = [];
+  const linked = numbered('a', 502);
+  for (const [path, extra] of [
+    ['inline', 0],
+    ['job', 600],
+  ] as const) {
+    const { p, id } = await library(`first-linked-${path}`);
+    await p.createTable('main', 'lists', obj({ of: arr(link('authors')) }));
+    await putAuthors(p, id, [...linked, ...numbered('z', extra)]);
+    await p.putMany('main', 'lists', [
+      { id: 'all', data: { of: linked.slice(0, 501) } },
+      { id: 'last', data: { of: [linked[501]] } },
+    ]);
+    const removal =
+      path === 'inline'
+        ? p.batch('main', [{ table: 'authors', remove: linked.map((a) => ({ id: a })) }])
+        : p.removeMany('main', 'authors', {}, { wait: true });
+    refusals.push(await refusalOf(removal));
+  }
+  const [inline, job] = refusals;
+  assert.deepEqual(inline, {
+    code: 'in_use',
+    message: 'authors/a-0000 is linked',
+    subjects: [{ table: 'lists', id: 'all' }],
+  });
+  assert.deepEqual(job, inline);
 });

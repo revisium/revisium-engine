@@ -1568,6 +1568,7 @@ Every cap and default size of the engine, in one place; the other pages link her
 | Rows `patchMany` / `removeMany` change inside the call | 500 | the call runs a job of its kind |
 | Formula dependants of a write recomputed in its transaction | 500 | a `recompute` job, named in `pending` |
 | Referring rows the removals written together repair (`clear`, `remove-item`; a row holding several references counts once; a `removeMany` job: all its rows, its replays included) | 500 | `too_large` with the count |
+| Linked rows whose `restrict` referrers an `in_use` refusal of a row removal reads, in the call or by a job (the first by id; at most 501 referrers each; its `subjects`: the first of those) | 501 | the later linked rows' referrers go unnamed |
 | Rows a `mirror` apply removes one by one (tables dropped as tables do not count) | 10,000 | `too_large` |
 | Versions of a table before it is big (`scanLimit`, a `create` option) | 10,000 | unserved queries and counts `scan_refused` |
 | Versions a `find` reads | `scanLimit` | `scan_refused` |

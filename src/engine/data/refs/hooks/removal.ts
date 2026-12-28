@@ -83,7 +83,11 @@ async function refuseRestricted(ctx: Ctx, removal: Removal, restricting: Edge[])
   if (!restricting.length) {
     return;
   }
-  const by = (await seq(removal.uids, (u) => ctx.store.referrers(restricting, u, undefined, PAGE))).flat();
+  const each = await seq(removal.uids, (u) => ctx.store.referrers(restricting, u, undefined, PAGE));
+  const by = each
+    .filter((b) => b.length)
+    .slice(0, PAGE)
+    .flat();
   if (by.length) {
     throw linkedRefusal(removal, by);
   }

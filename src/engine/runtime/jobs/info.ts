@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { JobInfo } from '../../foundation/types/types.ts';
+import type { JobInfo } from '../../foundation/types/index.ts';
 import type { JobKind } from './types.ts';
 import { UNFINISHED } from './states.ts';
 import { tableNames, type JobRow } from './store/views.ts';

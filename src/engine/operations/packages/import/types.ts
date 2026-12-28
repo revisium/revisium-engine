@@ -1,4 +1,4 @@
-import type { ApplyOptions } from '../../../foundation/types/types.ts';
+import type { ApplyOptions } from '../../../foundation/types/index.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
 
 export type Args = { dir: string; digest: string; exact?: boolean } & Omit<ApplyOptions, 'wait'>;

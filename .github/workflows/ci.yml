@@ -1,6 +1,5 @@
 # The required checks: `pnpm test` (fmt:check, lint, tsc, the module gate, the table gate, clean, codemap, the suite
-# and the packed-package consumer check) against PostgreSQL 17 with the settings of docker-compose.yml, and on a pull
-# request the module gate against the base branch's known violations.
+# and the packed-package consumer check) against PostgreSQL 17 with the settings of docker-compose.yml.
 name: ci
 
 on:
@@ -49,16 +48,6 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # A pull request may only remove known violations: its imports pass against the base branch's list (the committed
-      # list while the base has none). A pull request that moves files carries the label `moves-files`: the list is keyed
-      # by path, so it is checked against its own list, and its description shows the list shrinking.
-      - name: Module gate against the base branch
-        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'moves-files')
-        run: |
-          git fetch --depth=1 origin "$GITHUB_BASE_REF"
-          git show "FETCH_HEAD:.dependency-cruiser-known-violations.json" > "$RUNNER_TEMP/known.json" ||
-            cp .dependency-cruiser-known-violations.json "$RUNNER_TEMP/known.json"
-          pnpm exec depcruise src test --ignore-known "$RUNNER_TEMP/known.json"
       - run: pnpm test
       - name: Server log
         if: failure()

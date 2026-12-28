@@ -1,6 +1,6 @@
-import type { LogOp } from '../../../foundation/types/types.ts';
-import { underPattern } from '../../../foundation/kit/data.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import type { LogOp } from '../../../foundation/types/index.ts';
+import { underPattern } from '../../../foundation/kit/index.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { changedPage } from '../../../versioning/versions/index.ts';
 import { replay } from '../../migrations/index.ts';
 import { logOps } from '../log.ts';

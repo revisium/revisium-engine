@@ -1,4 +1,4 @@
-import { EngineError, type PutExpect, type Row } from '../../../foundation/types/types.ts';
+import { EngineError, type PutExpect, type Row } from '../../../foundation/types/index.ts';
 import type { Scope } from '../../../foundation/db/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { LIST, type Uses } from '../types.ts';

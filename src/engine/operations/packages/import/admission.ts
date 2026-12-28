@@ -1,4 +1,4 @@
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import type { Ctx, Enqueue } from '../../../runtime/plugin-host/index.ts';
 import { draftEdited } from '../../../versioning/branches/index.ts';
 import { BUILTIN, catalog } from '../../../data/tables/index.ts';

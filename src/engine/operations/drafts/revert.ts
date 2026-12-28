@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { Operation, Select, Wait } from '../../foundation/types/types.ts';
+import type { Operation, Select, Wait } from '../../foundation/types/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { admittedExclusively } from '../../runtime/draft-guard/index.ts';
 import { noted, writeTransaction } from '../../versioning/calls/index.ts';

@@ -1,4 +1,4 @@
-import type { Path, Select } from '../../foundation/types/types.ts';
+import type { Path, Select } from '../../foundation/types/index.ts';
 import { CATALOG, rowsAt, uidsById } from '../../versioning/versions/index.ts';
 import { holders, uidsOf, withHeadIds, type Change, type Rows, type Run } from './run.ts';
 import { items, type Item } from './selection.ts';

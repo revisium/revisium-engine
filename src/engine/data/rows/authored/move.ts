@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EngineError, type Expect, type Written } from '../../../foundation/types/types.ts';
+import { EngineError, type Expect, type Written } from '../../../foundation/types/index.ts';
 import type { Scope } from '../../../foundation/db/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { moveRow } from '../../../versioning/versions/index.ts';

@@ -1,8 +1,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { LogEntry, LogOp, Op } from '../../../foundation/types/types.ts';
-import { EMPTY } from '../../../foundation/kit/data.ts';
-import { ID, nodes, type Node } from '../../../foundation/schema-model/tree.ts';
-import { projected } from '../../../foundation/schema-model/stored.ts';
+import type { LogEntry, LogOp, Op } from '../../../foundation/types/index.ts';
+import { EMPTY } from '../../../foundation/kit/index.ts';
+import { ID, nodes, type Node, projected } from '../../../foundation/schema-model/index.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { Job, Pass, Plan } from '../../../runtime/jobs/index.ts';
 import type { Ctx, Plugin } from '../../../runtime/plugin-host/index.ts';

@@ -1,6 +1,6 @@
-import { EngineError, type LogOp } from '../../foundation/types/types.ts';
-import { followOps, samePath } from '../../foundation/kit/data.ts';
-import type { Node } from '../../foundation/schema-model/tree.ts';
+import { EngineError, type LogOp } from '../../foundation/types/index.ts';
+import { followOps, samePath } from '../../foundation/kit/index.ts';
+import type { Node } from '../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { uidOf } from './addresses.ts';
 import type { Edge, Edges } from './edges.ts';

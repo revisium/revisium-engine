@@ -1,4 +1,4 @@
-import { EngineError, type At, type MergeOptions, type Operation } from '../../foundation/types/types.ts';
+import { EngineError, type At, type MergeOptions, type Operation } from '../../foundation/types/index.ts';
 import type { Point, Scope } from '../../foundation/db/index.ts';
 import { admittedExclusively, type InDraft } from '../../runtime/draft-guard/index.ts';
 import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';

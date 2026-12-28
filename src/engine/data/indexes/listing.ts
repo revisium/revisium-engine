@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { At, IndexInfo } from '../../foundation/types/types.ts';
-import { segments } from '../../foundation/schema-model/tree.ts';
+import type { At, IndexInfo } from '../../foundation/types/index.ts';
+import { segments } from '../../foundation/schema-model/index.ts';
 import { type Scope, snapshot } from '../../foundation/db/index.ts';
 import type pg from 'pg';
 import type { Schemas } from '../tables/index.ts';

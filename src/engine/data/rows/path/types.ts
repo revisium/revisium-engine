@@ -1,7 +1,7 @@
 import type { ValidateFunction } from 'ajv';
-import type { Select } from '../../../foundation/types/types.ts';
+import type { Select } from '../../../foundation/types/index.ts';
 import type { Point, Put, Q } from '../../../foundation/db/index.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { Ctx, Event, Found, Plugin } from '../../../runtime/plugin-host/index.ts';
 
 export type Table = { uid: string; schema: object; nodes: Node[]; check: ValidateFunction };

@@ -30,17 +30,55 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                      its entry (index.ts, re-exports only, the one file other modules then import) when it is
                      refactored, until then other modules import its files
   foundation/        what knows nothing about versions
-    kit/               pure functions, a leaf: data.ts (row data as object fields: get, set, map ('*'), graft, changed (array =
-                       one value, absent ≠ null), path helpers, `patch` = the one JSON Patch applier, RFC 6902/6901);
-                       page.ts (`pageOf`: one page `{ items, next? }` from limit + 1 rows, the default page size)
-    types/             types only: types.ts (the public types and the one EngineError), limits.ts (FIRST_N: the subjects a
-                       refusal names at most)
-    schema-model/      pure: tree.ts (the schema node tree: kids, nodes (a node = raw node + data path, pointer, owner ref,
-                       parent, edge, required), rewith, expanded, path format, fields(nodes, keyword); the resolver core
-                       `target`/`bind` (scopes local `#/$defs/`, `project:`, `builtin:`, kinds resolved from the plugins'
-                       code; `x-with`, `x-params`); node identity x-id/x-order, `identify`); stored.ts (x-sys projection,
-                       stored view, columns); definitions.ts (definitions over the resolver (tree.ts `target`): inline view,
-                       bundle, catalog refs held, ref places for migration)
+    kit/               pure functions over row data, a leaf; entry index.ts (re-exports only)
+      values.ts        row data as object fields: `get`, `set`, `map` ('*' = every array element), `graft`, `changed`
+                       (an array, or a place `stop` names, is one value; an absent key is not null), `plain`, `EMPTY`
+      paths.ts         path helpers: `under`, `underPattern`, `samePath`, `pointer` (RFC 6901), `pathChecked`, `followOps`
+                       (a field path through migration ops)
+      patch.ts         `patch`: the one JSON Patch applier (RFC 6902 add, remove, replace, move) on a copy; any other op
+                       is unsupported, an op that cannot apply refuses the whole patch
+      refusals.ts      `rowsRefused`: a refusal naming the first rows by id
+      lists.ts         `uniq` (by JSON value, first kept), `seq` (one call after another)
+      page.ts          `pageOf`: one page `{ items, next? }` from limit + 1 rows; `readPage`; the default page size
+      patch.test.ts, values.test.ts, paths.test.ts
+                       unit tests of the applier and the path helpers
+    types/             the public types and the one EngineError, no code that runs but the error; entry index.ts
+                       (re-exports only; the package root names each public type); one vocabulary under every module,
+                       so the types stay here, not with the code that owns them: the handle's interface names them all
+      rows.ts          At, Path, Select, Row, ReadRow, Paging, Page, Expect, PutExpect, HostOption
+      errors.ts        ErrorCode, EngineError, FIRST_N (the subjects a refusal names at most; not public)
+      reads.ts         Query, the search, find, backlink and index types
+      writes.ts        what a write returns (Written, WrittenRows, DraftWritten, Pending), Operation, Wait, Dry, RowSet,
+                       Batch
+      schemas.ts       Op, LogOp, LogEntry, SaveOptions, MigrateResult, SchemaPatch, Built, Named, SchemaInfo
+      changes.ts       diff, compare, history, change sets, commit and merge options
+      revisions.ts     Revision, BranchInfo, ProjectInfo, a new project's seed, retention and squash
+      jobs.ts          JobInfo, JobsOptions, apply's options and result
+      calls.ts         Call, Actor, DraftInfo, Hook (the host's admission hook)
+      project.ts       Project: the handle of a project, every public method
+      engine.ts        Admin, Engine, Plugin
+    schema-model/      pure: the schema node tree and the one resolver; entry index.ts (re-exports only)
+      types.ts         Node (a position: the raw node, its data path, pointer, owner ref, parent, edge, required), Kid,
+                       Refs, Target, Field
+      keywords.ts      the dialect's keywords (`x-id`, `x-order`, `x-with`, `x-params`, ...), `isRef`, a built-in's
+                       `version`
+      kids.ts          the one child rule (`kids`), `each`, `atNode` (a pointer that names a node)
+      walk.ts          `nodes`: every node in document order, refs followed with `target` (scopes local `#/$defs/`,
+                       `project:`, `builtin:`; kinds resolved from the plugins' code; `x-with` binds `x-param` slots),
+                       the recursion guard; one file, as the walk and the resolver call each other; `effective`
+      documents.ts     copies of a document: kinds expanded (`expanded`), `x-with` rewritten (`rewith`), `x-order` set
+                       (`ordered`)
+      fields.ts        `typesOf`, the plugin form of a path (`format`, `segments`), `fields(nodes, keyword)`
+      written.ts       the written form a save checks: beside a `$ref`, plugin keywords, slots, reserved `$defs` names
+      identity.ts      node identity: `identify` (ids adopted by place and kind, `x-order` and `required` follow a
+                       rename), `issuedIds`
+      inline.ts        `resolve`: the inline view
+      bundle.ts        `bundle`: the document with every catalog target it reaches in `$defs`
+      places.ts        where a document uses a ref (`refsIn`, `places`, `refPaths`), a definition op placed (`placed`)
+      stored.ts        x-sys projection (`projected`), the stored view, columns
+      refusals.ts      `invalid`: the `invalid_data` refusal of a document
+      identity.test.ts, walk.test.ts
+                       unit tests of the identity rule and the walk over definitions
     db/                PostgreSQL access: the pool, the plain transaction, savepoints, advisory locks, safe SQL pieces,
                        the schema and its format stamps; entry index.ts (re-exports only)
       types.ts         Point, Scope, Q, Stored, Put: types only
@@ -504,15 +542,27 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       part.ts          a part of the Draft committed or reverted, change sets pruned after it
       draft.ts         `draft`: the Draft's version and whether it differs from Head
       change-sets.ts   change sets written, listed, published or dropped as a part
-  api/               the API (nothing below imports it)
-    create.ts          `create`: the pool, the parts, the job kinds and the handler of each, one worker; init (the owners'
-                       DDL in order) and close
-    context.ts         the parts of an engine (`compose`: classes Schemas and Edges, the hooks in order built-ins → references →
-                       indexes → plugins, the write path) and a context at a point (`ctxOf`, `inTx`, `inDraft`,
-                       `inDraftExclusively`)
-    project.ts         the handle of a project: one line per public method, each a feature's call; plugin `api` merged per handle
-                       (`revisionsPage`: a page of `revisions`)
-    admin.ts           the root's own methods: projects (list, create with a seed, a handle) and their retention
+  api/               the composition: builds the parts, registers the job kinds, the handles (nothing below imports
+                     it); entry index.ts (re-exports only)
+    create.ts          `create`: the pools, the parts, one worker, the root handle; the host's hook asked after the
+                       stamps are checked
+    jobs.ts            the job kinds and the handler of each
+    lifecycle.ts       init (the owners' DDL in order, project `default`), reset, close
+    parts/
+      compose.ts       `compose`: the parts of an engine (classes Schemas and Edges, the hooks in order built-ins →
+                       references → indexes → plugins, the write path); Parts, Core
+      hooks.ts         the built-ins check (`upgrade_required`), the declared-indexes hook
+      contexts.ts      a context at a point (`ctxOf`)
+      drafts.ts        a Draft change after the guard admits it (`draftContext`, `inDraft`, `inDraftExclusively`)
+      outside.ts       an owner's SQL outside any point, for a live project
+    handles/
+      project.ts       the handle of a project: the method groups, retention, the plugins' `api`, the recorder's
+                       `audit`, guarded
+      admin.ts         the root's own methods: projects (list, create with a seed, a handle) and their retention
+      types.ts         Scoped: the project a handle acts in
+      methods/         one file per group of public methods, each a feature's call: versions.ts, schemas.ts (tables,
+                       schema saves, definitions), documents.ts (a document as written or as a builder object),
+                       jobs.ts, change-sets.ts, rows.ts, reads.ts, packages.ts, indexes.ts
 ```
 
 Only `data/refs/` and `data/derive/` know that references exist, through the `edge` and `reads` a plugin declares.

@@ -1,5 +1,5 @@
-import { EMPTY } from '../../../foundation/kit/data.ts';
-import { isRef, target, type Refs } from '../../../foundation/schema-model/tree.ts';
+import { EMPTY } from '../../../foundation/kit/index.ts';
+import { isRef, target, type Refs } from '../../../foundation/schema-model/index.ts';
 
 // `doc`: the document a `$ref` in the node resolves in.
 export function addedValue(s: any, refs: Refs, doc: object): unknown {

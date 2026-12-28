@@ -1,6 +1,6 @@
 import { parseJsonPath } from '@revisium/prisma-pg-json';
-import type { Query } from '../../../foundation/types/types.ts';
-import { plain } from '../../../foundation/kit/data.ts';
+import type { Query } from '../../../foundation/types/index.ts';
+import { plain } from '../../../foundation/kit/index.ts';
 import { DIRECTIONS, LOGIC, ROW_FIELDS, directionOf } from './language.ts';
 import { asUnsupported } from './unsupported.ts';
 

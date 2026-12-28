@@ -1,5 +1,5 @@
-import { EngineError } from '../../../../foundation/types/types.ts';
-import { format } from '../../../../foundation/schema-model/tree.ts';
+import { EngineError } from '../../../../foundation/types/index.ts';
+import { format } from '../../../../foundation/schema-model/index.ts';
 import { TIMES, keyAt, timeKey } from '../../../../versioning/keys/index.ts';
 import type { Spec } from '../../../indexes/index.ts';
 import type { Asked, Request } from '../types.ts';

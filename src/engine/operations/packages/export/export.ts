@@ -5,7 +5,7 @@
 // a page at a time, so memory does not grow with the table; the same revision gives the same bytes.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EngineError, type At } from '../../../foundation/types/types.ts';
+import { EngineError, type At } from '../../../foundation/types/index.ts';
 import { type Point, type Q, freshStatistics, snapshot } from '../../../foundation/db/index.ts';
 import { writeTransaction } from '../../../versioning/calls/index.ts';
 import { catalog } from '../../../data/tables/index.ts';

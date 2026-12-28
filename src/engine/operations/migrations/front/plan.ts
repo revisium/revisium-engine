@@ -1,8 +1,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import { EngineError, type LogOp, type Op, type Path } from '../../../foundation/types/types.ts';
-import { pathChecked } from '../../../foundation/kit/data.ts';
-import { placed, refPaths, resolve } from '../../../foundation/schema-model/definitions.ts';
-import { identify, nodes, type Refs } from '../../../foundation/schema-model/tree.ts';
+import { EngineError, type LogOp, type Op, type Path } from '../../../foundation/types/index.ts';
+import { pathChecked } from '../../../foundation/kit/index.ts';
+import { placed, refPaths, resolve, identify, nodes, type Refs } from '../../../foundation/schema-model/index.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
 import { defId, kindOf, requireObjectRoot } from '../../../data/tables/index.ts';
 import { addedValue } from './added-value.ts';

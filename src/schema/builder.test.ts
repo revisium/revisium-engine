@@ -1,9 +1,6 @@
-// The schema builder (src/schema): every method against the hand-written document; the editor of a stored
-// document keeps node identities, `required` places and index entries; `s.edit` edits a read. No database: the
-// engine's acceptance of these documents is the chains' business.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Editor, s } from '../../src/schema/index.ts';
+import { Editor, s } from './index.ts';
 
 const str = { type: 'string' },
   num = { type: 'number' };

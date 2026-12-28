@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { EngineError, type LogOp, type Path } from '../../../../foundation/types/types.ts';
+import { EngineError, type LogOp, type Path } from '../../../../foundation/types/index.ts';
 import { at } from './jsonb.ts';
 import { below, failing, step, uncastable, type Call } from './steps.ts';
 

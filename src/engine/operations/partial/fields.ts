@@ -1,6 +1,6 @@
-import type { Path } from '../../foundation/types/types.ts';
-import { EngineError } from '../../foundation/types/types.ts';
-import { graft } from '../../foundation/kit/data.ts';
+import type { Path } from '../../foundation/types/index.ts';
+import { EngineError } from '../../foundation/types/index.ts';
+import { graft } from '../../foundation/kit/index.ts';
 import type { Put } from '../../foundation/db/index.ts';
 import type { Change, Drafted, Rows, Run, Uses } from './run.ts';
 import type { Taken } from './taken.ts';

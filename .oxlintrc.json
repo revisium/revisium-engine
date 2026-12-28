@@ -25,32 +25,13 @@
     },
     {
       "files": [
-        "src/engine/foundation/db/**/*.ts",
-        "src/engine/versioning/calls/**/*.ts",
-        "src/engine/versioning/versions/**/*.ts",
-        "src/engine/versioning/branches/**/*.ts",
-        "src/engine/versioning/keys/**/*.ts",
-        "src/engine/runtime/jobs/**/*.ts",
-        "src/engine/runtime/plugin-host/**/*.ts",
-        "src/engine/runtime/draft-guard/**/*.ts",
-        "src/engine/runtime/generations/**/*.ts",
-        "src/engine/data/tables/**/*.ts",
-        "src/engine/data/refs/**/*.ts",
-        "src/engine/data/indexes/**/*.ts",
-        "src/engine/data/reads/**/*.ts",
-        "src/engine/data/rows/**/*.ts",
-        "src/engine/data/derive/**/*.ts",
-        "src/engine/operations/migrations/**/*.ts",
-        "src/engine/operations/changes/**/*.ts",
-        "src/engine/operations/partial/**/*.ts",
-        "src/engine/operations/merge/**/*.ts",
-        "src/engine/operations/retention/**/*.ts",
-        "src/engine/operations/drafts/**/*.ts",
-        "src/engine/operations/packages/**/*.ts",
-        "src/audit/**/*.ts",
+        "src/engine/**/*.ts",
+        "src/index.ts",
+        "src/plugins/authoring.ts",
         "src/plugins/files/**/*.ts",
         "src/plugins/links/**/*.ts",
         "src/plugins/system/**/*.ts",
+        "src/audit/**/*.ts",
         "src/schema/**/*.ts"
       ],
       "rules": {
@@ -60,6 +41,10 @@
         "complexity": ["error", { "max": 10 }],
         "max-depth": ["error", { "max": 3 }]
       }
+    },
+    {
+      "files": ["src/engine/api/handles/methods/rows.ts"],
+      "rules": { "max-params": ["error", { "max": 5 }] }
     },
     {
       "files": ["src/**/*.ts"],

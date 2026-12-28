@@ -1,6 +1,6 @@
 // The builder's row types (`s.Infer`), checked by tsc only: every `Equal` holds and every line under @ts-expect-error
 // is an error (tsc fails on an unused one). At run time nothing is called.
-import { s, type File } from '../../src/schema/index.ts';
+import { s, type File } from './index.ts';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const holds = <T extends true>(_?: T) => undefined;

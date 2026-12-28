@@ -1,4 +1,4 @@
-import type { EngineError } from '../../../foundation/types/types.ts';
+import type { EngineError } from '../../../foundation/types/index.ts';
 import type { Write } from '../plan/planning.ts';
 import { moveRows } from './moves.ts';
 import type { Table, Writing } from './writing.ts';

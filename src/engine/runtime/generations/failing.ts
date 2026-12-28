@@ -1,4 +1,4 @@
-import { EngineError, type Select } from '../../foundation/types/types.ts';
+import { EngineError, type Select } from '../../foundation/types/index.ts';
 import type { Job } from '../jobs/index.ts';
 
 // A preview lists the rows that refuse it, up to CAP.

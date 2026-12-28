@@ -1,8 +1,7 @@
-import type { LogEntry, LogOp, Op } from '../../../foundation/types/types.ts';
-import { placed, refPaths } from '../../../foundation/schema-model/definitions.ts';
-import type { Refs } from '../../../foundation/schema-model/tree.ts';
+import type { LogEntry, LogOp, Op } from '../../../foundation/types/index.ts';
+import { placed, refPaths, type Refs } from '../../../foundation/schema-model/index.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import { kindOf } from '../../../data/tables/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { row, type Planning, type Steps } from './planning.ts';

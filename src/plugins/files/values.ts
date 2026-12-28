@@ -1,4 +1,4 @@
-import type { Path } from '../../engine/foundation/types/types.ts';
+import type { Path } from '../../engine/foundation/types/index.ts';
 import { fields, map, pointer, type Node } from '../authoring.ts';
 import { KEYWORD, type File } from './releases.ts';
 

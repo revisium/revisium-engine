@@ -1,5 +1,5 @@
-import { EngineError, type ChangeSetInfo, type Select } from '../../foundation/types/types.ts';
-import { uniq } from '../../foundation/kit/data.ts';
+import { EngineError, type ChangeSetInfo, type Select } from '../../foundation/types/index.ts';
+import { uniq } from '../../foundation/kit/index.ts';
 import type { Point, Q } from '../../foundation/db/index.ts';
 import { catalog } from '../../data/tables/index.ts';
 import { changedRows, diffRows } from '../../versioning/versions/index.ts';

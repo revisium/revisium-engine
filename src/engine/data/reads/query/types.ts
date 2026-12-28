@@ -1,5 +1,5 @@
 import type { Sql } from 'sql-template-tag';
-import type { Query } from '../../../foundation/types/types.ts';
+import type { Query } from '../../../foundation/types/index.ts';
 
 // A sort by the id of the row of table `tbl` that the reference at `keys` holds.
 export type By = { tbl: string; keys: string[]; direction: string };

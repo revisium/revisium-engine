@@ -1,4 +1,4 @@
-import { EngineError, type Expect, type RowSet } from '../../../foundation/types/types.ts';
+import { EngineError, type Expect, type RowSet } from '../../../foundation/types/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { columned, compileQuery, queryRows, served, whereSql } from '../../reads/index.ts';
 import type { Compiled } from '../../tables/index.ts';

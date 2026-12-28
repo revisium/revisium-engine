@@ -1,6 +1,6 @@
 # Engine API — reference
 
-Every public method and every rule a caller may rely on. Types: `src/engine/foundation/types/types.ts`, exported by the package
+Every public method and every rule a caller may rely on. Types: `src/engine/foundation/types/`, exported by the package
 root `@revisium/engine`. Model and walkthrough: [OVERVIEW.md](OVERVIEW.md),
 [GUIDE.md](GUIDE.md).
 
@@ -110,7 +110,7 @@ options give one; a read's `version` is not.
 `{ name, schema, version }` (`SchemaInfo`), `definitions(at)` → a list of them; each fed back to `setSchema`,
 `setDefinition` or a project seed as it is.
 
-**Results.** One shape per kind of write (types in `types/types.ts`):
+**Results.** One shape per kind of write (types in `types/writes.ts`):
 - a row write (`put`, `patch`, `rename`, `remove`, `copy`, `upload`) → `{ version, pending? }`: the version the row
   shows now (the one `get` reads; a removal's last); `putMany` and `batch` → `{ items: [{ table?, id, version }],
   pending? }` (`table` in a batch);
@@ -1014,8 +1014,9 @@ one branch run side by side.
 ### `jobs(branch, { finished?, after?, limit? }) → Page<JobInfo>` · `job(id) → JobInfo`
 Unfinished jobs, oldest first, paged by job id (`JobsOptions`); `finished: true`: the finished ones instead (a branch keeps
 the last ones, [Limits](#limits)). `job`: one job (`not_found`). `JobInfo` is the job's operation with its details: `{ job, done,
-result?, kind, dry, state, phase?, tables, progress: { pass, scanned, applied, dirty, total, eta? }, error?, retry? }`: `pass` = `k of
-n`; `scanned` / `applied` / `dirty` = rows read, written, written meanwhile to replay; `total` = rows it expects to read
+result?, kind, dry, state, phase?, tables, progress: { pass, scanned, applied, dirty, total, eta? }, error?, retry? }`:
+`tables` = the tables it rewrites, or (a recompute) leaves stale until it switches; `pass` = `k of n`; `scanned` /
+`applied` / `dirty` = rows read, written, written meanwhile to replay; `total` = rows it expects to read
 (an estimate, never below `scanned`); `eta` = seconds left at the rate so far; `error = { code, message, subjects }`
 (`internal` for an unexpected error); `retry = { count, error }` while a step is retried: the failed tries in a row and
 the last error, cleared by a passing step; `result` once done, as the call that started it returns it. `done` is `true`

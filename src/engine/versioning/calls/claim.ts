@@ -1,5 +1,5 @@
 import type { Q } from '../../foundation/db/index.ts';
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError } from '../../foundation/types/index.ts';
 import { calls, type Running } from './context.ts';
 import { insertRequest, storeResult, storedRequest } from './store/requests.ts';
 

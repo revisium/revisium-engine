@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { Path } from '../../../foundation/types/types.ts';
-import { plain } from '../../../foundation/kit/data.ts';
+import type { Path } from '../../../foundation/types/index.ts';
+import { plain } from '../../../foundation/kit/index.ts';
 
 export type Place = { path: Path; before?: unknown; after?: unknown };
 

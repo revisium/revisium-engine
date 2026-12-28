@@ -1,4 +1,4 @@
-import type { Backlink, LinkFrom, Paging, Path } from '../../foundation/types/types.ts';
+import type { Backlink, LinkFrom, Paging, Path } from '../../foundation/types/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { FIELDS, TABLES, fieldKey, fieldsOf, uidOf } from './addresses.ts';
 import type { Edges } from './edges.ts';

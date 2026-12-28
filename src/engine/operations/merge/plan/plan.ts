@@ -1,4 +1,4 @@
-import { EngineError, type MergeOptions } from '../../../foundation/types/types.ts';
+import { EngineError, type MergeOptions } from '../../../foundation/types/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
 import { castFailed } from '../../../runtime/generations/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';

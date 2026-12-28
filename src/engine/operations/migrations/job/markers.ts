@@ -1,5 +1,5 @@
-import type { LogOp } from '../../../foundation/types/types.ts';
-import { ID, type Node } from '../../../foundation/schema-model/tree.ts';
+import type { LogOp } from '../../../foundation/types/index.ts';
+import { ID, type Node } from '../../../foundation/schema-model/index.ts';
 
 const site = (n: Node) => [...(n.site ?? []), n.schema[ID]].join('/');
 

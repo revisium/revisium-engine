@@ -1,4 +1,4 @@
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { valuePath } from '../../../versioning/keys/index.ts';
 import { FIELDS, TABLES, uidOf } from '../addresses.ts';

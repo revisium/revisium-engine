@@ -1,4 +1,4 @@
-import type { Wait } from '../../foundation/types/types.ts';
+import type { Wait } from '../../foundation/types/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { untouched } from '../../versioning/calls/index.ts';
 import type { Plan, Work } from '../../runtime/jobs/index.ts';

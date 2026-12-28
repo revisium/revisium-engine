@@ -1,6 +1,5 @@
 import type pg from 'pg';
-import { EngineError } from '../../../foundation/types/types.ts';
-import { FIRST_N } from '../../../foundation/types/limits.ts';
+import { EngineError, FIRST_N } from '../../../foundation/types/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
 import { holdMigration } from '../../../versioning/branches/index.ts';
 import { logLoss } from '../../../versioning/versions/index.ts';

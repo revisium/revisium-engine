@@ -5,9 +5,8 @@ import {
   type HistoryEntry,
   type HistoryOptions,
   type LogEntry,
-} from '../../foundation/types/types.ts';
-import { changed } from '../../foundation/kit/data.ts';
-import { readPage } from '../../foundation/kit/page.ts';
+} from '../../foundation/types/index.ts';
+import { changed, readPage } from '../../foundation/kit/index.ts';
 import { type Point, type Q, type Scope, snapshot } from '../../foundation/db/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';
 import { revisionBefore } from '../../versioning/branches/index.ts';

@@ -1,6 +1,6 @@
 import { type Q, ENGINE, ownedStep, stamp } from '../../../foundation/db/index.ts';
 import type { Storage } from '../storage.ts';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 
 export function refuseSharedNames(storages: Storage[]) {
   const names = [ENGINE, ...storages.map((s) => s.name)];

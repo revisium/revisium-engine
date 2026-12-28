@@ -1,4 +1,4 @@
-import { EngineError, type Operation, type Wait } from '../../foundation/types/types.ts';
+import { EngineError, type Operation, type Wait } from '../../foundation/types/index.ts';
 import { admit } from '../../runtime/draft-guard/index.ts';
 import { branchInfo, markDeleted, markRestored } from '../../versioning/branches/index.ts';
 import { locked, type Handle } from './handle.ts';

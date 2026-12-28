@@ -1,5 +1,5 @@
-import { EngineError, type Op } from '../../../foundation/types/types.ts';
-import { identify, issuedIds, type Refs } from '../../../foundation/schema-model/tree.ts';
+import { EngineError, type Op } from '../../../foundation/types/index.ts';
+import { identify, issuedIds, type Refs } from '../../../foundation/schema-model/index.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
 import { DEF, kindOf } from '../../../data/tables/index.ts';
 import { documentOps } from './document-ops.ts';

@@ -1,7 +1,7 @@
 import type { Q } from '../../../foundation/db/index.ts';
 import { insertJob, type StepKind } from '../../jobs/index.ts';
 import type { Storage } from '../storage.ts';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 
 export const queueOwnerStep = (q: Q, branch: number, owner: string, step: string) =>
   insertJob(q, branch, { kind: 'owner', key: `${owner}-${step}`, args: { owner, step } });

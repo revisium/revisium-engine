@@ -1,5 +1,5 @@
-import type { At, Pending, Plugin as ApiPlugin } from '../../foundation/types/types.ts';
-import type { Node } from '../../foundation/schema-model/tree.ts';
+import type { At, Pending, Plugin as ApiPlugin } from '../../foundation/types/index.ts';
+import type { Node } from '../../foundation/schema-model/index.ts';
 import type { PluginCtx } from './context.ts';
 import type { Event, Moved } from './events.ts';
 import type { Outside, Storage } from './storage.ts';

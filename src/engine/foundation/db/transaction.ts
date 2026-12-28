@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { At } from '../types/types.ts';
+import type { At } from '../types/index.ts';
 import { refusal } from './refusal.ts';
 import { point } from './store/point.ts';
 import { begin, commit, rollback } from './store/statements.ts';

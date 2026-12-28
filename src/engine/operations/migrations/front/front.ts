@@ -1,5 +1,5 @@
-import type { Op, SchemaPatch } from '../../../foundation/types/types.ts';
-import { patch } from '../../../foundation/kit/data.ts';
+import type { Op, SchemaPatch } from '../../../foundation/types/index.ts';
+import { patch } from '../../../foundation/kit/index.ts';
 import type { Stored } from '../../../foundation/db/index.ts';
 import { expectVersion } from '../../../data/tables/index.ts';
 import { planDocument, planDocuments } from './document.ts';

@@ -1,6 +1,5 @@
-import { EngineError, type Expect } from '../../foundation/types/types.ts';
-import { refsIn } from '../../foundation/schema-model/definitions.ts';
-import { INDEXES, identify, nodes } from '../../foundation/schema-model/tree.ts';
+import { EngineError, type Expect } from '../../foundation/types/index.ts';
+import { refsIn, INDEXES, identify, nodes } from '../../foundation/schema-model/index.ts';
 import type { Scope, Stored } from '../../foundation/db/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { drafted } from '../../versioning/calls/index.ts';

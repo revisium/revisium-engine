@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import { EngineError } from '../../../foundation/types/types.ts';
-import { patch } from '../../../foundation/kit/data.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
+import { patch } from '../../../foundation/kit/index.ts';
 import { holds } from './pointers.ts';
 import type { Planned } from './types.ts';
 

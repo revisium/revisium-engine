@@ -1,29 +1,13 @@
-// The stored view of a schema: system fields (x-sys) are shown on read, never stored.
-import { EngineError } from '../types/types.ts';
-import { plain } from '../kit/data.ts';
-import { nodes, type Node } from './tree.ts';
+import { EngineError } from '../types/index.ts';
+import { plain } from '../kit/index.ts';
+import type { Node } from './types.ts';
+import { nodes } from './walk.ts';
 
-// System fields (plugins/system): a node with `x-sys` shows a fact of the row version and is never stored; three of them
-// are columns of the version (versions store/tokens.ts), `version` is computed on read. A projection-only parent (an object whose
-// every property is a system field or such a parent, not nullable) is never stored either: both are `projected` (node `n`
-// of tree `ns`: a node's own schema keeps its refs, its children are read from the tree).
-export const SYS = 'x-sys',
-  COLUMN: Record<string, string> = { createdAt: 'created', updatedAt: 'updated', id: 'id' };
-export function projected(ns: Node[], n?: Node): boolean {
-  const kids = ns.filter((c) => c.parent === n && c.via === 'properties');
-  return (
-    !!n &&
-    (SYS in n.schema ||
-      (![n.schema.type].flat().includes('null') && kids.length > 0 && kids.every((c) => projected(ns, c))))
-  );
-}
-// The column a node shows; none for a plain node; `builtin:version` cannot be compared (unsupported).
-export const columnOf = (s: any): string | undefined =>
-  !plain(s) || !(SYS in s) ? undefined : (COLUMN[s[SYS]] ?? sysRefused(`${s[SYS]} is computed on read`));
-const sysRefused = (why: string): never => {
-  throw new EngineError('unsupported', `system field: ${why}`);
-};
-// A mixed parent of a system field (stored without it) may carry only these, besides `x-` keywords.
+export const SYS = 'x-sys';
+
+export const COLUMN: Record<string, string> = { createdAt: 'created', updatedAt: 'updated', id: 'id' };
+
+// Besides `x-` keywords, all a mixed parent of a system field (stored without it) may carry.
 const MIXED = [
   'type',
   'properties',
@@ -36,32 +20,64 @@ const MIXED = [
   '$id',
 ];
 
-// The stored view of a resolved schema (rows are validated in it): every projected member left out of `properties` and
-// `required`; a constraint on a parent that keeps other members is refused.
+// A node's own schema keeps its refs; its children are read from the tree `ns`.
+export function projected(ns: Node[], n?: Node): boolean {
+  if (!n) {
+    return false;
+  }
+  if (SYS in n.schema) {
+    return true;
+  }
+  const members = ns.filter((c) => c.parent === n && c.via === 'properties');
+  const nullable = [n.schema.type].flat().includes('null');
+  return !nullable && members.length > 0 && members.every((c) => projected(ns, c));
+}
+
+export function columnOf(s: any): string | undefined {
+  if (!plain(s) || !(SYS in s)) {
+    return undefined;
+  }
+  return COLUMN[s[SYS]] ?? refuseSystemField(`${s[SYS]} is computed on read`);
+}
+
 export function storedView(resolved: any): any {
   const s = structuredClone(resolved);
   const ns = nodes(s);
-  for (const { schema: n } of ns)
-    for (const [k, p] of Object.entries(
-      plain(n.properties) &&
-        !projected(
-          ns,
-          ns.find((x) => x.schema === n),
-        )
-        ? n.properties
-        : {},
-    )) {
-      if (
-        !projected(
-          ns,
-          ns.find((x) => x.schema === p),
-        )
-      )
-        continue;
-      const odd = Object.keys(n).find((x) => !x.startsWith('x-') && !MIXED.includes(x));
-      if (odd) sysRefused(`${odd} on an object holding ${k}`);
-      delete n.properties[k];
-      if (Array.isArray(n.required)) n.required = n.required.filter((r: string) => r !== k);
+  const nodeOf = firstNodeOf(ns);
+  for (const { schema: n } of ns) {
+    if (plain(n.properties) && !projected(ns, nodeOf.get(n))) {
+      leaveOutProjected(n, ns, nodeOf);
     }
+  }
   return s;
+}
+
+function leaveOutProjected(n: any, ns: Node[], nodeOf: Map<unknown, Node>): void {
+  for (const [k, p] of Object.entries(n.properties)) {
+    if (!projected(ns, nodeOf.get(p))) {
+      continue;
+    }
+    const odd = Object.keys(n).find((x) => !x.startsWith('x-') && !MIXED.includes(x));
+    if (odd) {
+      refuseSystemField(`${odd} on an object holding ${k}`);
+    }
+    delete n.properties[k];
+    if (Array.isArray(n.required)) {
+      n.required = n.required.filter((r: string) => r !== k);
+    }
+  }
+}
+
+function firstNodeOf(ns: Node[]): Map<unknown, Node> {
+  const nodeOf = new Map<unknown, Node>();
+  for (const n of ns) {
+    if (!nodeOf.has(n.schema)) {
+      nodeOf.set(n.schema, n);
+    }
+  }
+  return nodeOf;
+}
+
+function refuseSystemField(why: string): never {
+  throw new EngineError('unsupported', `system field: ${why}`);
 }

@@ -1,4 +1,4 @@
-import { EngineError, type At, type Page, type Paging } from '../engine/foundation/types/types.ts';
+import { EngineError, type At, type Page, type Paging } from '../engine/foundation/types/index.ts';
 import { LIMIT, pageOf, type Ctx, type Plugin } from '../plugins/authoring.ts';
 import { LEVELS, type Level } from './levels.ts';
 import type { AuditStorage } from './storage.ts';

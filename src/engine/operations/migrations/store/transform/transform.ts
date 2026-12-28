@@ -1,4 +1,4 @@
-import type { LogOp, Path } from '../../../../foundation/types/types.ts';
+import type { LogOp, Path } from '../../../../foundation/types/index.ts';
 import { seen } from '../../../../versioning/versions/index.ts';
 import { at } from './jsonb.ts';
 import { failingAll, stepAll } from './recursion.ts';

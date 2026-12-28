@@ -1,5 +1,5 @@
 import type { Point, Q } from '../../foundation/db/index.ts';
-import { EngineError } from '../../foundation/types/types.ts';
+import { EngineError } from '../../foundation/types/index.ts';
 import { calls, pending } from './context.ts';
 import { touchCount, touchDraft } from './store/touches.ts';
 

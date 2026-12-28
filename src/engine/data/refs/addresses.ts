@@ -1,5 +1,5 @@
-import type { Path } from '../../foundation/types/types.ts';
-import { format, type Node } from '../../foundation/schema-model/tree.ts';
+import type { Path } from '../../foundation/types/index.ts';
+import { format, type Node } from '../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';
 import { catalog } from '../tables/index.ts';

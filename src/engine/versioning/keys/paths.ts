@@ -1,7 +1,6 @@
 import { parseJsonPath } from '@revisium/prisma-pg-json';
-import { EngineError } from '../../foundation/types/types.ts';
-import { typesOf } from '../../foundation/schema-model/tree.ts';
-import { COLUMN, columnOf } from '../../foundation/schema-model/stored.ts';
+import { EngineError } from '../../foundation/types/index.ts';
+import { typesOf, COLUMN, columnOf } from '../../foundation/schema-model/index.ts';
 import type { Key, KeyType } from './expressions.ts';
 
 const NAME = /^\w+$/;

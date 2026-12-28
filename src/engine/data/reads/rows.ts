@@ -1,6 +1,6 @@
-import type { At, Paging } from '../../foundation/types/types.ts';
+import type { At, Paging } from '../../foundation/types/index.ts';
 import { snapshot } from '../../foundation/db/index.ts';
-import { readPage } from '../../foundation/kit/page.ts';
+import { readPage } from '../../foundation/kit/index.ts';
 import { getRow, listRows } from '../../versioning/versions/index.ts';
 import { asRead, shown } from './shown.ts';
 import type { Handle } from './types.ts';

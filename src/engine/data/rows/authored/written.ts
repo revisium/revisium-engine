@@ -1,5 +1,5 @@
-import type { Written } from '../../../foundation/types/types.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import type { Written } from '../../../foundation/types/index.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { pending } from '../../../versioning/calls/index.ts';
 import { versionsOf } from '../../reads/index.ts';

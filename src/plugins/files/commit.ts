@@ -1,4 +1,4 @@
-import { EngineError } from '../../engine/foundation/types/types.ts';
+import { EngineError } from '../../engine/foundation/types/index.ts';
 import { fields, type Ctx, type Node } from '../authoring.ts';
 import { KEYWORD } from './releases.ts';
 

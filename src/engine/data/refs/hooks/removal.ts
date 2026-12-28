@@ -1,5 +1,5 @@
-import { EngineError, type Backlink } from '../../../foundation/types/types.ts';
-import { seq, uniq } from '../../../foundation/kit/data.ts';
+import { EngineError, type Backlink } from '../../../foundation/types/index.ts';
+import { seq, uniq } from '../../../foundation/kit/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Edge } from '../edges.ts';
 import { repair } from '../repair.ts';

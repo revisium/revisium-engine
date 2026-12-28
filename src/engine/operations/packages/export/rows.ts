@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
 import type { CtxOf, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { listRows, lossy } from '../../../versioning/versions/index.ts';

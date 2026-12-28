@@ -1,5 +1,4 @@
-import type { Select } from '../../../foundation/types/types.ts';
-import { FIRST_N } from '../../../foundation/kit/data.ts';
+import { FIRST_N, type Select } from '../../../foundation/types/index.ts';
 import type { Ctx, Moved, Table } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { TABLES, fieldsOf } from '../addresses.ts';

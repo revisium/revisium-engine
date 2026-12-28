@@ -7,7 +7,7 @@ import {
   type Page,
   type Paging,
   type Path,
-} from '../../engine/foundation/types/types.ts';
+} from '../../engine/foundation/types/index.ts';
 import { LIMIT, pageOf, type Ctx, type Plugin } from '../authoring.ts';
 
 export type LinksApi = {

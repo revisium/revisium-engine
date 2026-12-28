@@ -1,6 +1,6 @@
 // What callers see of jobs: a job's end, its cancel, its info, whether it is gone.
 import sql, { type Sql } from 'sql-template-tag';
-import type { JobInfo } from '../../../foundation/types/types.ts';
+import type { JobInfo } from '../../../foundation/types/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
 import type { Job } from '../types.ts';
 import { CATALOG_SQL, visibleAt } from '../../../versioning/versions/index.ts';

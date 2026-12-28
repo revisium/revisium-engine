@@ -1,6 +1,6 @@
-import { EngineError } from '../../../foundation/types/types.ts';
-import { seq, under } from '../../../foundation/kit/data.ts';
-import type { Node } from '../../../foundation/schema-model/tree.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
+import { seq, under } from '../../../foundation/kit/index.ts';
+import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { Ctx, Table } from '../../../runtime/plugin-host/index.ts';
 import { uidOf, type Edges } from '../../refs/index.ts';
 import { LOGIC, pathSegments } from './language.ts';

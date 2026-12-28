@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { Select } from '../../foundation/types/types.ts';
+import type { Select } from '../../foundation/types/index.ts';
 import { point, type Q, type Scope } from '../../foundation/db/index.ts';
 import type { Guarded } from '../../runtime/draft-guard/index.ts';
 import { drafted, writeTransaction } from '../../versioning/calls/index.ts';

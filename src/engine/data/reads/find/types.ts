@@ -1,6 +1,6 @@
-import type { FindOptions } from '../../../foundation/types/types.ts';
+import type { FindOptions } from '../../../foundation/types/index.ts';
 import type { Point, Q } from '../../../foundation/db/index.ts';
-import type { At as Place } from '../../../foundation/schema-model/definitions.ts';
+import type { Place } from '../../../foundation/schema-model/index.ts';
 import type { Compiled } from '../../tables/index.ts';
 import type { Uses } from '../types.ts';
 

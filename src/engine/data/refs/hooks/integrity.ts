@@ -1,4 +1,4 @@
-import { rewith } from '../../../foundation/schema-model/tree.ts';
+import { rewith } from '../../../foundation/schema-model/index.ts';
 import type { Ctx, Event, Moved, Plugin } from '../../../runtime/plugin-host/index.ts';
 import type { Edges } from '../edges.ts';
 import { after } from './after.ts';

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Node } from '../../foundation/schema-model/tree.ts';
+import type { Node } from '../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { fieldsOf } from './addresses.ts';
 import type { Edges } from './edges.ts';

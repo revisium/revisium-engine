@@ -1,7 +1,6 @@
-import { EngineError } from '../../../foundation/types/types.ts';
-import { plain } from '../../../foundation/kit/data.ts';
-import { nodes } from '../../../foundation/schema-model/tree.ts';
-import { COLUMN, SYS, columnOf } from '../../../foundation/schema-model/stored.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
+import { plain } from '../../../foundation/kit/index.ts';
+import { nodes, COLUMN, SYS, columnOf } from '../../../foundation/schema-model/index.ts';
 import { TIMES } from '../../../versioning/keys/index.ts';
 import { LOGIC, pathSegments } from './language.ts';
 

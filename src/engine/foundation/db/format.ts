@@ -1,4 +1,4 @@
-import { EngineError } from '../types/types.ts';
+import { EngineError } from '../types/index.ts';
 import { SCHEMA } from './store/fragments.ts';
 import { createTables } from './store/schema.ts';
 import { enginePresence, stamp, stampRows, type StampRow } from './store/stamps.ts';
@@ -26,7 +26,7 @@ export async function stamps(q: Q): Promise<Map<string, number> | null> {
   return found;
 }
 
-// `owners`: the DDL of the modules that own tables, in a fixed order (api/create.ts).
+// `owners`: the DDL of the modules that own tables, in a fixed order (api/lifecycle.ts).
 export async function createSchema(q: Q, owners: string[]): Promise<void> {
   await createTables(q, owners);
   await stamp(q, ENGINE, FORMAT);

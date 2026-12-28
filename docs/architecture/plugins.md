@@ -26,7 +26,7 @@ A string field filled from a sibling field. The plugin owns `x-slug` and ships t
 
 ```ts
 // inside the engine package (src/plugins/slug/slug.ts): the authoring surface is internal
-import { EngineError } from '../../engine/foundation/types/types.ts';
+import { EngineError } from '../../engine/foundation/types/index.ts';
 import { fields, get, set, type Plugin } from '../../authoring.ts';
 
 const KEYWORD = 'x-slug';

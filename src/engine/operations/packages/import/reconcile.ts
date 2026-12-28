@@ -1,4 +1,4 @@
-import { EngineError } from '../../../foundation/types/types.ts';
+import { EngineError } from '../../../foundation/types/index.ts';
 import { freshStatistics } from '../../../foundation/db/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Job, Pass } from '../../../runtime/jobs/index.ts';

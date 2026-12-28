@@ -1,4 +1,4 @@
-import { EngineError } from '../types/types.ts';
+import { EngineError } from '../types/index.ts';
 
 type DatabaseError = { code?: string; table?: string; message: string };
 

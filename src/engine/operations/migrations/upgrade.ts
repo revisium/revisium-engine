@@ -1,6 +1,5 @@
-import type { Operation, Wait } from '../../foundation/types/types.ts';
-import { version } from '../../foundation/schema-model/definitions.ts';
-import { identify } from '../../foundation/schema-model/tree.ts';
+import type { Operation, Wait } from '../../foundation/types/index.ts';
+import { version, identify } from '../../foundation/schema-model/index.ts';
 import { type Scope, type Stored, snapshot } from '../../foundation/db/index.ts';
 import { writeTransaction } from '../../versioning/calls/index.ts';
 import { CATALOG, getRow } from '../../versioning/versions/index.ts';

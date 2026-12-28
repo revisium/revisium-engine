@@ -1,7 +1,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import type { LogOp, Path } from '../../foundation/types/types.ts';
+import type { LogOp, Path } from '../../foundation/types/index.ts';
 import type { Point } from '../../foundation/db/index.ts';
-import { ID, expanded, fields, type Node } from '../../foundation/schema-model/tree.ts';
+import { ID, expanded, fields, type Node } from '../../foundation/schema-model/index.ts';
 import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Schemas } from '../../data/tables/index.ts';
 import type { Edges } from '../../data/refs/index.ts';

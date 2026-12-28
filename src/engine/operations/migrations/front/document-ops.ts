@@ -1,8 +1,15 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import { EngineError, type Op, type Path } from '../../../foundation/types/types.ts';
-import { under } from '../../../foundation/kit/data.ts';
-import { placed as placedAt, places } from '../../../foundation/schema-model/definitions.ts';
-import { ID, expanded, nodes, type Node, type Refs } from '../../../foundation/schema-model/tree.ts';
+import { EngineError, type Op, type Path } from '../../../foundation/types/index.ts';
+import { under } from '../../../foundation/kit/index.ts';
+import {
+  placed as placedAt,
+  places,
+  ID,
+  expanded,
+  nodes,
+  type Node,
+  type Refs,
+} from '../../../foundation/schema-model/index.ts';
 import { addedValue } from './added-value.ts';
 
 export type Change = Op extends infer O ? (O extends unknown ? Omit<O, 'table' | 'definition'> : never) : never;

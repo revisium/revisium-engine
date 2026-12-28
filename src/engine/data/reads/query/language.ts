@@ -1,5 +1,5 @@
 import { parseJsonPath } from '@revisium/prisma-pg-json';
-import { plain } from '../../../foundation/kit/data.ts';
+import { plain } from '../../../foundation/kit/index.ts';
 import { TIMES } from '../../../versioning/keys/index.ts';
 
 // A `find` reads values, which have no times.

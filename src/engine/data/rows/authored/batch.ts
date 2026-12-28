@@ -1,6 +1,6 @@
-import { EngineError, type Batch } from '../../../foundation/types/types.ts';
+import { EngineError, type Batch } from '../../../foundation/types/index.ts';
 import type { Scope } from '../../../foundation/db/index.ts';
-import { rowsRefused } from '../../../foundation/kit/data.ts';
+import { rowsRefused } from '../../../foundation/kit/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Compiled } from '../../tables/index.ts';
 import { LIST, type Uses } from '../types.ts';

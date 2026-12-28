@@ -1,7 +1,7 @@
 // Retention: soft delete, restore and purge of branches and projects; pins; squash by a policy (after commits) or on
 // demand; forgetting stored requests. Nothing is removed unless a host call or a configured policy asks.
 import type pg from 'pg';
-import type { Retention, SquashOptions, Wait } from '../../foundation/types/types.ts';
+import type { Retention, SquashOptions, Wait } from '../../foundation/types/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import { forgetRequests } from '../../versioning/calls/index.ts';
 import { deleteBranch, purgeBranch, restoreBranch, type Cascade } from './branches.ts';

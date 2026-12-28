@@ -21,6 +21,7 @@ import {
   patchSchema,
   put,
   putMany,
+  query,
   refused,
   remove,
   removeMany,
@@ -29,6 +30,7 @@ import {
   rows,
   search,
   see,
+  setSchema,
   settle,
   table,
 } from '../dsl/actions.ts';
@@ -340,18 +342,11 @@ chain('aggregates over backlinks: count, sum, join in creation order; a relinked
     'parents',
     ['big-family', 'ann', 'bob'].map((id) => ({ id, data: { name: id } })),
   ), // recomputed together: a limit per row
-  rows(draft(), 'parents', {
-    'big-family': {
-      name: 'big-family',
-      children: 1000,
-      total: 1000,
-      ids: many(1000, () => ({}))
-        .map((r) => r.id)
-        .join(','),
-    },
-    ann: { name: 'ann', children: 0, total: 0, ids: '' },
-    bob: { name: 'bob', children: 3, total: 7, ids: 'zz,aa,moved' },
-  }),
+  // the kids of big-family were created by one call: they come in a fixed order, not by id
+  query(draft(), 'parents', { where: { data: { path: 'children', equals: 1000 } } }, ['big-family']),
+  query(draft(), 'parents', { where: { data: { path: 'total', equals: 1000 } } }, ['big-family']),
+  see(draft(), 'parents', 'ann', { name: 'ann', children: 0, total: 0, ids: '' }),
+  see(draft(), 'parents', 'bob', { name: 'bob', children: 3, total: 7, ids: 'zz,aa,moved' }),
   copy('kids', 'aa', 'ab'), // a copy is a new referrer
   see(draft(), 'parents', 'bob', { name: 'bob', children: 4, total: 9, ids: 'zz,aa,moved,ab' }),
 ]);
@@ -674,6 +669,115 @@ chain('formulas: referrers come in creation order, which also breaks ties of a s
   see(draft(), 'parents', 'ann', { name: 'ann', created: 'b,a,c', ranked: 'c,b,a' }),
   put('kids', 'b', { parent: 'ann', rank: 2 }), // written again: still created first
   see(draft(), 'parents', 'ann', { name: 'ann', created: 'b,a,c', ranked: 'c,a,b' }),
+]);
+
+// `[0]` is the referrer created first and `[-1]` the one created last. Sorted by a field, rows without a value come
+// first, so `[-1]` is the last real value and `[0]` a row without one.
+chain('formulas: referrers sorted by a field put rows without a value first; [0] and [-1] by creation', [
+  table('customers', obj({ name: str })),
+  table('orders', obj({ orderId: id, customer: link('customers'), delivered: nullableNumber })),
+  migrate(
+    [
+      ['first', '@referrers(orders.customer)[0].orderId'],
+      ['last', '@referrers(orders.customer)[-1].orderId'],
+      ['undelivered', '@referrers(orders.customer, delivered)[0].orderId'],
+      ['lastDelivered', '@referrers(orders.customer, delivered)[-1].orderId'],
+      ['byDelivery', 'join(@referrers(orders.customer, delivered)[*].orderId, ",")'],
+    ].map(([path, expression]) => ({
+      table: 'customers',
+      op: 'add',
+      path: [path],
+      schema: formula(expression, ['string', 'null']),
+      default: null,
+    })),
+  ),
+  put('customers', 'ann', { name: 'ann' }),
+  put('orders', 'b', { customer: 'ann', delivered: 5 }),
+  put('orders', 'a', { customer: 'ann', delivered: null }),
+  put('orders', 'c', { customer: 'ann', delivered: 3 }),
+  see(draft(), 'customers', 'ann', {
+    name: 'ann',
+    first: 'b',
+    last: 'c',
+    undelivered: 'a',
+    lastDelivered: 'b',
+    byDelivery: 'a,c,b',
+  }),
+]);
+
+// Sorted by a field, referrers are ranked by the value the formula reads there: a `builtin:id` field holds the row's id,
+// a failed formula field has no value (not its fallback), and texts follow Unicode code points as the language does.
+chain('formulas: referrers sorted by a system id, a failed field and texts beyond the basic plane', [
+  table('parents', obj({ name: str })),
+  table(
+    'kids',
+    obj({
+      kidId: id,
+      parent: link('parents'),
+      label: str,
+      divisor: num,
+      score: computed('1 / divisor', { type: 'number', default: 5 }),
+    }),
+  ),
+  migrate(
+    [
+      ['byId', 'join(@referrers(kids.parent, kidId)[*].kidId, ",")', 'string'],
+      ['byLabel', 'join(@referrers(kids.parent, label)[*].kidId, ",")', 'string'],
+      ['byScore', 'join(@referrers(kids.parent, score)[*].kidId, ",")', 'string'],
+      [
+        'labelsInOrder',
+        '@referrers(kids.parent, label)[0].label < @referrers(kids.parent, label)[-1].label',
+        ['boolean', 'null'],
+      ],
+    ].map(([path, expression, type]) => ({
+      table: 'parents',
+      op: 'add',
+      path: [path],
+      schema: formula(expression as string, type as string | string[]),
+      default: null,
+    })),
+  ),
+  put('parents', 'ann', { name: 'ann' }),
+  put('parents', 'two', { name: 'two' }),
+  put('kids', 'z', { parent: 'ann', label: '\u{10000}', divisor: 1 }),
+  put('kids', 'a', { parent: 'ann', label: '\uF900', divisor: 0 }), // score fails: its fallback 5 is no value
+  put('kids', 'm', { parent: 'ann', label: 'b', divisor: 2 }),
+  put('kids', 'x', { parent: 'two', label: '\uF900', divisor: 1 }),
+  put('kids', 'y', { parent: 'two', label: '\u{10000}', divisor: 1 }),
+  see(draft(), 'parents', 'ann', {
+    name: 'ann',
+    byId: 'a,m,z',
+    byLabel: 'm,a,z',
+    byScore: 'a,m,z',
+    labelsInOrder: true,
+  }),
+  see(draft(), 'parents', 'two', { name: 'two', byId: 'x,y', byLabel: 'x,y', byScore: 'x,y', labelsInOrder: true }),
+]);
+
+// The sort field of referrers is matched as a field: one written in backticks is the field it names, so a formula
+// sorting by a field that reads it back is a cycle, and a nested field `a.b` is not the field named "a.b".
+chain('formulas: a sort field of referrers is matched by its name, also one in backticks', [
+  table('parents', obj({ name: str, p: num })),
+  table(
+    'kids',
+    obj({
+      parent: link('parents'),
+      x: num,
+      'sort rank': formula('parent.p'),
+      'a.b': num,
+      a: obj({ b: formula('@row.parent.p') }),
+    }),
+  ),
+  refused(
+    'invalid_data',
+    undefined,
+    setSchema('parents', obj({ name: str, p: formula('coalesce(@referrers(kids.parent, `sort rank`)[0].x, 0)') })),
+  ),
+  setSchema('parents', obj({ name: str, p: formula('coalesce(@referrers(kids.parent, `a.b`)[0].x, 0)') })),
+  put('parents', 'ann', { name: 'ann' }),
+  put('kids', 'k2', { parent: 'ann', x: 2, 'a.b': 2, a: {} }),
+  put('kids', 'k1', { parent: 'ann', x: 1, 'a.b': 1, a: {} }),
+  see(draft(), 'parents', 'ann', { name: 'ann', p: 1 }),
 ]);
 
 // Field names that are not plain words are read in backticks: a formula field may sit under such a key, or under a

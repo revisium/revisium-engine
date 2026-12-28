@@ -255,3 +255,66 @@ void test('a partial commit stays partial when the caller drops `select` while i
   assert.equal(await p.get(head, 'lamps', 'desk'), null, 'the row outside the selection stays in the Draft');
   assert.equal((await p.get({ branch: 'main', at: 'draft' }, 'lamps', 'desk'))?.id, 'desk');
 });
+
+// Rows created by one call share their creation time: they come in the order of their uids, ascending, so a rename
+// keeps every row in its place.
+void test('referrers created by one call come by uid, and keep their order when one of them is renamed', async () => {
+  const root = await engine();
+  await root.createProject('referrers-tie', {
+    tables: { parents: obj({ name: str }), kids: obj({ kidId: { $ref: 'builtin:id' }, parent: link('parents') }) },
+  });
+  const p = await root.project('referrers-tie');
+  const kids = formula('join(@referrers(kids.parent)[*].kidId, ",")', { type: 'string' });
+  await p.setSchema('main', 'parents', obj({ name: str, kids }));
+  const draft = { branch: 'main', at: 'draft' } as const;
+  const kidsOf = async () => ((await p.get(draft, 'parents', 'ann'))!.data as { kids: string }).kids;
+  await p.put('main', 'parents', 'ann', { name: 'ann' });
+  await p.putMany('main', 'kids', [
+    { id: 'tie-x', data: { parent: 'ann' } },
+    { id: 'tie-y', data: { parent: 'ann' } },
+  ]);
+  const made = await q(`select id, uid::text as uid, created from ver where id in ('tie-x', 'tie-y')`);
+  assert.equal(made.length, 2);
+  assert.equal(made[0].created, made[1].created, 'one call: one creation time');
+  const byUid = made.sort((a, b) => (a.uid < b.uid ? -1 : 1)).map((r) => r.id);
+  assert.equal(await kidsOf(), byUid.join(','));
+  await p.rename('main', 'kids', 'tie-x', 'tie-z');
+  assert.equal(await kidsOf(), byUid.join(',').replace('tie-x', 'tie-z'));
+});
+
+// At the cap a formula reads every referrer: the join holds each of the 1,000, whatever their order.
+void test('a formula reads all of 1,000 referrers created by one call', async () => {
+  const root = await engine();
+  await root.createProject('referrers-cap', {
+    tables: { parents: obj({ name: str }), kids: obj({ kidId: { $ref: 'builtin:id' }, parent: link('parents') }) },
+  });
+  const p = await root.project('referrers-cap');
+  const kids = formula('join(@referrers(kids.parent)[*].kidId, ",")', { type: 'string' });
+  await p.setSchema('main', 'parents', obj({ name: str, kids }));
+  await p.put('main', 'parents', 'ann', { name: 'ann' });
+  const ids = Array.from({ length: 1000 }, (_, i) => `cap-${String(i).padStart(4, '0')}`);
+  await p.putMany(
+    'main',
+    'kids',
+    ids.map((id) => ({ id, data: { parent: 'ann' } })),
+  );
+  const read = (await p.get({ branch: 'main', at: 'draft' }, 'parents', 'ann'))!.data as { kids: string };
+  assert.deepEqual(read.kids.split(',').sort(), ids);
+});
+
+// A field named `*` is a field, not an array item: replacing it keeps a formula that reads it bound by its name.
+void test('a formula reading a field named `*` keeps reading it when the field is replaced', async () => {
+  const root = await engine();
+  await root.createProject('star-field', {
+    tables: { stars: obj({ '*': num, empty: formula('isnull(`*`)', { type: 'boolean' }) }) },
+  });
+  const p = await root.project('star-field');
+  const { schema } = await p.schema({ branch: 'main', at: 'draft' }, 'stars');
+  const replaced = structuredClone(schema) as { properties: Record<string, object> };
+  replaced.properties['*'] = { type: 'boolean' };
+  await p.setSchema('main', 'stars', replaced);
+  const saved = (await p.schema({ branch: 'main', at: 'draft' }, 'stars')).schema as {
+    properties: Record<string, any>;
+  };
+  assert.equal(saved.properties['*'].type, 'boolean');
+});

@@ -1190,8 +1190,10 @@ named other than a plain word is read in backticks (`` `unit price` * qty ``), a
 `category.group.rate`, from items too: `sum(lines[*].product.price * lines[*].qty)`); a null link, or a row that is not
 there, reads null. The link itself is no value (`not-scalar`): the id of the linked row is read through a system field
 `builtin:id` of its table (`product.code`). `@referrers(<table>.<link>)` are the rows of `<table>` whose top-level link
-`<link>` holds this row, a list in the order the rows were created, then by id (`@referrers(<table>.<link>, <field>)`:
-by that field, equal ones in creation order, rows without a value last): `count(@referrers(orders.customer)[*])`, `sum(@referrers(orders.customer)[*].amount)`, `min`/`max`/`avg` (null
+`<link>` holds this row, a list in creation order (by `createdAt`; rows created by one call come in a fixed order), so
+`[0]` is the first created and `[-1]` the last (`@referrers(<table>.<link>, <field>)`: by the value the formula reads
+in that field, a `builtin:id` one included, texts by Unicode code point; rows without a value, or whose formula field
+failed, first; equal ones in creation order, so `[-1]` is the last real value): `count(@referrers(orders.customer)[*])`, `sum(@referrers(orders.customer)[*].amount)`, `min`/`max`/`avg` (null
 when none), `join(@referrers(orders.customer)[*].code, ",")`, `@referrers(orders.customer)[-1].amount`. No hop from a
 referrer, and no backlink through a link inside a list (`unsupported`). One row reads a capped number of referrers of a
 backlink ([Limits](#limits)): over that the read fails (`upstream`, never a partial value), cleared when the count is back.

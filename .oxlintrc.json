@@ -24,16 +24,7 @@
       "rules": { "no-shadow": "error", "no-unused-expressions": "error", "typescript/no-meaningless-void-operator": "error" }
     },
     {
-      "files": [
-        "src/engine/**/*.ts",
-        "src/index.ts",
-        "src/plugins/authoring.ts",
-        "src/plugins/files/**/*.ts",
-        "src/plugins/links/**/*.ts",
-        "src/plugins/system/**/*.ts",
-        "src/audit/**/*.ts",
-        "src/schema/**/*.ts"
-      ],
+      "files": ["src/**/*.ts"],
       "rules": {
         "max-lines": ["error", { "max": 200, "skipBlankLines": true, "skipComments": true }],
         "max-lines-per-function": ["error", { "max": 40, "skipBlankLines": true, "skipComments": true }],

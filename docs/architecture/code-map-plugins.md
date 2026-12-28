@@ -14,12 +14,29 @@ src/plugins/links/    x-link, x-table, x-field ([links.md](links.md)); entry ind
   kinds.ts             the kinds builtin:Link, LinkPair, TableRef, FieldRef: their arguments and the node each writes
   api.ts               LinksApi: backlinks, backlinkCounts, linksFrom, references over the base's references, paged
   kinds.test.ts        unit tests of kinds.ts
-src/plugins/formulas/formulas.ts
-                       x-formula: the kind builtin:Formula over @revisium/formula (compileRow); the engine gives types, links and
-                       referrers as host reads, read edges from legs, cycles across tables, the moves of a rename,
-                       checkPartial; notes
-src/plugins/formulas/formulas.test.ts
+src/plugins/formulas/ x-formula ([formulas.md](formulas.md)) over @revisium/formula; entry formulas.ts (re-exports only)
+  plugin.ts            the plugin `formulas`: prepare (rows computed, unchanged expressions followed), reads, after,
+                       checkPartial
+  model/               what every stage shares: kind.ts (the keyword, the kind builtin:Formula, the formula nodes by
+                       identity), places.ts (keys as the library's steps and places and back, the base's path form, a
+                       node at a place, a field within another by steps), world.ts (the tables at a point, their links), language.ts
+                       (an expression parsed, what it reads), errors.ts (invalid_data, unsupported)
+  compile/             a schema's formulas as the library's row document: types.ts (a table schema as ValueType,
+                       links and referrers marked `outside`), fields.ts (a formula field's refusals and fallback),
+                       compile.ts (the row document per schema tree and tables, its refusals), graph.ts (cycles by
+                       field across tables, the reads that leave a row; a bounded cache), edges.ts (the read edges)
+  compile/graph.test.ts
                        unit test of the graph cache bound
+  rows/                computing rows: compute.ts (each row's values, fallbacks and note, in slices when a table reads
+                       backwards), evaluate.ts (rounds until nothing is lacking), fetch.ts (the linked rows and the
+                       referrers lacking, one read per kind), outside.ts (what the library is given: a fetched row, the
+                       referrers in creation order or by a field, the cap), order.ts (the order of values: none first,
+                       texts by code point)
+  saves/               a schema save: follow.ts (moved fields renamed in unchanged expressions), identity.ts (what each
+                       read reaches, by x-id), rename-table.ts (a renamed table in `@referrers(…)`), after.ts (the checks
+                       after a save: cycles, compile, a removed field in use, an unchanged expression bound anew)
+  partial/             check.ts (a partial commit or revert: rows whose stored values no longer match, the rows to
+                       select too), differ.ts (the rows a moved row reads that differ between the sides)
 src/plugins/files/    x-file ([files.md](files.md)); entry index.ts (re-exports only)
   plugin.ts            `filesPlugin(version)` and `files`: prepare (a write or an import), beforeCommit, assets, api, storage
   releases.ts          builtin:File versions 1 to 3, each version's blank members; File, Info

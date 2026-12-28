@@ -172,7 +172,7 @@ reads by value. A value that is no uid is never a row's uid.
 | `byId(tbl, ids)` | the rows of table `tbl` with these ids, in id order |
 | `byUid(uids)` | the rows with these uids; a removed one has id null |
 | `byValue(tbl, paths, values, cap?)` | rows whose field at one of `paths` holds one of `values` (an array field: in any item): any `cap` of them, or all in id order without a cap or with `cap` 0 |
-| `referring(tbl, path, values, limit)` | per value, the first `limit` rows in id order whose scalar field `path` holds it, with notes and creation times |
+| `referring(tbl, path, values, limit)` | per value, the first `limit` rows in id order whose scalar field `path` holds it, with uids, notes and creation times: the caller puts them in creation order (`created`, then `uid`) |
 | `absent(tbl, uids)` | the uids that are no live row of `tbl` |
 | `names(uids)` | the ids these rows have at `p` |
 | `lastNames(uids)` | the last id each row held on any branch of the project: the name of a row gone at `p`, for a refusal |

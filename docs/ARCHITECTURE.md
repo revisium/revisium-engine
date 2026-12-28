@@ -37,8 +37,8 @@ Two checks keep the structure, both part of `pnpm test`:
   imported outside a `store/` folder, an import that does not resolve, a file in no module, an orphan and a file no
   entry reaches. It fails on any of them: no import is exempt.
 - **The lint limits** (`.oxlintrc.json`). A source file has at most 200 lines, a function at most 40 lines, 4
-  parameters, nesting 3 and complexity 10; the formulas plugin is held to them once it is refactored, and the row
-  methods of a handle take the public API's five positional arguments. No line count is gated.
+  parameters, nesting 3 and complexity 10, in all of `src/`; the row methods of a handle take the public API's five
+  positional arguments. No line count is gated.
 
 ## The data model
 

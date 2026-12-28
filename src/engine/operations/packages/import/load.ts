@@ -1,6 +1,6 @@
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Job, Pass } from '../../../runtime/jobs/index.ts';
-import { UUID } from '../../../data/reads/store/reads.ts';
+import { UUID } from '../../../data/reads/index.ts';
 import type { Migrating } from '../../migrations/index.ts';
 import { assetsIn } from '../format.ts';
 import { loadPiece } from '../store/load.ts';

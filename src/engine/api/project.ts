@@ -32,9 +32,7 @@ import type {
 import type { Ctx } from '../runtime/plugin-host/index.ts';
 import { type Scope, snapshot } from '../foundation/db/index.ts';
 import { guard, pending } from '../versioning/calls/index.ts';
-import { VALUE_FIELDS, checked, type Count } from '../data/reads/store/query.ts';
-import { count, get, list, query, searchAt } from '../data/reads/rows.ts';
-import { findAt } from '../data/reads/find.ts';
+import { VALUE_FIELDS, checked, count, findAt, get, list, query, searchAt, type Count } from '../data/reads/index.ts';
 import { merge } from '../operations/merge/index.ts';
 import { compare, diff, historyAt } from '../operations/changes/index.ts';
 import { retention } from '../operations/retention/index.ts';
@@ -176,14 +174,13 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
       copyRow(core, s, branch, name, id, to, o),
     batch: (branch: string, changes: Batch) => batch(core, s, branch, changes),
 
-    // Reads show every reference by the id its row has at that point (features/read/rows.ts).
-    get: (at: At, name: string, id: string) => get(core, s, at, name, id),
-    list: (at: At, name: string, o?: Paging) => list(core, s, at, name, o),
-    query: (at: At, name: string, q: Query = {}) => query(core, s, at, name, checked(q)),
-    count: (at: At, name: string, o: Count & Pick<Query, 'where'> = {}) => count(core, s, at, name, checked(o)),
-    search: (at: At, text: string, o: SearchOptions = {}) => searchAt(core, s, at, text, o),
-    find: (at: At, definition: string, o?: FindOptions) =>
-      findAt(core, s, at, definition, o && checked(o, VALUE_FIELDS)),
+    // Reads show every reference by the id its row has at that point (data/reads).
+    get: (at: At, name: string, id: string) => get(own, at, name, id),
+    list: (at: At, name: string, o?: Paging) => list(own, at, name, o),
+    query: (at: At, name: string, q: Query = {}) => query(own, at, name, checked(q)),
+    count: (at: At, name: string, o: Count & Pick<Query, 'where'> = {}) => count(own, at, name, checked(o)),
+    search: (at: At, text: string, o: SearchOptions = {}) => searchAt(own, at, text, o),
+    find: (at: At, definition: string, o?: FindOptions) => findAt(own, at, definition, o && checked(o, VALUE_FIELDS)),
 
     // One committed revision as a folder (packages export/); a package into a Draft (packages import/), as a job.
     export: (at: At, dir: string, o?: { filesUrl?: string }) => exported(own, at, dir, o),

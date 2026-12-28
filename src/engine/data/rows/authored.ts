@@ -18,7 +18,7 @@ import type { Node } from '../../foundation/schema-model/tree.ts';
 import { getRow, moveRow } from '../../versioning/versions/index.ts';
 import type { Compiled, Schemas } from '../tables/index.ts';
 import { encodeNames, type Edges } from '../refs/index.ts';
-import { shown, versionsOf } from '../reads/rows.ts';
+import { shown, versionsOf } from '../reads/index.ts';
 import type { WritePath } from './write.ts';
 
 export const LIST = 2_000; // ids in one row call (an id list, a batch)
@@ -72,7 +72,7 @@ async function written(engine: Pick<Uses, 'plugins' | 'edges' | 'ctxOf'>, ctx: C
   const items = [];
   for (const { t, rows } of parts) {
     const uids = rows.map((r) => r.uid!);
-    const versions = await versionsOf(engine, ctx.q, ctx.p, t.nodes, uids);
+    const versions = await versionsOf(engine, ctx, t.nodes, uids);
     items.push(...rows.map((r, i) => ({ ...(named && { table: t.name }), id: r.id, version: versions[i] })));
   }
   return { items, ...pending() };
@@ -94,7 +94,7 @@ export async function expect(
 ) {
   const versionShown = async (id: string) => {
     const row = await getRow(ctx.q, ctx.p, t.uid, id);
-    const [readable] = await shown(engine, ctx.q, ctx.p, t.nodes, row ? [row] : []);
+    const [readable] = await shown(engine, ctx, t.nodes, row ? [row] : []);
     return readable?.version;
   };
   const stale: { table: string; id: string }[] = [];

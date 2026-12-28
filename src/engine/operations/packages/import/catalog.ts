@@ -5,7 +5,7 @@ import type { Q, Stored } from '../../../foundation/db/index.ts';
 import { version } from '../../../foundation/schema-model/definitions.ts';
 import { ID, nodes } from '../../../foundation/schema-model/tree.ts';
 import { BUILTIN, type Schemas } from '../../../data/tables/index.ts';
-import { UUID } from '../../../data/reads/store/reads.ts';
+import { UUID } from '../../../data/reads/index.ts';
 import { lineKind } from '../format.ts';
 import { everInLineage } from '../store/load.ts';
 import { invalid } from './package.ts';

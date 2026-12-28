@@ -148,7 +148,7 @@ module.exports = {
     only('tables', tables, [db, kit, schemaModel, calls, versions, branches, pluginHost, types, draftGuard]),
     only('refs', refs, [db, kit, schemaModel, versions, keys, tables, pluginHost, types]),
     only('indexes', indexes, [db, kit, schemaModel, versions, keys, branches, jobs, pluginHost, tables, refs, types]),
-    only('reads', reads, [db, kit, schemaModel, versions, keys, branches, pluginHost, tables, refs, indexes, types]),
+    only('reads', reads, [db, kit, schemaModel, versions, keys, pluginHost, tables, refs, indexes, types]),
     only('rows', rows, [
       db,
       kit,

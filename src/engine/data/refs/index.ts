@@ -7,3 +7,4 @@ export { readable } from './readable.ts';
 export { convert } from './convert.ts';
 export { counts, linksFrom, references, referrers } from './backlinks.ts';
 export { integrity } from './hooks/integrity.ts';
+export { decide } from './decided.ts';

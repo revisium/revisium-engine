@@ -8,8 +8,8 @@ export type Ref = { table: string; uid: string; path: string };
 
 type Row = { table: string; id: string };
 
-// A row to repair: its uid, and the removed uids it holds.
-export type Holder = Row & { uid: string; holds: string[] };
+// A row to repair, and its uid.
+export type Holder = Row & { uid: string };
 
 // The referrers of removed rows (`gone`, a statement of their uids), from one snapshot: `rows` to repair, the rows
 // `repaired` before (uids) included; the restrict referrers to name (`subjects`). When they refuse (a subject, or more
@@ -31,6 +31,8 @@ export type Reads = {
   counts(refs: Ref[], id: string, cap?: number): Promise<BacklinkCount[]>;
   referrers(refs: Ref[], id: string, after?: Backlink, limit?: number): Promise<Backlink[]>;
   removedReferrers(gone: Sql, of: Removed): Promise<RemovedReferrers>;
+  // Of `uids`, those of removed rows (`gone`).
+  removedAmong(gone: Sql, uids: string[]): Promise<string[]>;
   everHeld(tbl: string, ids: string[]): Promise<{ id: string; data: any }[]>;
   writtenMatching(tbl: string, jsonpaths: string[]): Promise<string[]>;
 };

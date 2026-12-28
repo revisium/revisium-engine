@@ -3,6 +3,7 @@ import type { Ctx, Event } from '../../../runtime/plugin-host/index.ts';
 import { FIELDS, TABLES, fieldsOf, uidOf } from '../addresses.ts';
 import type { Edges } from '../edges.ts';
 import { checkReferenceNodes } from './nodes.ts';
+import { isDecided } from '../decided.ts';
 import { repairReferrers } from './removal.ts';
 import { retargetLinks } from './retarget.ts';
 import { refuseDanglingTargets } from './targets.ts';
@@ -28,7 +29,7 @@ async function rowsWritten(h: Hooks, ctx: Ctx, e: Of<'rows'>) {
   await h.derived.propagate(ctx, e.table, [...(h.old.get(e) ?? []), ...e.rows]);
 }
 
-// `before`: the rows a many-row change removes together, verified as one event. A `checked` removal's referrers are
+// `before`: the rows a many-row change removes together, verified as one event. A decided removal's referrers are
 // its caller's.
 async function rowChanged(h: Hooks, ctx: Ctx, e: Of<'row'>) {
   const was = h.old.get(e) ?? e.before ?? [];
@@ -36,7 +37,7 @@ async function rowChanged(h: Hooks, ctx: Ctx, e: Of<'row'>) {
     return;
   }
   const isRemoval = e.to === null;
-  if (isRemoval && !e.checked) {
+  if (isRemoval && !isDecided(e)) {
     await repairReferrers(h, ctx, { table: e.table, id: e.id, uids: was.map((r) => r.uid) });
   }
   await h.derived.propagate(ctx, e.table, was, !isRemoval);

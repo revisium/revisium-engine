@@ -4,11 +4,11 @@ import { REPAIRS } from './cap.ts';
 import type { Edges } from './edges.ts';
 import type { Write } from './hooks/types.ts';
 import { linkedRefusal, tooManyRepairs } from './refusals.ts';
-import { heldIn, writeRepaired } from './repaired.ts';
+import { writeHolders } from './holders.ts';
 
 // Rows of table `name` removed by a job (`gone`, a statement of their uids), checked and repaired as one removal:
 // restrict refuses `in_use`, more rows to repair than the cap (`repaired` before, by uid, included) `too_large`; else
-// each referring row is written once, against all of them. Returns the uids of the rows repaired so far.
+// each referring row is written once, against all of them. Returns the uids of the rows written so far.
 export async function refuseOrRepairRemoved(
   uses: { edges: Edges; write: Write },
   ctx: Ctx,
@@ -32,7 +32,7 @@ export async function refuseOrRepairRemoved(
   if (found.rows > REPAIRS) {
     throw tooManyRepairs(removal, found.rows);
   }
-  await writeRepaired(uses.write, ctx, found.holders, { es, holds: heldIn(found.holders.flatMap((h) => h.holds)) });
+  const written = await writeHolders(uses.write, ctx, found.holders, { es, gone: removed.gone });
 
-  return [...new Set([...repaired, ...found.holders.map((h) => h.uid)])];
+  return [...new Set([...repaired, ...written])];
 }

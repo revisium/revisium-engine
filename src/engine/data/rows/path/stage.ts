@@ -39,7 +39,7 @@ export async function write(writer: Writer, ctx: Ctx, parts: Part[], o: WriteOpt
 }
 
 async function removeRows(plugins: Plugin[], ctx: Ctx, { name, gone = [] }: Part, o: WriteOpts) {
-  const each = gone.map((r) => removedRow(name, r.id, o.checked));
+  const each = gone.map((r) => removedRow(name, r.id, o.decided));
   for (const [i, r] of gone.entries()) {
     await persist(plugins, ctx, each[i], () => removeAt(ctx.q, ctx.p, r.tbl, r.uid));
   }
@@ -48,7 +48,7 @@ async function removeRows(plugins: Plugin[], ctx: Ctx, { name, gone = [] }: Part
     return each;
   }
   if (gone.length) {
-    return [removedTogether(name, gone, o.checked)];
+    return [removedTogether(name, gone, o.decided)];
   }
 
   return [];

@@ -14,8 +14,7 @@ export type Event =
       restore?: boolean;
       before?: Before;
     }
-  // checked: a removal whose referrers its caller checks and repairs itself (a removeMany job, all its rows at once).
-  | { kind: 'row'; table: string; id: string; to: string | null; before?: Before; checked?: true }
+  | { kind: 'row'; table: string; id: string; to: string | null; before?: Before }
   | { kind: 'table'; table: string; to: string | null }
   | { kind: 'schema'; table: string; schema: object; nodes: Node[]; ops?: Op[]; was?: Node[] }; // ops: absent on create
 

@@ -1,5 +1,6 @@
 import type { Ctx, Event } from '../../../runtime/plugin-host/index.ts';
 import { uidOf } from '../addresses.ts';
+import { isDecided } from '../decided.ts';
 import { stageRemoval } from './removal.ts';
 import type { Hooks, Of } from './types.ts';
 
@@ -35,7 +36,7 @@ async function beforeRows(h: Hooks, ctx: Ctx, e: Of<'rows'>) {
 
 async function beforeRow(h: Hooks, ctx: Ctx, e: Of<'row'>) {
   h.old.set(e, await ctx.store.byId((await uidOf(ctx, e.table))!, [e.id]));
-  if (e.to !== null || e.checked) {
+  if (e.to !== null || isDecided(e)) {
     return;
   }
   stageRemoval(h, ctx, { table: e.table, id: e.id, uids: h.old.get(e)!.map((r) => r.uid) });

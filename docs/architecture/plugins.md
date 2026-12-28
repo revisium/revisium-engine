@@ -140,8 +140,7 @@ A migration's rows go through the row hooks only when a plugin with `prepare` ha
   a write, of a migration, the merged rows of a partial commit or revert); a replaced row keeps the properties
   `prepare` does not edit, `uid` and `note` among them. On an `import` or `apply`, `ctx.p` is the job's generation,
   so `before` holds each row as the Draft held it before the change.
-- `row` `{ table, id, to | null, before?, checked? }`: a rename or removal; `before` lists all rows removed with it;
-  `checked`: a removal whose referrers its caller checks and repairs (a `removeMany` job, all its rows at once).
+- `row` `{ table, id, to | null, before? }`: a rename or removal; `before` lists all rows removed with it.
 - `table` `{ table, to | null }`: a table renamed or deleted.
 - `schema` `{ table, schema, nodes, ops?, was? }`: createTable, a migration, a merge; `was` is the tree before.
 
@@ -155,7 +154,7 @@ nodes handed to hooks are cached and read-only.
 |---|---|
 | `p` | the point: the locked Draft for writes; inside a job, the job's generation |
 | `tables()` | the tables visible at `p`: `{ name, uid, schema, raw, nodes, version }` |
-| `store` | typed reads at `p`: `byId`, `byUid`, `byValue`, `referring`, `absent`, `names`, `lastNames`, `counts`, `referrers`, `removedReferrers`, `everHeld`, `writtenMatching` |
+| `store` | typed reads at `p`: `byId`, `byUid`, `byValue`, `referring`, `absent`, `names`, `lastNames`, `counts`, `referrers`, `removedReferrers`, `removedAmong`, `everHeld`, `writtenMatching` |
 | `versions(table, uids)` | the version tokens these rows show, as a row write returns them |
 | `write(table, rows, by?)` | rows through the whole write path, nested in the running change |
 | `setSchema(name, edit)` | a table's or definition's schema edited: a new catalog version, no data migration |
@@ -179,7 +178,8 @@ reads by value. A value that is no uid is never a row's uid.
 | `lastNames(uids)` | the last id each row held on any branch of the project: the name of a row gone at `p`, for a refusal |
 | `counts(refs, id, cap?)` | per field, the rows holding `id`, counted up to `cap`; a row holding it twice in an array counts once |
 | `referrers(refs, id, after?, limit?)` | rows holding `id` in one of the fields, after `after`: tables in the order they first appear in `refs`, then id, then path; `after` skips the tables whose name sorts before its table, so pages follow table names only when `refs` is sorted by table |
-| `removedReferrers(gone, of)` | for removed rows (`gone`: a statement of their uids, joined, never listed), in one statement: `rows`, the rows holding one of them in an `of.repairing` field with `of.repaired` (uids), each counted once; `subjects`, the rows holding them in an `of.restricting` field, as a removal in the call names them (the first `of.cap + 1` removed rows held, in id order); when they refuse (a subject, or more than `of.cap` rows), `first`, the first removed row's id; else `holders`, each row to repair with its uid and the removed uids it holds, in the order a removal in the call writes them |
+| `removedReferrers(gone, of)` | for removed rows (`gone`: a statement of their uids, joined, never listed), in one statement: `rows`, the rows holding one of them in an `of.repairing` field with `of.repaired` (uids), each counted once; `subjects`, the rows holding them in an `of.restricting` field, as a removal in the call names them (the first `of.cap + 1` removed rows held, in id order); when they refuse (a subject, or more than `of.cap` rows), `first`, the first removed row's id; else `holders`, each row to repair (table, id, uid; at most `of.cap`), in the order a removal in the call writes them |
+| `removedAmong(gone, uids)` | of `uids`, those of removed rows (`gone`, as above) |
 | `everHeld(tbl, ids)` | id and data of every stored version of these rows on any branch; not another job's generation |
 | `writtenMatching(tbl, jsonpaths)` | ids of rows written at `p` whose data matches one of the jsonpaths, in id order |
 

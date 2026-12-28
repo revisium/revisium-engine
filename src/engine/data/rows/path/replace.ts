@@ -10,7 +10,7 @@ import type { ReplaceOpts, Replaced, Writer } from './types.ts';
 // batch's removals).
 export async function replace(writer: Writer, ctx: Ctx, parts: Replaced[], o: ReplaceOpts = {}) {
   const staged = !!o.staged;
-  const removed = await stage(writer, ctx, parts.map(removalsOf), { together: true, checked: staged });
+  const removed = await stage(writer, ctx, parts.map(removalsOf), { together: true, decided: staged });
   if (!staged) {
     await verify(writer.plugins, ctx, removed.events);
   }

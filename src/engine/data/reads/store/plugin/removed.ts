@@ -6,11 +6,15 @@ import { run } from '../run.ts';
 import { holds } from './holds.ts';
 
 type Pair = [number, string];
-type Held = [number, string, string, string[]];
+type Held = [number, string, string];
 
 // The referrers of removed rows in one statement, joined against them: no list of removed uids leaves the database,
 // and the rows to repair only when nothing refuses.
-export const removedReads = (q: Q, p: Point, at: Sql): Pick<Reads, 'removedReferrers'> => ({
+export const removedReads = (q: Q, p: Point, at: Sql): Pick<Reads, 'removedReferrers' | 'removedAmong'> => ({
+  removedAmong: async (gone: Sql, uids: string[]): Promise<string[]> =>
+    (await run(q, sql`select g.uid::text as uid from (${gone}) g where g.uid = any(${uids}::uuid[])`)).map(
+      (r) => r.uid,
+    ),
   removedReferrers: async (gone: Sql, of: Removed): Promise<RemovedReferrers> => {
     const [r] = await run(q, removedStatement(p, at, gone, of));
     const restricting = tablesOf(of.restricting);
@@ -19,12 +23,7 @@ export const removedReads = (q: Q, p: Point, at: Sql): Pick<Reads, 'removedRefer
       rows: Number(r.rows),
       subjects: (r.subjects as Pair[]).map(([t, id]) => ({ table: restricting[t], id })),
       first: r.first,
-      holders: ((r.holders ?? []) as Held[]).map(([t, id, uid, held]): Holder => ({
-        table: repairing[t],
-        id,
-        uid,
-        holds: held,
-      })),
+      holders: ((r.holders ?? []) as Held[]).map(([t, id, uid]): Holder => ({ table: repairing[t], id, uid })),
     };
   },
 });
@@ -64,11 +63,11 @@ function heldBy(refs: Ref[], at: Sql) {
   return join(parts, ' union all ');
 }
 
-// The rows to repair, each with the removed uids it holds; tables in the order a removal in the call meets them (by
-// the first removed row each holds, by id, then their place in `refs`), rows by id.
+// The rows to repair (at most the cap); tables in the order a removal in the call meets them (by the first removed row
+// each holds, by id, then their place in `refs`), rows by id.
 const holdersOf = (p: Point) => sql`
-  select jsonb_agg(jsonb_build_array(h.t, h.id, h.uid, h.held) order by o.first, h.t, h.id)
-  from (select t, id, uid, array_agg(distinct target::text) as held from held group by t, id, uid) h
+  select jsonb_agg(jsonb_build_array(h.t, h.id, h.uid) order by o.first, h.t, h.id)
+  from (select distinct t, id, uid from held) h
   join (select x.t, min(n.id) as first from held x ${lastId(p, 'x', 'target')} group by x.t) o using (t)
 `;
 

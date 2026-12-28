@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import create, { type Engine, type Plugin, type RowSet } from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, until } from '../harness/db.ts';
-import { arr, link, obj, str } from '../dsl/schema.ts';
+import { arr, fieldRef, link, obj, str, tableRef } from '../dsl/schema.ts';
 
 const URL = `${DB}_removals`;
 const draft = { branch: 'main', at: 'draft' } as const;
@@ -40,9 +40,9 @@ const spyOn = (spy: Spy, tables: string[]): Plugin => ({
 type Project = Awaited<ReturnType<Engine['project']>>;
 
 // A project of authors and the tables that link them; `authors` rows by id, all named after the project.
-async function library(name: string, spy: Spy = { repairs: 0 }) {
+async function library(name: string, spy: Spy = { repairs: 0 }, more: Plugin[] = []) {
   await engine(URL, { worker: false });
-  const e = create(URL, [...PLUGINS, spyOn(spy, ['books', 'reviews'])]) as unknown as Engine;
+  const e = create(URL, [...PLUGINS, spyOn(spy, ['books', 'reviews']), ...more]) as unknown as Engine;
   opened.push(e);
   const id = `${name}-${process.pid}`;
   await e.createProject(id);
@@ -228,4 +228,68 @@ void test('a repair that breaks a row refuses naming the same row in the call an
   assert.equal(inline?.code, 'invalid_data');
   assert.deepEqual(inline.subjects, [{ table: 'z_books', id: 'z' }]);
   assert.deepEqual(job, inline);
+});
+
+// A worker that stopped after saving a plan of the earlier shape (staged, then verify): the next one decides the
+// removals before it verifies them.
+void test('a job resumed from a plan without its removal pass still refuses a restrict referrer', async () => {
+  let rewrite: Promise<{ plan: { passes: { step: string }[] } }[]> | undefined;
+  const stops: Plugin = {
+    keyword: 'x-worker-stops',
+    async before(ctx, e) {
+      if (ctx.job && e.kind === 'row' && e.to === null && !rewrite) {
+        const earlier = `jsonb_set(plan::jsonb, '{passes}', (plan::jsonb -> 'passes') - 1)::json`;
+        rewrite = q(`update job set plan = ${earlier} where id = $1 returning plan`, [ctx.job.id], URL);
+        throw new Error('the worker stops');
+      }
+    },
+  };
+  const { p, id } = await library('earlier-plan', undefined, [stops]);
+  await putAuthors(p, id, numbered('a', 600));
+  await p.put('main', 'reviews', 'r0', { of: 'a-0000' });
+  const refused = await refusalOf(p.removeMany('main', 'authors', {}, { wait: true }));
+  const [saved] = (await rewrite)!;
+  assert.deepEqual(
+    saved.plan.passes.map((x) => x.step),
+    ['derive', 'verify'],
+  );
+  assert.deepEqual(refused, {
+    code: 'in_use',
+    message: 'authors/a-0000 is linked',
+    subjects: [{ table: 'reviews', id: 'r0' }],
+  });
+  assert.equal(await p.count(draft, 'authors'), 600);
+});
+
+// Whether refs checks a removal is the engine's: a plugin setting a field on the event changes nothing.
+void test('a plugin marking a removal event does not skip its restrict check', async () => {
+  const marks: Plugin = {
+    keyword: 'x-marks',
+    async before(_ctx, e) {
+      Object.assign(e, { checked: true });
+    },
+  };
+  const { p } = await library('marked', undefined, [marks]);
+  await p.put('main', 'authors', 'a', { name: 'x' });
+  await p.put('main', 'reviews', 'r0', { of: 'a' });
+  const refused = await refusalOf(p.remove('main', 'authors', 'a'));
+  assert.equal(refused?.code, 'in_use');
+});
+
+// A schema change's removed fields: every field's referrers are named, not only those of the first 501 held.
+void test('a schema change removing 502 referenced fields names the referrers of all of them', async () => {
+  const { p } = await library('fields');
+  const fields = numbered('f', 502);
+  await p.createTable('main', 'wide', obj(Object.fromEntries(fields.map((f) => [f, str]))));
+  await p.createTable('main', 'views', obj({ source: tableRef(), columns: arr(fieldRef('source')) }));
+  await p.putMany('main', 'views', [
+    { id: 'first', data: { source: 'wide', columns: fields.slice(0, 501) } },
+    { id: 'last', data: { source: 'wide', columns: [fields[501]] } },
+  ]);
+  const refused = await refusalOf(p.setSchema('main', 'wide', obj({ keep: str })));
+  assert.equal(refused?.code, 'in_use');
+  assert.deepEqual(refused?.subjects, [
+    { table: 'views', id: 'first' },
+    { table: 'views', id: 'last' },
+  ]);
 });

@@ -273,7 +273,10 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        and `tooManyRepairs` (`too_large`)
       cap.ts           `REPAIRS`, the repair cap; `PAGE`, referrers read at once
       repaired.ts      `writeRepaired`: each referring row of a removal written once, per table; `heldIn`
-      removed.ts       `refuseOrRepairRemoved`: a job's removed rows checked and repaired as one removal
+      removed.ts       `refuseOrRepairRemoved`: a job's removed rows checked and repaired as one removal; unit test
+                       removed.test.ts
+      holders.ts       `writeHolders`: the rows a job repairs, read by uid, written once per table; the uids written
+      decided.ts       `decide`, `isDecided`: the removal events a job decided, engine state
       hooks/integrity.ts the hooks of references in the write path: `before`, `after`, `prepare` (a moved `of`) and
                        `checkPartial`
       hooks/before.ts  the locks of a change, the rows and the table kept for its `after`

@@ -7,9 +7,19 @@ import { removedAmong, removedAtG } from '../store/bulk.ts';
 
 type Uses = { edges: Edges; path: WritePath };
 
-// Every row the job removed from table `name`, checked and its referrers repaired as one removal (outside the fence).
-export const repairRemoved = (engine: Uses, ctx: Ctx, job: Job, table: { name: string; tbl: string }) =>
-  repairAmong(engine, ctx, job, { name: table.name, gone: removedAtG(job, table.tbl) });
+// Every row the job removed from table `name`, checked and its referrers repaired as one removal (outside the fence);
+// `decided` in its plan once they are, so its pages verify without refs' own check.
+export async function repairRemoved(engine: Uses, ctx: Ctx, job: Job, table: { name: string; tbl: string }) {
+  await repairAmong(engine, ctx, job, { name: table.name, gone: removedAtG(job, table.tbl) });
+  job.plan.decided = true;
+}
+
+// A plan saved before its removal pass existed (staged, then verify): that pass first.
+export async function decideOnce(engine: Uses, ctx: Ctx, job: Job, table: { name: string; tbl: string }) {
+  if (!job.plan.decided) {
+    await repairRemoved(engine, ctx, job, table);
+  }
+}
 
 // The matching rows a drain's replay removed: only those probed, the rows repaired before (job.plan) counted with
 // theirs; then their removal verified.

@@ -7,7 +7,7 @@ import { applyPatch } from '../patch/apply.ts';
 import type { Tables } from '../types.ts';
 import { bulkMatch } from '../store/bulk.ts';
 import type { Edges } from '../../refs/index.ts';
-import { repairRemoved, repairReplayed } from './removals.ts';
+import { decideOnce, repairRemoved, repairReplayed } from './removals.ts';
 
 // A bulk job's change of one stored row (also run inline by `many`): null = removed.
 export const changeRow = (args: any, r: Row): Row | null => (args.remove ? null : applyPatch(args, r));
@@ -39,6 +39,7 @@ export const bulk = (engine: { schemas: Tables; path: WritePath; edges: Edges })
       return null;
     },
     async verify(ctx, job, pass) {
+      await decideOnce(engine, ctx, job, { name: pass.name, tbl: pass.tbl });
       const gone = await removedAt(ctx.q, job, pass.tbl, job.cursor);
       if (gone.length) {
         await engine.path.verify(ctx, [removedTogether(pass.name, gone, true)]);

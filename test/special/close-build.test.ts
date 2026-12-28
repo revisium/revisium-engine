@@ -1,0 +1,101 @@
+// Regression and feature tests (counted apart): an index build at close and at a worker's death, the whole file.
+// A held snapshot keeps `create index concurrently` waiting, so a build runs as long as the test wants.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { afterEach, test } from 'node:test';
+import create from '@revisium/engine';
+import { closeAll, DB, engine, PLUGINS, q, SLACK, sleep, until } from '../harness/db.ts';
+import { buildWaits, holdSnapshot, library } from '../harness/indexes.ts';
+import { num, obj, str } from '../dsl/schema.ts';
+
+afterEach(closeAll);
+const declareYear = [{ op: 'add', path: '/x-indexes', value: [{ fields: [['year']] }] }] as const;
+const SHORT = { lease: 1000 };
+const WORKER = new URL('../harness/worker.ts', import.meta.url).pathname;
+const CHILD_NAME = 'close-build-worker';
+const buildsEnded = async () => !(await q(`select from job where kind = 'index' and state = 'new'`)).length;
+const stateOf = async (job: string) => (await q('select state from job where id = $1', [job]))[0].state;
+
+// docs/architecture/jobs.md: an index job neither waits for nor holds back any other job.
+void test(
+  'a build that waits for a snapshot does not hold back a migration of another project',
+  { todo: 'a build runs inside the worker turn, so every other job of that worker waits for the build' },
+  async () => {
+    const root = await engine(DB, SHORT);
+    const p = await library('close-build-busy', root, 0, obj({ title: str, year: num }));
+    await root.createProject('close-build-other', { tables: { notes: obj({ text: str }) } });
+    const other = await root.project('close-build-other');
+    const release = await holdSnapshot();
+    try {
+      await p.patchSchema('main', 'books', [...declareYear]);
+      await until('the build waits', buildWaits);
+      const { job } = await other.patchSchema(
+        'main',
+        'notes',
+        [{ op: 'add', path: '/properties/n', value: { type: 'number', default: 0 } }],
+        { wait: false },
+      );
+      await until('the migration ends while the build waits', async () => (await stateOf(job!)) === 'done', 5_000);
+    } finally {
+      await release();
+    }
+  },
+);
+
+void test(
+  'close() during a build that waits for a snapshot resolves within the lease; another worker builds the index',
+  { todo: 'close() waits for a running build without a bound; the owner decides between a cancel and a bounded wait' },
+  async () => {
+    await engine(DB, { worker: false }); // the database, made and initialised
+    const closing = create(DB, PLUGINS, SHORT);
+    await closing.init();
+    const p = await library('close-build-close', closing, 0, obj({ title: str, year: num }));
+    const release = await holdSnapshot();
+    let closed: Promise<void> = Promise.resolve();
+    let job: string;
+    try {
+      [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+      await until('the build waits', buildWaits);
+      closed = closing.close();
+      const within = await Promise.race([closed.then(() => true), sleep(1000 * SLACK).then(() => false)]);
+      assert.ok(within, 'close() still waits for the build');
+      assert.equal(await stateOf(job), 'new', 'the closed attempt ended the job');
+    } finally {
+      await release();
+      await closed;
+    }
+    const next = await engine(DB, SHORT);
+    assert.equal((await (await next.project('close-build-close')).waitJob(job)).state, 'done');
+  },
+);
+
+// PostgreSQL does not notice a dead client while its backend waits for a lock: the build of a killed worker goes on, and
+// holds its lock on `ver`, which the next build's `drop index concurrently` of the same name waits for.
+void test(
+  'a build killed with its process leaves no statement running behind the worker that takes the job over',
+  { todo: "the dead worker's create index concurrently runs on until the snapshot it waits for ends" },
+  async () => {
+    const idle = await engine(DB, { worker: false });
+    const p = await library('close-build-killed', idle, 0, obj({ title: str, year: num }));
+    const release = await holdSnapshot();
+    const w = spawn(process.execPath, ['--conditions=@revisium/source', '--import', 'tsx', WORKER], {
+      stdio: 'inherit',
+      env: { ...process.env, PGAPPNAME: CHILD_NAME },
+    });
+    const dead = `select from pg_stat_activity where datname = current_database() and application_name = $1
+      and query ilike 'create index concurrently%'`;
+    try {
+      await p.patchSchema('main', 'books', [...declareYear], { wait: false });
+      await until('the build waits', buildWaits);
+      w.kill('SIGKILL');
+      await once(w, 'exit');
+      await engine(DB, SHORT); // the worker that takes the job over
+      await until('the dead build ends', async () => !(await q(dead, [CHILD_NAME])).length, 5_000);
+    } finally {
+      if (w.exitCode === null && w.signalCode === null) w.kill('SIGKILL');
+      await release();
+    }
+    await until('its build ends', buildsEnded);
+  },
+);

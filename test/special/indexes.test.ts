@@ -313,6 +313,29 @@ void test('a ready entry serves a query when a wider entry declared before it is
   }
 });
 
+// A revert drops the indexes of the tables created in its Draft after its last page; a lock on `ver` keeps the drop
+// waiting, and it is killed there. The killed drop keeps the lease of the index name until it lapses (a minute); the
+// test lapses it at once. The retry drops the indexes before the job ends.
+void test('a revert whose index drop fails drops them on the retry: no index of a table created in its Draft is left', async () => {
+  const p = await library('revert-drop-killed');
+  const books = await uidOf('books');
+  const left = async () =>
+    (await q('select name from idx where tbl = $1 and to_regclass(name) is not null', [books])).length;
+  assert.ok((await left()) > 0, 'the link index of books was built');
+  const reader = await side().connect();
+  await reader.query('begin');
+  await reader.query('lock table ver in access share mode');
+  const { job } = await p.revert('main', { wait: false });
+  const kill = `select pg_terminate_backend(pid) from pg_stat_activity where query ilike 'drop index concurrently%' and datname = current_database()`;
+  await until('the drop waits for the lock', async () => (await q(kill)).length > 0).finally(async () => {
+    await reader.query('commit');
+    reader.release();
+  });
+  await q(`update lease set until = now() where name in (select 'index:' || name from idx where tbl = $1)`, [books]);
+  await p.waitJob(job!);
+  assert.equal(await left(), 0, 'an index of the reverted table is left');
+});
+
 // The type `indexes` returns, checked by tsc: the search entry has no fields, so a reader narrows before reading them.
 export const fieldsOf = (i: IndexInfo) =>
   // @ts-expect-error a search entry has no fields

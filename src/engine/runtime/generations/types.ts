@@ -62,6 +62,7 @@ export type Path = {
     ): Promise<{ written: number; staged: Event[] }>;
     write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<string[]>;
   };
+  orphanIndex(q: Q, tables: string[]): Promise<string | null>;
   dropOrphanIndexes(db: pg.Pool, tables: string[]): Promise<void>;
 };
 

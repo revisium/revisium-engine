@@ -114,8 +114,9 @@ not resolve; a plugin check that fails. A partial revert can drop a row of a new
   recompute, which cannot be cancelled.
 - The Draft number becomes D − 1, so every version at D is invisible at once. The Draft's migration, change sets,
   touches and stale tables are dropped. Committed revisions are not touched.
-- A `revert` job deletes the versions at D in chunks, then drops the indexes of tables created in the Draft. A call
-  waits for it unless it passes `{ wait: false }`.
+- A `revert` job deletes the versions at D in chunks, then drops the indexes of tables created in the Draft. A drop
+  that fails, or a worker that dies in it, is retried: the job ends only after the drop. A call waits for the job
+  unless it passes `{ wait: false }`.
 
 ## Change sets
 

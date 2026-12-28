@@ -1,7 +1,7 @@
-import sql from 'sql-template-tag';
+import sql, { type Sql } from 'sql-template-tag';
 import type { IndexInfo } from '../../../foundation/types/index.ts';
 import { SCHEMA, ident, type Q } from '../../../foundation/db/index.ts';
-import { enqueue, holding, type Lease } from '../../../runtime/jobs/index.ts';
+import { enqueue, fenced, holding, type Lease } from '../../../runtime/jobs/index.ts';
 import { indexName } from '../ddl.ts';
 import type { Spec } from '../entries.ts';
 
@@ -18,23 +18,33 @@ export const indexLease = (name: string) => `index:${name}`;
 
 const names = ({ rows }: { rows: { name: string }[] }) => rows.map((row) => row.name);
 
+type Entry = { name: string; spec: string };
+
 export async function registerIndexes(q: Q, branch: number, uid: string, wanted: Spec[]): Promise<void> {
   const entries = wanted.map((spec) => ({ name: indexName(uid, spec), spec: JSON.stringify(spec) }));
+  const unready = (await lockedEntries(q, uid, entries)).filter((e) => !e.ready).map((e) => e.name);
+  if (unready.length === 0) {
+    return;
+  }
+  const job = await enqueue(q, branch, { kind: 'index', key: `index:${uid}`, tables: [uid], args: { tbl: uid } });
+  await q.query(sql`update idx set job = ${job} where name = any(${unready})`);
+}
+
+// The entries, made where missing and locked until the transaction ends: a drop of an orphan entry locks it too, so it
+// either sees this transaction's table version or has removed the entry, which is then made again, unready.
+async function lockedEntries(q: Q, uid: string, entries: Entry[]): Promise<{ name: string; ready: boolean }[]> {
   await q.query(sql`
     insert into idx (name, tbl, spec)
     select n, ${uid}, s::jsonb
     from unnest(${entries.map((e) => e.name)}::text[], ${entries.map((e) => e.spec)}::text[]) x(n, s)
     on conflict do nothing
   `);
-  const among = entries.map((e) => e.name);
-  const unready = names(
-    await q.query(sql`select name from idx where name = any(${among}) and not ready order by name`),
-  );
-  if (unready.length === 0) {
-    return;
+  const among = [...new Set(entries.map((e) => e.name))];
+  const { rows } = await q.query(sql`select name, ready from idx where name = any(${among}) order by name for update`);
+  if (rows.length < among.length) {
+    return lockedEntries(q, uid, entries);
   }
-  const job = await enqueue(q, branch, { kind: 'index', key: `index:${uid}`, tables: [uid], args: { tbl: uid } });
-  await q.query(sql`update idx set job = ${job} where name = any(${unready})`);
+  return rows;
 }
 
 // A spec not registered yet counts as building: the save that declares it registers it.
@@ -82,12 +92,22 @@ export async function markHeldReady(q: Q, name: string, lease: Lease): Promise<b
   return !!rowCount;
 }
 
-// Removed only while `lease` holds the name; false: it does not.
-export async function deleteHeldEntry(q: Q, name: string, lease: Lease): Promise<boolean> {
-  const { rowCount } = await q.query(
-    sql`delete from ${IDX} where name = ${name} and ${holding(indexLease(name), lease)}`,
-  );
-  return !!rowCount;
+// In a transaction, under the lease of the name: the entry locked, as a registration locks the entry it reuses, and the
+// lease checked (else it is lost); then, only when no version of its table is left, the entry marked not ready (the
+// drop's first step) or removed (its last). True: it was an orphan.
+export const unmarkedIfOrphan = (q: Q, name: string, lease: Lease) =>
+  ifOrphan(q, name, lease, sql`update ${IDX} as i set ready = false`);
+
+export const removedIfOrphan = (q: Q, name: string, lease: Lease) =>
+  ifOrphan(q, name, lease, sql`delete from ${IDX} as i`);
+
+async function ifOrphan(q: Q, name: string, lease: Lease, write: Sql): Promise<boolean> {
+  if (!(await q.query(sql`select from ${IDX} where name = ${name} for update`)).rowCount) {
+    return false;
+  }
+  await fenced(q, indexLease(name), lease);
+  const orphan = sql`i.name = ${name} and not exists (select from ${VER} v where v.uid = i.tbl)`;
+  return !!(await q.query(sql`${write} where ${orphan}`)).rowCount;
 }
 
 export async function buildingJobs(q: Q, uids: string[]): Promise<string[]> {

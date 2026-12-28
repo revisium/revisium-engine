@@ -14,7 +14,10 @@ export async function dropOrphanIndexes(c: pg.PoolClient, renewal: Renewal, tabl
 }
 
 export async function dropOrphanIndex(c: pg.PoolClient, renewal: Renewal, name: string): Promise<void> {
-  await holdingIndexName(c, renewal, name, () => dropHeldOrphanIndex(c, name, renewal.lease));
+  await holdingIndexName(c, renewal, name, async () => {
+    await dropHeldOrphanIndex(c, name, renewal.lease);
+    return true;
+  });
 }
 
 // A call's drops: no worker renews its lease, so the call renews it on a client it takes before the first drop.

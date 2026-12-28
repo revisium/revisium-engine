@@ -1,9 +1,9 @@
 import type pg from 'pg';
 import sql from 'sql-template-tag';
-import { SCHEMA, type Q } from '../../../foundation/db/index.ts';
+import { alone, SCHEMA, type Q } from '../../../foundation/db/index.ts';
 import type { Lease } from '../../../runtime/jobs/index.ts';
 import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql } from '../ddl.ts';
-import { deleteHeldEntry, markHeldReady, registered, type Registered } from './registry.ts';
+import { markHeldReady, registered, removedIfOrphan, unmarkedIfOrphan, type Registered } from './registry.ts';
 
 // Under the lease of its name: the entry is read there, as another builder may have built it, or a revert dropped it,
 // meanwhile. The entry is marked ready only while `lease` still holds the name; false: it does not.
@@ -16,8 +16,10 @@ export async function buildIndex(c: pg.PoolClient, name: string, lease: Lease): 
   return markHeldReady(c, name, lease);
 }
 
+// Over any index of the name: an entry that is not ready may have one a killed build left (invalid), or a drop that
+// died between removing the entry and the index (valid, its table's versions since restored or never back).
 async function createPhysicalIndex(c: pg.PoolClient, name: string, entry: Registered): Promise<void> {
-  if ((await isValid(c, name)) === false) {
+  if ((await isValid(c, name)) !== undefined) {
     await c.query(dropLeftoverSql(name));
   }
   await c.query(createIndexSql(name, entry.tbl, entry.spec));
@@ -36,12 +38,17 @@ async function isValid(q: Q, name: string): Promise<boolean | undefined> {
   return rows[0]?.ok;
 }
 
-// Under the lease of its name, `q` outside a transaction, as a concurrent drop needs. An entry whose index was never
-// built (another relation holds its name) has only the entry to remove; the entry is removed only while `lease` still
-// holds the name. False: it does not.
-export async function dropHeldOrphanIndex(q: Q, name: string, lease: Lease): Promise<boolean> {
-  if ((await isValid(q, name)) !== undefined) {
-    await q.query(dropIndexSql(name));
+// Under the lease of its name, `c` outside a transaction, as a concurrent drop needs: the entry is marked not ready, in
+// a transaction that finds its table still without a version, then the index goes, still under the name, and then the
+// entry, in a transaction that finds the table still gone. A drop that fails keeps the entry for its retry; a table that
+// comes back meanwhile keeps its entry, not ready, for its build. An entry whose index was never built (another
+// relation holds its name) has only the entry to remove.
+export async function dropHeldOrphanIndex(c: pg.PoolClient, name: string, lease: Lease): Promise<void> {
+  if (!(await alone(c, () => unmarkedIfOrphan(c, name, lease)))) {
+    return;
   }
-  return deleteHeldEntry(q, name, lease);
+  if ((await isValid(c, name)) !== undefined) {
+    await c.query(dropIndexSql(name));
+  }
+  await alone(c, () => removedIfOrphan(c, name, lease));
 }

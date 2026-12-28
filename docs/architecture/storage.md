@@ -172,7 +172,14 @@ branch and revision. An index job builds each with `create index concurrently` a
   which `create index concurrently` waits for.
 - **Drops.** A revert that removes a table created in its Draft drops that table's indexes after its commit; a purge
   drops the indexes only its branches used after each step's commit; a partial revert, in the call, after its commit.
-  An entry whose index was never built (another relation holds its name) has nothing to drop: only the entry goes.
+  Holding the name, a drop first marks the entry not ready, in a transaction that locks it and finds its table still
+  without a catalog version; then it drops the index; then it removes the entry, in a transaction that locks it and
+  finds the table still gone. A registration that reuses an entry locks it in its own transaction, so a drop either
+  sees the table that came back (an import of the same table) and keeps both, or has marked the entry, which the
+  registration then finds not ready and builds again (a build rebuilds over any index of its name while the entry is
+  not ready), or has removed it, which the registration then makes again. A drop that fails keeps the entry, and its
+  retry drops the index. An entry whose index was never built (another relation holds its name) has nothing to drop:
+  only the entry goes.
 - **Holding a name.** A build and a drop hold the lease of the name under their holder's lease: a job attempt's
   ([jobs.md](jobs.md#workers-leases-and-retries)), or a partial revert's own (`lease`, a `create` option), renewed
   every quarter of it on a connection the call takes before the first drop, waiting at most a quarter of the lease;
@@ -184,7 +191,7 @@ branch and revision. An index job builds each with `create index concurrently` a
   revert or a purge is retried), or the call fails. A builder of a job whose attempt lost the job stops waiting for a name. A partial revert that fails
   so has committed its revert; the indexes it did not drop and their entries stay, for an operator to drop
   ([OPERATIONS.md](../OPERATIONS.md#retention)).
-- **A killed build** leaves an invalid index; the next build drops it first. A build that ends without a valid index
+- **A killed build** leaves an invalid index; the next build drops it first, as it drops any index of its name. A build that ends without a valid index
   (another relation holds the name) is retried, then fails its job, and the index shows `failed`.
 - **Statistics.** A partial index gives the planner no statistics on its expressions, so a build also creates a
   statistics object on each expression it compares; the next `analyze` fills it.

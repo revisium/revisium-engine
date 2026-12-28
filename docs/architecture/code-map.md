@@ -312,15 +312,15 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        under its row lock and lease
       ensure.ts        `ensureIndex`
       listing.ts       `indexesOf`: a table's entries and implicit indexes with their states
-      store/registry.ts the statements on `idx`: registration with the table's `index` job, states, builds pending,
-                       orphans
+      store/registry.ts the statements on `idx`: registration with the table's `index` job (its entries locked),
+                       states, builds pending, orphans and their fenced removal
       held.ts          `holdingIndexName`: the lease of an index name taken (the wait ends once the job is lost), held
                        by `whileHeld` on the renewal's client, the work's statement cancelled and failed once the name
                        is lost
       drops.ts         the orphan drops of a job and of a partial revert's call (its own lease, renewed on a reserved
                        client), each held under its name
-      store/physical.ts the physical index: the build and the orphan drop, the entry marked ready or removed only while
-                       the lease holds the name
+      store/physical.ts the physical index: the build (over any index of its name), the orphan drop (the entry unmarked first, removed last),
+                       the entry marked ready or removed only while the lease holds the name
       store/catalog.ts the catalog reads of `ensureIndex` and of a revert
       ddl.test.ts, entries.test.ts unit tests of the pure parts
     reads/             the query surface: get, list, query, count, search, find, the typed reads plugins get; entry

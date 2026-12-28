@@ -360,17 +360,20 @@ void test('a build that ends after another holder took its index name does not m
   assert.equal((await p.waitJob(job)).state, 'done');
 });
 
-// A purge drops an index after its step's commit. Another holder takes the lease of the index name while the drop
-// waits: the failed try is counted and shown (the step's commit clears neither the tries nor the retry, the drop's
-// success does), so its retries back off; the retry drops the index and the purge ends.
-void test('a purge whose index drop fails counts and shows the try until a drop succeeds; the retry drops the index and the purge ends', async () => {
+// A purge drops an index per step after its commit. Another holder takes the index names while a drop waits: the drop
+// is cancelled, its entry kept, and the failed try is counted and shown (the step's commit clears neither the tries nor
+// the retry, a drop's success does), so its retries back off. The retry's drop waits too, the retry still shown;
+// released, the purge drops both indexes and their entries, and ends.
+void test('a purge whose index drop fails counts and shows the try until a drop succeeds; the purge ends', async () => {
   const p = await library('purge-drop-lost', await engine(DB, SHORT));
   await p.commit('main');
   await p.fork('side', { branch: 'main', at: 'head' });
   await p.createTable('side', 'notes', obj({ text: str, year: num }));
-  const name = nameOf(await uidOf('notes'), yearSpec);
-  const [build] = (await p.patchSchema('side', 'notes', [...declareYear])).pending!;
+  const both = [{ fields: [['year']] }, { fields: [['text']] }];
+  const [build] = (await p.patchSchema('side', 'notes', [{ op: 'add', path: '/x-indexes', value: both }])).pending!;
   await p.waitJob(build);
+  const { names, built, registered } = await indexesOf('notes');
+  const leases = names.map((n) => `index:${n}`);
   await p.deleteBranch('side');
   const release = await dropsHeld();
   let retry: { message: string; count: number };
@@ -379,19 +382,57 @@ void test('a purge whose index drop fails counts and shows the try until a drop 
   try {
     job = (await p.purgeBranch('side', { wait: false })).job!;
     await until('the drop waits for the lock', dropWaits);
-    await takenByAnother([`index:${name}`]);
+    await takenByAnother(leases);
     retry = await retryOf(job);
-    const retried = `select from lease n join lease j on j.holder = n.holder where n.name = $1 and j.name = $2`;
-    const again = async () => (await q(retried, [`index:${name}`, `job:${job}`])).length > 0 && (await dropWaits());
+    const retried = `select from lease n join lease j on j.holder = n.holder where n.name = any($1) and j.name = $2`;
+    const again = async () => (await q(retried, [leases, `job:${job}`])).length > 0 && (await dropWaits());
     await until("the retry's drop waits", again, 5_000);
     shown = (await q('select retry from job where id = $1', [job]))[0].retry;
   } finally {
     await release();
   }
-  assert.equal(retry.message, `the lease index:${name} was lost`);
+  assert.match(retry.message, /^the lease index:ix_\w+ was lost$/);
   assert.ok(retry.count >= 1, 'the failed try was not counted');
   assert.ok(shown, 'the retry was cleared before its drop succeeded');
   await until('the purge ends', async () => !(await q('select from job where id = $1', [job])).length, 20_000);
-  assert.equal((await q('select from idx where name = $1', [name])).length, 0, 'the entry is left');
-  assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, null, 'the index is left');
+  assert.equal(await registered(), 0, 'an entry is left');
+  assert.equal(await built(), 0, 'an index is left');
+});
+
+// A purge picks an orphan entry, then waits for its index name (another holder has it); meanwhile the table's catalog
+// version comes back (as an import restores a table of the same uid). Holding the name, the purge locks the entry and
+// finds the table there again: it keeps the entry and the index.
+void test('a purge whose orphan table comes back before it holds the index name keeps the entry and the index', async () => {
+  const p = await library('purge-restored', await engine(DB, SHORT));
+  await p.commit('main');
+  await p.fork('side', { branch: 'main', at: 'head' });
+  await p.createTable('side', 'notes', obj({ text: str, year: num }));
+  const uid = await uidOf('notes');
+  const name = nameOf(uid, yearSpec);
+  const [build] = (await p.patchSchema('side', 'notes', [...declareYear])).pending!;
+  await p.waitJob(build);
+  const catalog = await q('select to_jsonb(v) as v from ver v where uid = $1', [uid]);
+  await p.deleteBranch('side');
+  await q(`insert into lease values ($1, gen_random_uuid(), now() + interval '1 hour')`, [`index:${name}`]);
+  const { job } = await p.purgeBranch('side', { wait: false });
+  const picked = `select from job where id = $1 and (plan ->> 'indexes')::boolean`;
+  await until('the purge looks for orphans', async () => (await q(picked, [job])).length > 0);
+  await sleep(500); // its next step picks the orphan and waits for the name
+  for (const { v } of catalog) await q('insert into ver select * from jsonb_populate_record(null::ver, $1)', [v]);
+  await q('delete from lease where name = $1', [`index:${name}`]);
+  await until('the purge ends', async () => !(await q('select from job where id = $1', [job])).length, 20_000);
+  assert.equal((await q('select from idx where name = $1', [name])).length, 1, 'the entry was removed');
+  assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, name, 'the index was dropped');
+});
+
+// A drop that died between removing an entry and its index leaves a valid index of the name (here one on another
+// column). A build of the entry registered again rebuilds over it.
+void test('a build over a valid index of its name whose entry is not ready rebuilds it', async () => {
+  const p = await library('build-over-valid', await engine(DB, SHORT));
+  const name = nameOf(await uidOf('books'), yearSpec);
+  await q(`create index ${name} on ver (seq)`);
+  const [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+  assert.equal((await p.waitJob(job)).state, 'done');
+  const [{ def }] = await q('select pg_get_indexdef(to_regclass($1)) as def', [name]);
+  assert.match(def, /year/, 'the index of another column was kept');
 });

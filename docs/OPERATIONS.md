@@ -172,6 +172,15 @@ History grows with every commit. Space comes back only when revisions are remove
 - Files: when no project holds a file key any more, `freed()` lists it; the host deletes the bytes, then calls
   `forgetFreed(keys)`.
 - Request ids are kept until `forgetRequests(before)`; schedule it (for example, keep 30 days).
+- A partial revert whose index drop failed (its call failed after its revert committed) leaves the indexes of the
+  tables it removed, with their registry entries; nothing later drops them. Find them, then drop each one and its entry
+  (`drop index concurrently` runs outside a transaction):
+
+  ```sql
+  select i.name from revisium.idx i where not exists (select from revisium.ver v where v.uid = i.tbl);
+  drop index concurrently if exists revisium.<name>;
+  delete from revisium.idx where name = '<name>' and not exists (select from revisium.ver v where v.uid = tbl);
+  ```
 
 Policy rules and examples: [RETENTION.md](RETENTION.md), [GUIDE-versions.md](GUIDE-versions.md#retention) and [API reference §16](API.md#16-retention).
 

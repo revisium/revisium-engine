@@ -182,7 +182,8 @@ branch and revision. An index job builds each with `create index concurrently` a
   the work's own connection, sent on a connection of its own, so through a pooler it reaches only that statement.
   Either way the work fails once its statement has stopped: the job's try fails (an index job fails after its tries, a
   revert or a purge is retried), or the call fails. A builder of a job whose attempt lost the job stops waiting for a name. A partial revert that fails
-  so has committed its revert; the indexes it did not drop and their entries stay.
+  so has committed its revert; the indexes it did not drop and their entries stay, for an operator to drop
+  ([OPERATIONS.md](../OPERATIONS.md#retention)).
 - **A killed build** leaves an invalid index; the next build drops it first. A build that ends without a valid index
   (another relation holds the name) is retried, then fails its job, and the index shows `failed`.
 - **Statistics.** A partial index gives the planner no statistics on its expressions, so a build also creates a

@@ -101,7 +101,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         pool.ts        the pool: a statement sent to it runs in a transaction of its own; clients within a bounded wait
         pool.test.ts   unit test of a pair checkout that fails halfway
         backends.ts    `cancelStatement`: the protocol's cancel request for a client's statement, on a connection of its
-                       own, within a bound; `releaseClient` (discarded when a cancel for it did not settle)
+                       own, within a bound; `refusedOnceAborted` (a client's statements refused once a signal aborts);
+                       `closeConnection`; `releaseClient` (discarded when a cancel for it did not settle)
         backends.test.ts unit tests of a cancel a stalled proxy never answers or resets
         point.ts       `point`: a branch or a revision of a project as a point
         locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock, the
@@ -188,9 +189,16 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       kinds.ts         KINDS: the one table of kind traits: lane, step kind, cancellable, guarded, listed; KindName,
                        StepKindName
       states.ts        the unfinished states, the tries before a job fails
-      worker.ts        class Worker: the loop, the lanes taking turns, the idle wait, `hold` (init), stop
+      worker.ts        class Worker: two lanes, the jobs (Draft and upkeep taking turns) and the index builds (one at a
+                       time); `hold` (reset), stop
+      lane.ts          class Lane: a loop of turns, the idle wait, the end of a turn, `hold`, stop (a turn still running
+                       after the bound is told to stop)
+      stop.ts          `stoppable`: a build attempt's step ended by close: its statements refused, the one in flight
+                       cancelled, its connection closed when the cancel is not answered, a failure it caused told
+                       apart as `Stopped`; `NEVER`; unit test stop.test.ts
       attempt.ts       one attempt at a job: its two clients (work, renewal) taken within a quarter of the lease, its
-                       lease held while it runs, a failure retried or failing the job
+                       lease held while it runs, a failure retried or failing the job, a stopped attempt's try given
+                       back
       renewal.ts       the heartbeat; `withRenewer` (a client for a lease's renewals, taken within a quarter of it);
                        `whileHeld` (one lease name renewed on that client, the work interrupted and failed once the name
                        is lost)
@@ -203,8 +211,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       control.ts       the jobs API of an engine: wait, a call's operation, cancel, a purge's end, the job list, one job
       info.ts          a job as `JobInfo`: its public state and phase, its progress; unit test info.test.ts
       store/queue.ts   a new job, a keyed job's quiet spell, the finished jobs pruned, a full revert's job, a job removed
-      store/worker.ts  the pick (lanes from KINDS), the claim of a try, the job taken and locked, failure and retry, a
-                       job saved, a step saved, a job done
+      store/worker.ts  the picks (lanes from KINDS; the index builds apart), the claim of a try and its undoing (try, start), the
+                       job taken and locked, failure and retry, a job saved, a step saved, a job done
       store/views.ts   what callers see: a job's end and kind, cancel, the job rows (`JobRow`), table names
       store/guards.ts  the guard table's reads, the first unfinished job that is not upkeep
       store/literals.ts kinds by trait and the unfinished states as SQL literals

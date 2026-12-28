@@ -14,7 +14,7 @@ export type {
   Resolution,
   RowChange,
 } from './changes.ts';
-export type { Admin, AdminBase, Engine, EngineBase, Plugin } from './engine.ts';
+export type { Admin, AdminBase, CloseOptions, Engine, EngineBase, Plugin } from './engine.ts';
 export { EngineError, FIRST_N, type ErrorCode } from './errors.ts';
 export type { ApplyOptions, ApplyResult, JobInfo, JobsOptions } from './jobs.ts';
 export type { Project, ProjectBase } from './project.ts';

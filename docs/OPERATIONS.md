@@ -61,17 +61,22 @@ port 6543, Neon's pooled endpoint), as well as directly:
   that refuses it leaves the work to end on its own, and what it then writes is refused (the lease is checked there).
   The exchange waits at most a quarter of `lease`; one that does not settle by then is dropped, and the work's
   connection is closed after the work instead of going back to the pool, as the cancel may still land on it; so is
-  one whose cancel connection failed after the request was sent.
+  one whose cancel connection failed after the request was sent;
+- set `client_connection_check_interval` (for example `10s`) on the engine's role or database (`alter role … set`,
+  `alter database … set`): PostgreSQL does not see a dead client while its statement waits for a lock, so an index
+  build of a worker that died goes on, holding its lock on `ver`; with the setting the server ends it within seconds.
+  The engine does not set it. Limit: without it, the worker that takes over the job waits behind the dead worker's
+  build until that build ends.
 
 Checked: the test suite passes through PgBouncer 1.26 in transaction mode, except two tests skipped there:
 - "a build whose lease renewal fails …" (`test/special/index-leases.test.ts`): it fails the renewal by terminating its
   idle backend, which a pooler hides from the client;
 - "a partial revert whose lease renewal fails …" (`test/special/indexes.test.ts`): it fails the renewal the same way.
 
-Pool size: one connection per concurrent call, plus two for the worker: one for a job's claim, its step, a failure and
-the work after the step's commit, and one for its lease renewal. An attempt takes both before it claims its job,
-waiting at most a quarter of `lease`; with either missing it gives back the other, and the job waits for the next
-turn. A partial revert that drops indexes holds two: the drop's and its lease renewal's, which it waits for at most a
+Pool size: one connection per concurrent call, plus four for the worker, two for each of its lanes (jobs, index
+builds): one for a job's claim, its step, a failure and the work after the step's commit, and one for its lease
+renewal. An attempt takes both before it claims its job, waiting at most a quarter of `lease`; with either missing it
+gives back the other, and the job waits for the next turn. A partial revert that drops indexes holds two: the drop's and its lease renewal's, which it waits for at most a
 quarter of `lease` and without which it fails before any drop. A terminated backend fails the call that used it, never the process.
 
 Options for the worker's connections:
@@ -86,8 +91,10 @@ Options for the worker's connections:
 Jobs (migrations, bulk changes, recomputes, index builds, imports, squash, purge, and the background seal after each
 commit) run inside the library:
 
-- Each engine instance runs **one worker loop** (`create(..., { worker: true })`, the default). It polls the job table
-  every **250 ms** when idle and works without pause while there is work. A caller that waits for a job wakes it at once.
+- Each engine instance runs **one worker** (`create(..., { worker: true })`, the default) with two loops: one for the
+  jobs, one for the index builds, one build at a time, so a build that runs for minutes holds back no other job. Each
+  loop polls the job table every **250 ms** when idle and works without pause while there is work. A caller that
+  waits for a job wakes them at once.
 - **Several instances** may point at one database: every worker takes jobs from the same table; a lease makes sure one
   attempt of a job runs at a time, so instances share the queue safely. Jobs of one branch run in order;
   jobs of different branches interleave, and branch jobs and upkeep (seal, squash) take turns.
@@ -99,7 +106,9 @@ commit) run inside the library:
   its default in [Limits](API.md#limits); a heartbeat renews it every quarter of that). A step commits only while its worker still holds the
   lease. A step that keeps failing fails the job after a few
   tries; a refusal fails it at once and cleans its rows.
-- **`close()`** stops the worker after its current step and closes the pool. Call it on shutdown.
+- **`close()`** stops the worker after its current step and closes the pool. Call it on shutdown. An index build in
+  flight gets up to `close({ timeout })` (default: `lease`) to end; then it is cancelled by the protocol's cancel
+  request, and its job waits for any worker without a try counted. Give the process at least that long to stop.
 - Serverless databases that scale to zero (Neon) are kept awake by the 250 ms poll; the worker does not back off when
   idle yet.
 - `reset()` must not run while other engine instances use the database; `init()` may.

@@ -123,7 +123,9 @@ It waits for the writers in flight; later writers wait behind it. A timeout is r
 | `owner` | a module that owns tables (the audit module's `cut`) | upkeep | no | no |
 
 - **Lanes.** Jobs of one branch and one lane run one at a time, in order. Draft jobs and upkeep jobs of a branch run
-  side by side. An index job neither waits for nor holds back any other job.
+  side by side. An index job runs in the worker's build lane: it neither waits for nor holds back any other job.
+  Limit: a full revert that drops an index waits in its job turn for that index name while a build holds it, so
+  until the build ends no other job of that instance's job lane runs.
 - **Without a generation.** `squash`, `purge`, `seal` and `owner` are step kinds: one call per transaction until done,
   with phase `step`. A seal or squash step runs 1,000-row chunks for about 200 ms. An index job builds each unready
   index of its table concurrently, outside a transaction, then ends. It ends under its row lock only when no index
@@ -159,10 +161,19 @@ An index build, a squash, a seal and owner upkeep refuse nothing: commit and rev
 
 - Every engine instance runs a worker unless created with `{ worker: false }`; `workerUrl` gives it a pool of its own.
   Instances share one queue in the database, and all job state is in the job row.
-- A worker runs one step of one job per turn and alternates Draft and upkeep jobs. With nothing to do it waits 250 ms.
+- A worker has two lanes, each running one attempt at a time. The job lane runs one step of one job per turn and
+  alternates Draft and upkeep jobs; the build lane runs index jobs, one build at a time per instance (the lease of the
+  index name orders builders across instances). With nothing to do, a lane waits 250 ms.
 - An attempt takes two connections before it claims a job, waiting at most a quarter of the lease for both: one for
   the claim, the step, a failure and the work after the step's commit, one for the renewals; with either missing it
-  gives back the other, the worker's turn ends and the job waits for the next one.
+  gives back the other, the lane's turn ends and the job waits for the next one. A worker with both lanes busy holds
+  four.
+- `close()` lets the job lane end its step. An index build may end within the close's `timeout` (default: the lease);
+  then its attempt stops, wherever it is (waiting for the name, or in its build): it sends no further statement, its
+  statement in flight is cancelled, and a cancel not answered within a quarter of the lease closes its connection.
+  A failure the stop caused (a statement refused, cancelled, or cut by the closed connection) undoes its claim (the
+  try charged for it, and the start of a job it began): the job waits for any worker, `queued`, as before it. Any
+  other failure counts as a failed try.
 - An attempt holds a lease on its job (`lease`, default in [Limits](../API.md#limits)), renewed every quarter of it. The
   claim locks the job row before the lease, as a step does, and skips a job whose row a step holds. Expiry only
   permits a takeover: a lapsed lease may be taken by another worker's claim, and until one takes it, the step that

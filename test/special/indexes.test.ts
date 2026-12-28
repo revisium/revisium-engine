@@ -424,7 +424,8 @@ void test(
       await until('the drop waits for the lock', dropWaits);
       const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
       where datname = current_database() and state = 'idle' and query ~ '^\\s*update \\S*lease\\S* set until'
-        and query_start > (select query_start from pg_stat_activity where query ilike 'drop index concurrently%')`;
+        and query_start > (select query_start from pg_stat_activity
+          where datname = current_database() and query ilike 'drop index concurrently%')`;
       await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
       await sleep(500); // two renewals: the next one fails
     } finally {

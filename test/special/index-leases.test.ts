@@ -249,7 +249,8 @@ void test(
       await until('the build waits', buildWaits);
       const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
         where datname = current_database() and state = 'idle' and query ~ '^\\s*update \\S*lease\\S* set until'
-          and query_start > (select query_start from pg_stat_activity where query ilike 'create index concurrently%')`;
+          and query_start > (select query_start from pg_stat_activity
+            where datname = current_database() and query ilike 'create index concurrently%')`;
       await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
       error = await retriedWith(job);
       assert.equal(await buildWaits(), false, 'the build was not cancelled');

@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import type { CloseOptions } from '../foundation/types/index.ts';
 import { ENGINE, FORMAT, createSchema, dropSchema, setupLock, stamps } from '../foundation/db/index.ts';
 import { upgradeOwners, type firstUse } from '../runtime/plugin-host/index.ts';
 import type { Worker } from '../runtime/jobs/index.ts';
@@ -45,8 +46,8 @@ export function lifecycle({ db, jobs, worker, checked }: Running, parts: Parts) 
       });
     },
 
-    async close() {
-      await worker.stop();
+    async close(o: CloseOptions = {}) {
+      await worker.stop(o.timeout);
       await db.end();
       if (jobs !== db) {
         await jobs.end();

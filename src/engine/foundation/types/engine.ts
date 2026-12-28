@@ -18,12 +18,15 @@ export interface AdminBase<A = unknown, R = unknown> extends Omit<ProjectBase<A>
   purgeProject(name: string, opts?: Wait): Promise<Operation>;
 }
 
+// `timeout` (ms): how long close() waits for a running index build before it cancels it.
+export type CloseOptions = { timeout?: number };
+
 export type Engine<A = unknown, R = unknown> = EngineBase<A, R> & Rooted<A, R>;
 
 export interface EngineBase<A = unknown, R = unknown> extends AdminBase<A, R> {
   init(): Promise<void>;
   reset(): Promise<void>;
-  close(): Promise<void>;
+  close(opts?: CloseOptions): Promise<void>;
 }
 
 export interface Plugin {

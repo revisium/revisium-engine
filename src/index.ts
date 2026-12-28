@@ -19,6 +19,7 @@ export type {
   Cast,
   Change,
   ChangeSetInfo,
+  CloseOptions,
   CommitOptions,
   CompareOptions,
   DefinitionArgs,

@@ -93,7 +93,7 @@ the job has ended (same result and refusals as a direct call); with `{ wait: fal
 `job(id)` (its kind, the method that started it; state, rows scanned, estimate, ETA). Jobs a write starts on the side
 (index builds, big recomputes) are never waited for; the write names them in `pending`.
 
-Every engine instance runs one worker loop that takes jobs from the database. Several instances share the queue: one
+Every engine instance runs one worker that takes jobs from the database, with index builds in a loop of their own. Several instances share the queue: one
 worker at a time holds a job, and another takes it when the holder stops renewing its lease. Details:
 [OPERATIONS.md](OPERATIONS.md).
 

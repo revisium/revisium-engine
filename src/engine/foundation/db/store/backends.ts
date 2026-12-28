@@ -39,6 +39,25 @@ export function cancelStatement(c: pg.PoolClient, ms: number): Promise<void> {
   });
 }
 
+// Every statement on `c` refused with `refusal()` once `signal` has aborted, before it is sent, until the returned
+// function restores `c`.
+export function refusedOnceAborted(c: pg.PoolClient, signal: AbortSignal, refusal: () => Error): () => void {
+  const send = c.query;
+  c.query = ((...args: unknown[]) =>
+    signal.aborted
+      ? Promise.reject(refusal())
+      : (send as (...a: unknown[]) => unknown).apply(c, args)) as typeof c.query;
+  return () => {
+    c.query = send;
+  };
+}
+
+// The connection of `c` closed at once: its statement in flight fails, and `c` is discarded when it is released.
+export function closeConnection(c: pg.PoolClient): void {
+  unsettled.add(c);
+  (c as unknown as { connection: { stream: { destroy(): void } } }).connection.stream.destroy();
+}
+
 // `c` back to its pool, or discarded when a cancel sent for it may still land.
 export const releaseClient = (c: pg.PoolClient) => c.release(unsettled.has(c));
 

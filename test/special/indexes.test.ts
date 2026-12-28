@@ -352,6 +352,25 @@ void test('a revert whose index drop fails drops them on the retry: no index of 
   assert.equal(await registered(), 0, 'a registry entry of the reverted table is left');
 });
 
+// A purge drops the indexes only its branches used as a revert does: an entry whose index was never built (a table
+// holds its name) loses only the entry, and the purge ends.
+void test('a purge of a branch whose index was never built, its name taken, removes the entry and ends', async () => {
+  const p = await library('purged-taken');
+  await p.commit('main');
+  await p.fork('side', { branch: 'main', at: 'head' });
+  await p.createTable('side', 'notes', obj({ text: str, year: num }));
+  const name = nameOf(await uidOf('notes'), yearSpec);
+  await q(`create table "${name}" (x int)`);
+  await p.patchSchema('side', 'notes', [{ op: 'add', path: '/x-indexes', value: [{ fields: [['year']] }] }]);
+  await until('the build ended', () => buildEnded(name));
+  await p.deleteBranch('side');
+  const { job } = await p.purgeBranch('side', { wait: false });
+  await until('the purge ends', async () => !(await q('select from job where id = $1', [job])).length, 20_000);
+  assert.equal((await q('select from idx where name = $1', [name])).length, 0, 'the entry of the taken name is left');
+  assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, name, 'the table holding the name is gone');
+  await q(`drop table "${name}"`);
+});
+
 // The type `indexes` returns, checked by tsc: the search entry has no fields, so a reader narrows before reading them.
 export const fieldsOf = (i: IndexInfo) =>
   // @ts-expect-error a search entry has no fields

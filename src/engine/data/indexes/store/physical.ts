@@ -57,7 +57,7 @@ async function isValid(q: Q, name: string): Promise<boolean | undefined> {
 }
 
 /** `q` is outside a transaction, as a concurrent drop needs. */
-export async function dropIndex(q: Q, name: string): Promise<void> {
+async function dropIndex(q: Q, name: string): Promise<void> {
   await q.query(dropIndexSql(name));
   await deleteEntry(q, name);
 }
@@ -71,19 +71,21 @@ export async function dropOrphanIndexes(
   const c = await db.connect();
   try {
     for (let name = await orphanIndex(c, tables); name; name = await orphanIndex(c, tables)) {
-      const orphan = name;
-      await holdingLease(c, orphan, lease, () => dropOrphan(c, orphan));
+      await dropOrphanIndex(c, name, lease);
     }
   } finally {
     c.release();
   }
 }
 
-// An entry whose index was never built (another relation holds its name) has only the entry to remove.
-async function dropOrphan(q: Q, name: string): Promise<void> {
-  if ((await isValid(q, name)) === undefined) {
-    await deleteEntry(q, name);
-    return;
-  }
-  await dropIndex(q, name);
+// Under the name's lease. An entry whose index was never built (another relation holds its name) has only the entry to
+// remove.
+export async function dropOrphanIndex(q: Q, name: string, lease: Lease): Promise<void> {
+  await holdingLease(q, name, lease, async () => {
+    if ((await isValid(q, name)) === undefined) {
+      await deleteEntry(q, name);
+      return;
+    }
+    await dropIndex(q, name);
+  });
 }

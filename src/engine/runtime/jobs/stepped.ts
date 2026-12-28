@@ -6,11 +6,11 @@ import { saveStep } from './store/worker.ts';
 // committed before its first step reads Head, and a commit's queued run of the same key goes behind it.
 export const stepHandler =
   (kind: StepKind): JobHandler =>
-  async (c, job) => {
+  async (c, job, lease) => {
     if (job.state === 'new') {
       await fence(c, job.branch, SHORT);
     }
-    const out = job.state !== 'new' && (await kind.step(c, job));
+    const out = job.state !== 'new' && (await kind.step(c, job, lease));
     await saveStep(c, job, out === true);
     if (typeof out === 'function') {
       return out;

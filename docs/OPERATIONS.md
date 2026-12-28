@@ -68,10 +68,10 @@ Checked: the test suite passes through PgBouncer 1.26 in transaction mode, excep
   idle backend, which a pooler hides from the client;
 - "a partial revert whose lease renewal fails …" (`test/special/indexes.test.ts`): it fails the renewal the same way.
 
-Pool size: one connection per concurrent call, plus two for the worker: one for a job's claim, its step, a failure and
-the work after the step's commit, and one for its lease renewal. An attempt takes both before it claims its job,
-waiting at most a quarter of `lease`; with either missing it gives back the other, and the job waits for the next
-turn. A partial revert that drops indexes holds two: the drop's and its lease renewal's, which it waits for at most a
+Pool size: one connection per concurrent call, plus four for the worker, two for each of its lanes (jobs, index
+builds): one for a job's claim, its step, a failure and the work after the step's commit, and one for its lease
+renewal. An attempt takes both before it claims its job, waiting at most a quarter of `lease`; with either missing it
+gives back the other, and the job waits for the next turn. A partial revert that drops indexes holds two: the drop's and its lease renewal's, which it waits for at most a
 quarter of `lease` and without which it fails before any drop. A terminated backend fails the call that used it, never the process.
 
 Options for the worker's connections:
@@ -86,8 +86,10 @@ Options for the worker's connections:
 Jobs (migrations, bulk changes, recomputes, index builds, imports, squash, purge, and the background seal after each
 commit) run inside the library:
 
-- Each engine instance runs **one worker loop** (`create(..., { worker: true })`, the default). It polls the job table
-  every **250 ms** when idle and works without pause while there is work. A caller that waits for a job wakes it at once.
+- Each engine instance runs **one worker** (`create(..., { worker: true })`, the default) with two loops: one for the
+  jobs, one for the index builds, one build at a time, so a build that runs for minutes holds back no other job. Each
+  loop polls the job table every **250 ms** when idle and works without pause while there is work. A caller that
+  waits for a job wakes them at once.
 - **Several instances** may point at one database: every worker takes jobs from the same table; a lease makes sure one
   attempt of a job runs at a time, so instances share the queue safely. Jobs of one branch run in order;
   jobs of different branches interleave, and branch jobs and upkeep (seal, squash) take turns.

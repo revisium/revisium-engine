@@ -18,30 +18,26 @@ const buildsEnded = async () => !(await q(`select from job where kind = 'index' 
 const stateOf = async (job: string) => (await q('select state from job where id = $1', [job]))[0].state;
 
 // docs/architecture/jobs.md: an index job neither waits for nor holds back any other job.
-void test(
-  'a build that waits for a snapshot does not hold back a migration of another project',
-  { todo: 'a build runs inside the worker turn, so every other job of that worker waits for the build' },
-  async () => {
-    const root = await engine(DB, SHORT);
-    const p = await library('close-build-busy', root, 0, obj({ title: str, year: num }));
-    await root.createProject('close-build-other', { tables: { notes: obj({ text: str }) } });
-    const other = await root.project('close-build-other');
-    const release = await holdSnapshot();
-    try {
-      await p.patchSchema('main', 'books', [...declareYear]);
-      await until('the build waits', buildWaits);
-      const { job } = await other.patchSchema(
-        'main',
-        'notes',
-        [{ op: 'add', path: '/properties/n', value: { type: 'number', default: 0 } }],
-        { wait: false },
-      );
-      await until('the migration ends while the build waits', async () => (await stateOf(job!)) === 'done', 5_000);
-    } finally {
-      await release();
-    }
-  },
-);
+void test('a build that waits for a snapshot does not hold back a migration of another project', async () => {
+  const root = await engine(DB, SHORT);
+  const p = await library('close-build-busy', root, 0, obj({ title: str, year: num }));
+  await root.createProject('close-build-other', { tables: { notes: obj({ text: str }) } });
+  const other = await root.project('close-build-other');
+  const release = await holdSnapshot();
+  try {
+    await p.patchSchema('main', 'books', [...declareYear]);
+    await until('the build waits', buildWaits);
+    const { job } = await other.patchSchema(
+      'main',
+      'notes',
+      [{ op: 'add', path: '/properties/n', value: { type: 'number', default: 0 } }],
+      { wait: false },
+    );
+    await until('the migration ends while the build waits', async () => (await stateOf(job!)) === 'done', 5_000);
+  } finally {
+    await release();
+  }
+});
 
 void test(
   'close() during a build that waits for a snapshot resolves within the lease; another worker builds the index',

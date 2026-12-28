@@ -14,6 +14,8 @@ export const STEPS = list(kindsWith((t) => t.stepped));
 
 export const UPKEEP = list(kindsWith((t) => t.lane === 'upkeep'));
 
+export const APART = list(kindsWith((t) => t.lane === 'apart'));
+
 export const UPKEEP_KINDS = array(kindsWith((t) => t.lane === 'upkeep'));
 
 export const FIXED = list(kindsWith((t) => !t.cancellable));

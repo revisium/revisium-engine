@@ -2,7 +2,7 @@ import sql, { empty, raw } from 'sql-template-tag';
 import { type Q, constant, keyword } from '../../../foundation/db/index.ts';
 import type { Job } from '../types.ts';
 import { TRIES } from '../states.ts';
-import { OPEN, STEPS, UPKEEP } from './literals.ts';
+import { APART, OPEN, STEPS, UPKEEP } from './literals.ts';
 import { jobLease, taking, type Lease } from './leases.ts';
 
 // A retry waits a second per failed try, up to this.
@@ -11,25 +11,33 @@ const LONGEST_WAIT = raw(`interval '60s'`);
 // The transaction it runs in commits without waiting for the flush.
 const ASYNC = sql`select set_config('synchronous_commit', 'off', true)`;
 
-// Each job behind the earlier ones of its branch and lane, after the job served `last`, the lanes taking turns; an
-// index job outside that order.
+// Each job behind the earlier ones of its branch and lane, after the job served `last`, the lanes taking turns; index
+// builds are the build lane's.
 export const pickStatement = (last: string, draftFirst: boolean) => sql`
   select id
   from job j
-  where state in ${OPEN} and retry_at <= now()
-    and (
-      kind = 'index'
-      or not exists (
-        select from job o
-        where o.branch = j.branch and o.id < j.id and o.state in ${OPEN} and o.kind <> 'index'
-          and (o.kind in ${UPKEEP}) = (j.kind in ${UPKEEP})
-      )
+  where state in ${OPEN} and retry_at <= now() and kind not in ${APART}
+    and not exists (
+      select from job o
+      where o.branch = j.branch and o.id < j.id and o.state in ${OPEN} and o.kind not in ${APART}
+        and (o.kind in ${UPKEEP}) = (j.kind in ${UPKEEP})
     )
   order by (kind in ${UPKEEP}) = ${draftFirst}, id <= ${last}, id
   limit 50`;
 
 export const pick = async (q: Q, last: string, draftFirst: boolean) =>
   (await q.query(pickStatement(last, draftFirst))).rows as { id: string }[];
+
+// The index builds in the order they were queued, after the one served `last`.
+export const pickBuild = async (q: Q, last: string) =>
+  (
+    await q.query(sql`
+      select id from job
+      where state in ${OPEN} and retry_at <= now() and kind in ${APART}
+      order by id <= ${last}, id
+      limit 50
+    `)
+  ).rows as { id: string }[];
 
 // False: another attempt holds the job, or its step. The job row is locked before the lease, as a step locks them, and
 // skipped when a step holds it.

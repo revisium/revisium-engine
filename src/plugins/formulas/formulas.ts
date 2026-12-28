@@ -294,8 +294,8 @@ const reads = async (ctx: Ctx): Promise<ReadEdge[]> =>
   ((w) => graph(w).uses.map(({ table, read }) => edgeOf(w, table, read.legs!)))(await worldOf(ctx));
 
 // What the library is given outside the row: a fetched row's data with a failedRead at each place its note lists and
-// its id in its system id fields; the referrers in creation order (then id), or by the field asked for (equal ones in
-// creation order, rows without a value last); more than CAP fail the read.
+// its id in its system id fields; the referrers in creation order (created, then uid), or by the field asked for (rows
+// without a value first, equal ones in creation order); more than CAP fail the read.
 const backKey = (table: string, link: string, uid: string) => JSON.stringify([table, link, uid]);
 function rowData(w: World, table: string, g: any): unknown {
   if (!g) return null;
@@ -309,13 +309,33 @@ function rowData(w: World, table: string, g: any): unknown {
     if (n.path && !n.path.includes('*') && n.schema[SYS] === 'id') at(n.path, g.id);
   return data;
 }
-const rank = (v: unknown) => (v === null || v === undefined ? 1 : 0);
-const before = (a: any, b: any) => rank(a) - rank(b) || (rank(a) ? 0 : a < b ? -1 : a > b ? 1 : 0);
+const failedAt = (g: any, keys: (string | number)[]) =>
+  (g.note?.[KEYWORD]?.errors ?? []).some((e: any) => same(e.path, keys));
+const isEmpty = (v: unknown) => v === null || v === undefined;
+// Text by code point, as the language compares it: a surrogate half ranks after every other code unit.
+const unitRank = (unit: number) => (unit >= 0xd800 && unit <= 0xdfff ? unit + 0x10000 : unit);
+function compareTexts(a: string, b: string) {
+  let i = 0;
+  while (i < a.length && i < b.length && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+  if (i === a.length || i === b.length) return Math.sign(a.length - b.length);
+  return Math.sign(unitRank(a.charCodeAt(i)) - unitRank(b.charCodeAt(i)));
+}
+function before(a: any, b: any) {
+  if (isEmpty(a) || isEmpty(b)) return Number(!isEmpty(a)) - Number(!isEmpty(b));
+  if (typeof a === 'string' && typeof b === 'string') return compareTexts(a, b);
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+// Each referrer as the formula sees it, with its sort key once: the value it reads there (a system id is filled, a
+// failed field has no value).
 function referrersData(w: World, m: Extract<Mark, { back: string }>, rows: any[]) {
   if (rows.length > CAP) return failedRead({ reason: 'limit', cap: CAP });
-  const bySort = (a: any, b: any) => (m.sort ? before(a.data?.[m.sort], b.data?.[m.sort]) : 0);
-  const sorted = [...rows].sort((a, b) => bySort(a, b) || before(a.created, b.created)); // stable: rows come in id order
-  return sorted.map((g) => rowData(w, m.back, g));
+  const seen = rows.map((g) => {
+    const data = rowData(w, m.back, g) as any;
+    const key = m.sort === undefined || failedAt(g, [m.sort]) ? undefined : data?.[m.sort];
+    return { data, key, created: g.created, uid: g.uid };
+  });
+  seen.sort((a, b) => before(a.key, b.key) || before(a.created, b.created) || before(a.uid, b.uid));
+  return seen.map((r) => r.data);
 }
 // Evaluates the rows until nothing they read is lacking: each round fetches what the one before asked for. A row is
 // evaluated again only when it lacked something; the answers of one call are made once and given to every row.

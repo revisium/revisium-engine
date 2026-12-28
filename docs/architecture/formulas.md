@@ -58,7 +58,10 @@ types, orders and computes the formulas of a row and renames what they read. The
   null link, or a row not there, reads null. The link value itself is no value; the linked row's id is read through a
   `builtin:id` system field of its table. A pair cannot be read.
 - **`@referrers(<table>.<link>)`** are the rows of `<table>` whose top-level link `<link>` holds this row, in creation
-  order, then by id. Capped per row ([Limits](../API.md#limits)): over that, the read fails (`limit`), never a partial value. No hop from a
+  order (by `createdAt`; rows created by one call come in a fixed order): `[0]` is the first created, `[-1]` the last.
+  Sorted by a field (`@referrers(<table>.<link>, <field>)`), by the value the formula reads there (a `builtin:id`
+  field holds the row's id; a failed formula field has no value; texts by Unicode code point, as the language compares
+  them): rows without a value come first and equal ones stay in creation order, so `[-1]` is the last real value. Capped per row ([Limits](../API.md#limits)): over that, the read fails (`limit`), never a partial value. No hop from a
   referrer.
 - The library's own limits apply; a failed read is a reason like any other (below).
 
@@ -142,6 +145,8 @@ a process ([Limits](../API.md#limits)); past that, the oldest goes and is built 
 3. Dependants: up to the in-call limit ([Limits](../API.md#limits)) recomputed in the call; one more starts a recompute job, which ends with the same values and notes.
 4. Formulas follow migrations by node identity: moved fields are rewritten, a new field under an old name is not.
 5. No cycle is ever stored: a save that would make one, in a table or across tables, is refused.
+6. `@referrers(…)` come in creation order, and a rename keeps every row in its place; sorted by a field, rows without a
+   value come first.
 
 ## Limits
 

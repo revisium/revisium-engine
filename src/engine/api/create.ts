@@ -39,6 +39,7 @@ export function create<const P extends readonly Plugin[] = [], Rec extends Recor
   plugins?: P,
   o: Options<Rec> = {},
 ): Typed<P, Rec> {
+  const hook = hostHook(o);
   const db = pool(databaseUrl);
   const jobs = o.workerUrl ? pool(o.workerUrl) : db;
   const parts = compose(db, [...(plugins ?? [])], o.audit);
@@ -51,9 +52,18 @@ export function create<const P extends readonly Plugin[] = [], Rec extends Recor
     { on: o.worker ?? true, lease: o.lease ?? LEASE, ready: checked.ready },
   );
   const work = control(db, worker, (fn) => writeTransaction(db, fn), kinds);
-  const core = { ...parts, work, scanLimit: o.scanLimit ?? SCAN_LIMIT, admit: admission(checked, o.admit) };
+  const core = { ...parts, work, scanLimit: o.scanLimit ?? SCAN_LIMIT, admit: admission(checked, hook) };
   const handle = scoped(core, DEFAULT, 'default', admin(core));
   return Object.assign(handle, lifecycle({ db, jobs, worker, checked }, parts)) as Typed<P, Rec>;
+}
+
+// Read once, before anything starts, and called on the options it came with, as a method of them.
+function hostHook(o: { admit?: Hook }): Hook | undefined {
+  const admit = o.admit;
+  if (!admit) {
+    return undefined;
+  }
+  return (call) => admit.call(o, call);
 }
 
 // Every call: the stamps checked (once), then the host's hook.

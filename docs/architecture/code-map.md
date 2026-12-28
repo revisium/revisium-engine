@@ -77,8 +77,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       places.ts        where a document uses a ref (`refsIn`, `places`, `refPaths`), a definition op placed (`placed`)
       stored.ts        x-sys projection (`projected`), the stored view, columns
       refusals.ts      `invalid`: the `invalid_data` refusal of a document
-      identity.test.ts, walk.test.ts
-                       unit tests of the identity rule and the walk over definitions
+      identity.test.ts, walk.test.ts, chains.test.ts
+                       unit tests of the identity rule, the walk over definitions, long chains of refs
     db/                PostgreSQL access: the pool, the plain transaction, savepoints, advisory locks, safe SQL pieces,
                        the schema and its format stamps; entry index.ts (re-exports only)
       types.ts         Point, Scope, Q, Stored, Put: types only

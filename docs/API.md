@@ -181,7 +181,8 @@ Exported by `@revisium/engine` as `create` (also its default export); the packag
 - `worker` (default `true`): this instance runs a worker that takes jobs (§10). `false`: it only serves calls; some
   process must run a worker, or jobs never finish and committed versions are never sealed (reads stay correct, slower).
 - `scanLimit` (default in [Limits](#limits)): a table with more versions is "big" (§8).
-- `admit`: the host's hook (§17).
+- `admit`: the host's hook (§17), read once by `create` and called as a method of `options`: replacing it later
+  changes nothing.
 - `workerUrl`: a connection string for this instance's worker (jobs, index builds); default: `databaseUrl`.
 - `lease` (ms, default in [Limits](#limits)): how long a job stays with a worker that stopped renewing it (its process died); then
   another worker takes it.
@@ -677,8 +678,12 @@ report is `job(id).result` once done.
 
 ### Migration log
 Every saved step is logged on the table (and definition): `{ g, ops, loss? }` with the ops as the rows took them, node
-ids, reference conversions (`encode` / `decode`) and `derived` markers (`{ op: 'derived', path, on, was? }`: a field
-became or stopped being a formula; `was` is its use as written). Ops, the dry-run report, `history` and `compare` carry
+ids, reference conversions and `derived` markers. `g` is an opaque id of the step, the same on every table one step
+changes; `loss` counts the rows whose pending values the step erased with consent (`allowLoss`). `encode`
+(`{ op: 'encode', path, target }`) converts the references at `path` from names to the stored identities of rows of the
+table whose uid is `target`; `decode` (`{ op: 'decode', path }`) converts them back to names. `derived`
+(`{ op: 'derived', path, on, was? }`): a field became (`on: true`) or stopped being a formula; `was` is its use as
+written. Ops, the dry-run report, `history` and `compare` carry
 nodes as written: an `add` of a link holds its use, never the node it stands for; an op inside a recursive local definition also
 carries `under` (the length of the path where the recursion starts) and `every` (its steps, repeated at any depth).
 Table `history` returns it as `log`; `compare` returns it as `steps` (§9); merge replays it. A package holds no log:
@@ -1324,7 +1329,7 @@ calls `upload`.
 
 ### `apply(branch, dir, digest, { rowsOf?, mirror?, dry?, cast?, wait? }) → Operation<ApplyResult>`
 Loads a package into a project with content whose Draft has no change at all (an edit and its undo count: `invalid_state`,
-revert first).
+revert first). The package is always `dir` and `digest` as given: members of those names in the options are ignored.
 - **Matching**: tables, definitions and rows by identity first (a target that got its content from this source: renames
   are followed), else by name (table by name, field by its place in the schema, row by id: the target keeps its own
   identity and `createdAt`), else new.

@@ -360,3 +360,20 @@ function withoutTable(pkg: { dir: string }, to: string, table: string) {
   writeFileSync(join(dir, 'manifest.json'), text);
   return { e: { dir, digest: digest(text) }, m: undefined };
 }
+
+// The package is the positional `dir` and `digest`: members of those names in the options do not replace them.
+chain('apply: the positional package wins over a dir and digest in the options', [
+  project('publisher'),
+  table('books', obj({ title: str })),
+  put('books', 'war-and-peace', { title: 'War and Peace' }),
+  commit({ label: 'first-edition' }),
+  exportTo(rev('first-edition'), 'first-edition-package'),
+  put('books', 'war-and-peace', { title: 'War and Peace (revised)' }),
+  commit({ label: 'second-edition' }),
+  exportTo(rev('second-edition'), 'second-edition-package'),
+  project('bookshop'),
+  importFrom('first-edition-package'),
+  commit(),
+  apply('second-edition-package', { dir: '/no/such/package', digest: 'sha256:0' } as Record<string, unknown>),
+  rows(draft(), 'books', { 'war-and-peace': { title: 'War and Peace (revised)' } }),
+]);

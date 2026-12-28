@@ -27,15 +27,32 @@ export function nodes(s: any, refs?: Refs, at: Position = { path: [], ptr: '', v
   return walk(s, at, { refs, through: [], doc: s });
 }
 
+// A place on the walk: the node as written, its position, and what its refs resolve against.
+type Step = { s: any; at: Position; w: Walk };
+
 function walk(s: any, at: Position, w: Walk): Node[] {
-  if (w.refs && isRef(s)) {
-    return followRef(s, at, w);
+  const step = throughRefs({ s, at, w });
+  if (Array.isArray(step)) {
+    return step;
   }
-  if (!plain(s)) {
+  if (!plain(step.s)) {
     return [];
   }
-  const me: Node = { schema: s, ...at };
-  return [me, ...kids(s, !w.refs).flatMap((k) => walk(k.node, childAt(me, k), w))];
+  const me: Node = { schema: step.s, ...step.at };
+  return [me, ...kids(step.s, !step.w.refs).flatMap((k) => walk(k.node, childAt(me, k), step.w))];
+}
+
+// Consecutive refs are followed in a loop: a long chain of definitions does not grow the stack.
+function throughRefs(first: Step): Step | Node[] {
+  let step = first;
+  while (step.w.refs && isRef(step.s)) {
+    const next = followRef(step);
+    if (Array.isArray(next)) {
+      return next;
+    }
+    step = next;
+  }
+  return step;
 }
 
 function childAt(parent: Node, k: Kid): Position {
@@ -51,21 +68,21 @@ function childAt(parent: Node, k: Kid): Position {
   };
 }
 
-function followRef(s: any, at: Position, w: Walk): Node[] {
+function followRef({ s, at, w }: Step): Step | Node[] {
   const t = target(s, w.doc, at.owner, w.refs!);
   if (t.kind) {
-    return walk(t.schema, { ...at, use: s }, w);
+    return { s: t.schema, at: { ...at, use: s }, w };
   }
   if (w.through.includes(t.key)) {
     refuseRecursion(t.key);
     return [{ schema: s, ...at, loop: t.ptr }];
   }
   const site = [...(at.site ?? []), s[ID], s.$ref];
-  return walk(
-    t.schema,
-    { ...at, ptr: t.ptr, owner: t.owner, site },
-    { ...w, through: [...w.through, t.key], doc: t.doc },
-  );
+  return {
+    s: t.schema,
+    at: { ...at, ptr: t.ptr, owner: t.owner, site },
+    w: { ...w, through: [...w.through, t.key], doc: t.doc },
+  };
 }
 
 // A recursive local ref of the walked document itself is a leaf; one inside a definition, or a cycle of catalog refs, is

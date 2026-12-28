@@ -59,6 +59,8 @@ port 6543, Neon's pooled endpoint), as well as directly:
 - a build or a drop that loses its lease is stopped by the protocol's cancel request for its own connection (the key
   the pooler gave it, not a backend's pid), sent unencrypted on a new connection as `pg` sends one; a pooler or server
   that refuses it leaves the work to end on its own, and what it then writes is refused (the lease is checked there).
+  The exchange waits at most a quarter of `lease`; one that does not settle by then is dropped, and the work's
+  connection is closed after the work instead of going back to the pool, as the cancel may still land on it.
 
 Checked: the test suite passes through PgBouncer 1.26 in transaction mode.
 

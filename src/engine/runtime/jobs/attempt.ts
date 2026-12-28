@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { EngineError } from '../../foundation/types/index.ts';
-import { alone, clientsWithin, rollback, type Q } from '../../foundation/db/index.ts';
+import { alone, clientsWithin, releaseClient, rollback, type Q } from '../../foundation/db/index.ts';
 import { clearTries, claimJob, failJob } from './store/worker.ts';
 import { jobLease, release, type Lease } from './store/leases.ts';
 import { writeHoldingJob } from './fence.ts';
@@ -30,7 +30,7 @@ export async function attemptJob(steps: Steps, id: string, ms: number): Promise<
     renewer.release(true); // a renewal may have failed on it
     throw e;
   } finally {
-    c.release();
+    releaseClient(c);
   }
 }
 

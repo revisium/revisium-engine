@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import { releaseClient } from '../../foundation/db/index.ts';
 import { withRenewer, type Lease, type Renewal } from '../../runtime/jobs/index.ts';
 import { holdingIndexName } from './held.ts';
 import { dropHeldOrphanIndex } from './store/physical.ts';
@@ -23,6 +24,6 @@ export async function dropOrphanIndexesInCall(db: pg.Pool, tables: string[], ms:
   try {
     await withRenewer(db, lease, 'the index drops', (renewal) => dropOrphanIndexes(c, renewal, tables));
   } finally {
-    c.release();
+    releaseClient(c);
   }
 }

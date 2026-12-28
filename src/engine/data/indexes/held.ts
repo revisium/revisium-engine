@@ -33,7 +33,7 @@ export async function holdingIndexName(
       renewer,
       { name, lease },
       () => refusedWhenLost(name, work),
-      () => cancelStatement(c),
+      () => cancelStatement(c, lease.ms / 4),
     );
   } finally {
     await release(c, name, lease);

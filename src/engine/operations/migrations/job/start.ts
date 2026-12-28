@@ -9,7 +9,7 @@ import type { Ctx, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { catalog, kindOf, writeCatalog, type Schemas } from '../../../data/tables/index.ts';
 import { catalogRowWithLog } from '../../../versioning/versions/index.ts';
 import { convert, type Edges } from '../../../data/refs/index.ts';
-import type { WritePath } from '../../../data/rows/write.ts';
+import type { WritePath } from '../../../data/rows/index.ts';
 import { planChange } from '../front/front.ts';
 import type { Target } from '../front/plan.ts';
 import { schemaEvents } from './events.ts';

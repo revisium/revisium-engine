@@ -9,7 +9,7 @@ import type { Plugin } from '../../../runtime/plugin-host/index.ts';
 import { castFailed, type Copy, type Kind } from '../../../runtime/generations/index.ts';
 import type { Schemas } from '../../../data/tables/index.ts';
 import type { Edges } from '../../../data/refs/index.ts';
-import type { WritePath } from '../../../data/rows/write.ts';
+import type { WritePath } from '../../../data/rows/index.ts';
 import type { Target } from '../front/plan.ts';
 import { migrationCopy, transform } from '../store/transform/transform.ts';
 import { declareTargets } from './declare.ts';

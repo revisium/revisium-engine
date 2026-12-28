@@ -10,4 +10,5 @@ export { markDeleted, markRestored, softDeleteProject, softRestoreProject } from
 export { insertFork, projectOf } from './store/branches.ts';
 export { commitDraft, forgetDraft, insertRev, moveHead, revertDraft, switchDraft } from './store/pointers.ts';
 export { draftEdited, dropMigration, holdMigration, setMigratedTables, takeMigration } from './store/migration.ts';
+export { owe, settle, staleTables } from './store/stale.ts';
 export { tables as branchTables } from './store/tables.ts';

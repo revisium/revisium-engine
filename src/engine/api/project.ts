@@ -65,8 +65,7 @@ import {
 import { ensureIndex, indexesOf } from '../data/indexes/index.ts';
 import { migrating, upgrade } from '../operations/migrations/index.ts';
 import { exported, packaged } from '../operations/packages/index.ts';
-import { batch, copyRow, moveIn, one, writeRows } from '../data/rows/authored.ts';
-import { many } from '../data/rows/many.ts';
+import { batch, copyRow, givenExpect, many, moveIn, one, writeRows } from '../data/rows/index.ts';
 import type { Core } from './context.ts';
 
 export const DEFAULT: Scope = { project: 1 }; // init makes project `default` first
@@ -157,21 +156,22 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     dropChangeSet: (branch: string, name: string, o?: { revert?: boolean }) => dropChangeSet(own, branch, name, o),
 
     put: (branch: string, name: string, id: string, data: unknown, o: PutExpect = {}) =>
-      writeRows(core, s, branch, 'put', name, [{ id, data, ...o }]).then(one),
+      writeRows(core, s, { branch, op: 'put', name, rows: [{ id, data, expect: givenExpect(o) }] }).then(one),
     putMany: (branch: string, name: string, rows: (Row & PutExpect)[]) =>
-      writeRows(core, s, branch, 'putMany', name, rows),
+      writeRows(core, s, { branch, op: 'putMany', name, rows }),
     rename: (branch: string, name: string, id: string, to: string, o?: Expect) =>
-      moveIn(core, s, branch, name, id, to, o),
-    remove: (branch: string, name: string, id: string, o?: Expect) => moveIn(core, s, branch, name, id, null, o),
-    // The row API (rows.ts): a JSON Patch = a put of the patched row; many rows by ids or a filter; a copy; a batch.
+      moveIn(core, s, { branch, name, id, to }, o),
+    remove: (branch: string, name: string, id: string, o?: Expect) =>
+      moveIn(core, s, { branch, name, id, to: null }, o),
+    // The row API (data/rows): a JSON Patch = a put of the patched row; many rows by ids or a filter; a copy; a batch.
     patch: (branch: string, name: string, id: string, patch: SchemaPatch[], o: Expect = {}) =>
-      many(core, s, branch, 'patch', name, { ids: [id] }, { patch }, o),
+      many(core, s, { branch, op: 'patch', name, rows: { ids: [id] }, how: { patch } }, o),
     patchMany: (branch: string, name: string, rows: RowSet, patch: SchemaPatch[], o?: Wait) =>
-      many(core, s, branch, 'patchMany', name, checked(rows), { patch }, o),
+      many(core, s, { branch, op: 'patchMany', name, rows: checked(rows), how: { patch } }, o),
     removeMany: (branch: string, name: string, rows: RowSet, o?: Wait) =>
-      many(core, s, branch, 'removeMany', name, checked(rows), { remove: true }, o),
+      many(core, s, { branch, op: 'removeMany', name, rows: checked(rows), how: { remove: true } }, o),
     copy: (branch: string, name: string, id: string, to: string, o?: Expect) =>
-      copyRow(core, s, branch, name, id, to, o),
+      copyRow(core, s, { branch, name, id, to }, o),
     batch: (branch: string, changes: Batch) => batch(core, s, branch, changes),
 
     // Reads show every reference by the id its row has at that point (data/reads).

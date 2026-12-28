@@ -34,9 +34,7 @@ async function rowFromFields(engine: Uses, run: Run, x: Change, g: Grafting) {
   const data = g.paths.get(x.uid)!.reduce((d, p) => graft(d, g.from.get(x.uid)!.data, p), g.to.get(x.uid)!.data);
   const { e, valid } = await engine.path.prepareRows(
     engine.ctxOf(run.c, run.draft),
-    t,
-    table,
-    [{ id: x.id!, uid: x.uid, data }],
+    { name: table, t, rows: [{ id: x.id!, uid: x.uid, data }] },
     { bad: [] },
   );
   if (!valid.length) {

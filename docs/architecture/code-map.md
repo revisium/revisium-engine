@@ -132,6 +132,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/migration.ts the Draft's migration (`migrated`, `migrated_tables`), whether a Draft is edited
       store/revisions.ts revisions of a branch, one revision; `isAncestorPoint`: whether a point is an ancestor of
                        another
+      store/stale.ts   what a Draft owes: `staleTables`, `owe` (a recompute failed), `settle` (one switched)
       store/locks.ts   the branch row locks: a Draft's (fair: the shared advisory lock first), a writer's, `fence` and
                        how long a job's step waits at it (SHORT, LONG)
   runtime/           what runs work
@@ -155,7 +156,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/worker.ts  the pick (lanes from KINDS), the claim of a try, the job taken and locked, failure and retry, a
                        job saved, a step saved, a job done
       store/views.ts   what callers see: a job's end and kind, cancel, the job rows (`JobRow`), table names
-      store/guards.ts  the guard table's reads, the first unfinished job that is not upkeep, what a Draft owes (`stale`)
+      store/guards.ts  the guard table's reads, the first unfinished job that is not upkeep
       store/literals.ts kinds by trait and the unfinished states as SQL literals
       store/leases.ts  leases of job attempts and index builders: rows with a holder and an expiry, renewed while the holder
                        works
@@ -298,24 +299,66 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        value, referring), names.ts (absent, names, lastNames, UUID), referrers.ts (counts, the
                        referrers page), history.ts (everHeld, writtenMatching); holds.ts: a field holds a value, as
                        its index matches
-    rows/
-      write.ts         the one write path of rows: prepare → validate → before → persist → after; `stage(ctx, parts)`
-                       returns the events, `verify(ctx, events)` runs `after`, `write` = both (callers choose only when to
-                       verify: batch, merge, replace, a bulk removal's later pass); job mode is its parameter (no locks, no
-                       deferral, `background` rows, dependants queued to the job); `replace` = the one place many rows are
-                       removed: all staged, then verified together (one event, `before`); its header names the raw writers
-      authored.ts      rows a client writes: `writeAuthored` (names encoded against the batch), expect, put, rename, remove,
-                       copy, batch
-      many.ts          patch, patchMany, removeMany (inline up to `BULK` rows, else a job of that kind)
-      rows.ts          the row API: a JSON Patch planned against the table (refusals, values encoded once) and applied to
-                       stored rows (`change`); patch/patchMany/removeMany: rows/many.ts
-      kinds.ts         the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a removal:
-                       staged chunks, then a verify pass)
+    rows/              row writes: the one write path, the rows a client writes, a patch, many rows, the bulk job
+                       kinds; entry index.ts (re-exports only)
+      types.ts         Uses (the parts a row write takes), Tables (a table by name, as a pass needs it), `LIST`
+      path/path.ts     `writePath`: the one write path of a Draft's changes over the hooks in their order; WritePath
+                       (`prepare`, `prepareRows`, `persist`, `verify`, `around`, `stage`, `write`, `replace`, `lock`). A
+                       logical row goes prepare → validate → before → persist → after, here only; rows reach it as
+                       stored (names encoded before: authored/authored.ts). Callers choose only when they verify: a
+                       batch after all its tables, a merge after its catalog, rows and removals, `replace` its removals
+                       before its rows, a bulk removal in a later pass. One-event changes (a rename, a table, a schema)
+                       go `persist` → `verify`, or `around`. In a job (`ctx.job`, its mode, never a plugin's concern)
+                       nothing is locked; dependants it finds are recomputed before its switch. Raw writers, outside
+                       the path: a migration's copy and an import's load, encode and unstage write rows at G in SQL
+                       and a pass through the path follows each; a partial commit or revert moves versions; catalog
+                       rows go through `writeCatalog` (data/tables) with the hooks of their caller
+      path/types.ts    Table, Writer (the hooks and a table by name), Part (one table's part of a change), TableRows,
+                       Replaced, WriteOpts, ReplaceOpts
+      path/hooks.ts    the hooks of one event: `prepare`, `persist` (`before`, then the write), `verify` (`after`),
+                       `around`
+      path/prepared.ts `prepareRows`: rows prepared by the plugins, then validated (`invalid_data`, or listed in `bad`)
+      path/stage.ts    `stage`: every removal (one event per row, or one per table), then every table's rows (a row
+                       equal to its stored form is not written again); `write` = `stage`, then `verify`
+      path/replace.ts  `replace`: the one place many rows are removed: all staged, then verified together (one event,
+                       `before`), then the other rows through `write`
+      path/removed.ts  `removedTogether`: the removals of a table as one event
+      path/lock.ts     `lock`: the branch's advisory lock, then each key in hash order (`BULK`: more keys take one
+                       branch-wide lock); none in a job
+      authored/authored.ts `writeAuthored`: rows a client writes, names encoded against the batch and the store, then
+                       written as one unit (the batch's unwritten rows read by uid while plugins prepare)
+      authored/expect.ts `expect`: the expected versions in the Draft as read (`conflict`), then create-only rows
+                       (`exists`); `byIds`: rows by id (`not_found`)
+      authored/put.ts  `writeRows`: put, putMany
+      authored/move.ts `moveIn`: rename, remove; `copyRow`: copy
+      authored/batch.ts `batch`: its refusals in order, the puts, then the removals through `replace`
+      authored/written.ts `written`: the versions a row write returns; `one`
+      authored/transaction.ts `draftWrite`: a change that checks a version (a string `expect`) takes the Draft
+                       exclusively; a create-only check (`expect: null`) stays under the shared lock
+      patch/plan.ts    `plan`: a JSON Patch planned once against a table, values encoded as a put encodes them
+      patch/refusals.ts the ops a patch refuses (`unsupported`): the op, a computed field, below a pair, a moved
+                       reference, a value holding a field reference
+      patch/apply.ts   `applyPatch`: a planned patch on a stored row, refused when it retargets field references
+      patch/pointers.ts a pointer's schema path, a value at a path; unit test pointers.test.ts
+      patch/types.ts   Planned
+      many/many.ts     `many`: patch, patchMany, removeMany (inline up to `BULK` rows, else a job of that kind)
+      many/select.ts   the rows of an id list or a filter, and the job's selection
+      bulk/kind.ts     the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a
+                       removal: staged chunks, then a verify pass); `changeRow`; `derivePass`: a pass that reads a
+                       table once through the write path
       store/bulk.ts    the rows a bulk job changes, as the SQL its generation reads them by
-    derive/dependants.ts
-                       read edges (a plugin's `reads`, cross-row formulas), dependants recomputed through the write path (a
-                       rename: name reads only); one probe (`PROBE`; over it the `recompute` job kind: a table; failed: its
-                       tables stale)
+    derive/            dependants recomputed through the write path; entry index.ts (re-exports only)
+      types.ts         Changed, Source, Probe, Due, Deriving
+      derivation.ts    `derivation`: `readEdges`, `dependants`, `propagate` bound to the plugins, the write and the tables
+      edges.ts         `readEdges` (a plugin's `reads`, cross-row formulas), a table's uid by name
+      dependants.ts    `dependants`: the rows whose computed fields read changed rows, back along the hops; with a cap,
+                       a table over it is many
+      recompute.ts     `propagate`: dependants recomputed in the writing transaction up to `PROBE`, more by a
+                       `recompute` job (a rename: name reads only); in a job, before its switch
+      readers.ts       `readers`: a table and every table reading it, the tables a pending recompute leaves stale;
+                       unit test readers.test.ts
+      kind.ts          the `recompute` job kind: a table through the write path; failed: its tables owed (`stale`),
+                       switched: settled
   operations/        operations over a whole Draft or branch
     migrations/        schema change: the fronts, the migration job, the jsonb transform; entry index.ts
       save.ts          `migrating`: a migration or document save (also dry) as a waited job

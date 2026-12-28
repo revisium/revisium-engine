@@ -38,6 +38,8 @@
         "src/engine/data/refs/**/*.ts",
         "src/engine/data/indexes/**/*.ts",
         "src/engine/data/reads/**/*.ts",
+        "src/engine/data/rows/**/*.ts",
+        "src/engine/data/derive/**/*.ts",
         "src/engine/operations/migrations/**/*.ts",
         "src/engine/operations/changes/**/*.ts",
         "src/engine/operations/partial/**/*.ts",

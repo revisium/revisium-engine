@@ -15,20 +15,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/engine/data/rows/kinds.ts",
-    "to": "src/engine/data/derive/dependants.ts",
-    "unresolvedTo": "../derive/dependants.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "rows-imports-only-its-list"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "test/unit/builder-types.test.ts",
     "to": "src/schema/index.ts",
     "unresolvedTo": "../../src/schema/index.ts",

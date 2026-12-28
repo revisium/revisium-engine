@@ -26,9 +26,9 @@ import { afterCommit } from '../operations/retention/index.ts';
 import { CATALOG, catalogRowWithLog, getRow } from '../versioning/versions/index.ts';
 import { Schemas, kindOf, writeCatalog } from '../data/tables/index.ts';
 import { dropOrphanIndexes, indexHooks, registerIndexes, specsOfTable } from '../data/indexes/index.ts';
-import { writePath } from '../data/rows/write.ts';
+import { writePath } from '../data/rows/index.ts';
 import { Edges, counts, integrity, linksFrom, references, referrers } from '../data/refs/index.ts';
-import { derivation } from '../data/derive/dependants.ts';
+import { derivation } from '../data/derive/index.ts';
 
 // The parts of an engine over pool `db`; each feature takes the parts it uses. The recorder's storage (an audit module's)
 // is owned like a plugin's.

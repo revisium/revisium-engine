@@ -20,6 +20,17 @@ const names = ({ rows }: { rows: { name: string }[] }) => rows.map((row) => row.
 
 type Entry = { name: string; spec: string };
 
+// Tables in a stable order for a transaction that registers several: two such transactions lock their entries in the
+// same order, whatever names the tables have on their branches.
+export const byUid = <T extends { uid: string }>(tables: T[]): T[] => [...tables].sort(uidOrder);
+
+function uidOrder(a: { uid: string }, b: { uid: string }): number {
+  if (a.uid === b.uid) {
+    return 0;
+  }
+  return a.uid < b.uid ? -1 : 1;
+}
+
 export async function registerIndexes(q: Q, branch: number, uid: string, wanted: Spec[]): Promise<void> {
   const entries = wanted.map((spec) => ({ name: indexName(uid, spec), spec: JSON.stringify(spec) }));
   const unready = (await lockedEntries(q, uid, entries)).filter((e) => !e.ready).map((e) => e.name);

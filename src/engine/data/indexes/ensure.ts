@@ -6,7 +6,7 @@ import { keyAt, type Key } from '../../versioning/keys/index.ts';
 import { noTable, type Schemas } from '../tables/index.ts';
 import type { Spec } from './entries.ts';
 import { tablesNamed, type NamedTable } from './store/catalog.ts';
-import { buildingJobs, registerIndexes } from './store/registry.ts';
+import { buildingJobs, byUid, registerIndexes } from './store/registry.ts';
 
 type EnsureRequest = { table: string; path: Path; kind: 'sort' | 'search' };
 
@@ -31,7 +31,7 @@ export async function ensureIndex(
   };
   // One transaction, so the whole call is one request.
   await writeTransaction(async (c) => {
-    for (const table of tables) {
+    for (const table of byUid(tables)) {
       await registerIndexes(c, table.branch, table.uid, [await specFor(request, () => keyOf(c, table))]);
     }
   });

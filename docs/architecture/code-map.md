@@ -312,7 +312,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        under its row lock and lease
       ensure.ts        `ensureIndex`
       listing.ts       `indexesOf`: a table's entries and implicit indexes with their states
-      store/registry.ts the statements on `idx`: registration with the table's `index` job (its entries locked),
+      store/registry.ts the statements on `idx`: registration with the table's `index` job (its entries locked, tables in uid order),
                        states, builds pending, orphans and their fenced removal
       held.ts          `holdingIndexName`: the lease of an index name taken (the wait ends once the job is lost), held
                        by `whileHeld` on the renewal's client, the work's statement cancelled and failed once the name

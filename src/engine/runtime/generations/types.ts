@@ -1,4 +1,3 @@
-import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/index.ts';
 import type { Put, Q } from '../../foundation/db/index.ts';
@@ -63,11 +62,11 @@ export type Path = {
     write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<string[]>;
   };
   orphanIndex(q: Q, tables: string[]): Promise<string | null>;
-  dropOrphanIndexes(db: pg.Pool, tables: string[], lease: Lease): Promise<void>;
+  dropOrphanIndexes(q: Q, tables: string[], lease: Lease): Promise<void>;
 };
 
-// What every state's step stands on: the worker's pool, the composition root's parts and the kinds.
-export type Generation = { db: pg.Pool; parts: Path; kinds: Record<string, Kind> };
+// What every state's step stands on: the composition root's parts and the kinds.
+export type Generation = { parts: Path; kinds: Record<string, Kind> };
 
 // One step of a job's generation: the context at G, the job, its kind and the composition root's parts.
 export type Step = { ctx: Ctx; job: Job; kind: Kind; parts: Path };

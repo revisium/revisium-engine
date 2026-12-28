@@ -96,9 +96,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        tables it references), then schema.sql; made by `init`, dropped by `reset`
         stamps.ts      the statements on `format` and an owner's DDL step
         statements.ts  begin with the written-versions count and the settings (`set local`), plain begin, commit,
-                       rollback, the replay savepoint
+                       rollback, work on a client in a transaction of its own (`alone`), the replay savepoint
         statistics.ts  the written-versions count, `analyze ver` on stale statistics
-        pool.ts        the pool: a statement sent to it runs in a transaction of its own; a client within a bounded wait
+        pool.ts        the pool: a statement sent to it runs in a transaction of its own; clients within a bounded wait
         backends.ts    a client's backend, and a cancel of its statement
         point.ts       `point`: a branch or a revision of a project as a point
         locks.ts       writers' advisory locks: the branch key space, then each key in hash order; the project lock, the
@@ -186,10 +186,11 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        StepKindName
       states.ts        the unfinished states, the tries before a job fails
       worker.ts        class Worker: the loop, the lanes taking turns, the idle wait, `hold` (init), stop
-      attempt.ts       one attempt at a job: its lease, renewed while it runs, its client, a failure retried or failing the
-                       job
-      renewal.ts       the heartbeat; `whileRenewing` (a job's attempt: its holder's leases renewed); `whileHeld` (one
-                       lease name renewed on a client of its own, the work interrupted and failed once the name is lost)
+      attempt.ts       one attempt at a job: its two clients (work, renewal) taken within a quarter of the lease, its
+                       lease held while it runs, a failure retried or failing the job
+      renewal.ts       the heartbeat; `withRenewer` (a client for a lease's renewals, taken within a quarter of it);
+                       `whileHeld` (one lease name renewed on that client, the work interrupted and failed once the name
+                       is lost)
       step.ts          one step of a job: the transaction, its call context, the kind's handler, the commit under the
                        lease (the final one synchronous), fresh statistics after a big step
       stepped.ts       the handler of a step kind (retention, an owner's upkeep): one call per transaction until done

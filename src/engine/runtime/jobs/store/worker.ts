@@ -31,11 +31,13 @@ export const pickStatement = (last: string, draftFirst: boolean) => sql`
 export const pick = async (q: Q, last: string, draftFirst: boolean) =>
   (await q.query(pickStatement(last, draftFirst))).rows as { id: string }[];
 
-// False: another attempt holds the job.
+// False: another attempt holds the job, or its step. The job row is locked before the lease, as a step locks them, and
+// skipped when a step holds it.
 export const claimJob = async (q: Q, id: string, l: Lease) =>
   !!(
     await q.query(sql`
-      with l as (${taking(`job:${id}`, l)})
+      with j as (select from job where id = ${id} for no key update skip locked),
+        l as (${taking(`job:${id}`, l, sql`exists (select from j)`)})
       update job set tries = tries + 1, started = coalesce(started, now())
       from (${ASYNC}) unflushed
       where id = ${id} and exists (select from l)

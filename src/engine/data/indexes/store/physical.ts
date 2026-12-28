@@ -68,15 +68,10 @@ async function dropIndex(q: Q, name: string): Promise<void> {
   await deleteEntry(q, name);
 }
 
-// `lease`: renewed by its holder for as long as the drops run.
-export async function dropOrphanIndexes(db: pg.Pool, tables: string[], lease: Lease): Promise<void> {
-  const c = await db.connect();
-  try {
-    for (let name = await orphanIndex(c, tables); name; name = await orphanIndex(c, tables)) {
-      await dropOrphanIndex(c, name, lease);
-    }
-  } finally {
-    c.release();
+// `lease`: renewed by its holder for as long as the drops run; `q` outside a transaction.
+export async function dropOrphanIndexes(q: Q, tables: string[], lease: Lease): Promise<void> {
+  for (let name = await orphanIndex(q, tables); name; name = await orphanIndex(q, tables)) {
+    await dropOrphanIndex(q, name, lease);
   }
 }
 

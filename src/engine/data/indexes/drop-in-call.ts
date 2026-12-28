@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
-import { backendOf, cancelStatement, clientWithin } from '../../foundation/db/index.ts';
-import { lostLease, whileHeld, type Lease } from '../../runtime/jobs/index.ts';
+import { backendOf, cancelStatement, type Q } from '../../foundation/db/index.ts';
+import { lostLease, whileHeld, withRenewer, type Lease } from '../../runtime/jobs/index.ts';
 import { dropHeldOrphanIndex, holdingLease } from './store/physical.ts';
 import { indexLease, orphanIndex } from './store/registry.ts';
 
@@ -11,7 +11,7 @@ export async function dropOrphanIndexesInCall(db: pg.Pool, tables: string[], ms:
   const lease: Lease = { holder: randomUUID(), ms };
   const c = await db.connect();
   try {
-    await withRenewer(db, lease, async (renewer) =>
+    await withRenewer(db, lease, 'the index drops', async ({ renewer }) =>
       dropEachHeld({ c, pid: await backendOf(c), renewer }, tables, lease),
     );
   } finally {
@@ -19,22 +19,8 @@ export async function dropOrphanIndexesInCall(db: pg.Pool, tables: string[], ms:
   }
 }
 
-async function withRenewer(db: pg.Pool, lease: Lease, work: (renewer: pg.PoolClient) => Promise<void>) {
-  const renewer = await clientWithin(db, lease.ms / 4);
-  if (!renewer) {
-    throw new Error(`no connection for the lease renewal of the index drops within ${lease.ms / 4} ms`);
-  }
-  try {
-    await work(renewer);
-    renewer.release();
-  } catch (e) {
-    renewer.release(true); // a renewal may have failed on it
-    throw e;
-  }
-}
-
 // The client the drops run on, its backend (to cancel a drop), and the client that renews their lease.
-type Clients = { c: pg.PoolClient; pid: number; renewer: pg.PoolClient };
+type Clients = { c: pg.PoolClient; pid: number; renewer: Q };
 
 async function dropEachHeld(clients: Clients, tables: string[], lease: Lease) {
   for (let name = await orphanIndex(clients.c, tables); name; name = await orphanIndex(clients.c, tables)) {

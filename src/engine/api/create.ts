@@ -48,7 +48,7 @@ export function create<const P extends readonly Plugin[] = [], Rec extends Recor
   const lease = o.lease ?? LEASE;
   const worker = new Worker(
     jobs,
-    jobHandlers(generationHandler(jobs, parts, kinds), steps),
+    jobHandlers(generationHandler(parts, kinds), steps),
     { upkeep: parts.upkeep, rec: o.audit },
     { on: o.worker ?? true, lease, ready: checked.ready },
   );

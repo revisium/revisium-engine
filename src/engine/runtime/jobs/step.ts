@@ -1,11 +1,12 @@
 import type pg from 'pg';
-import { begin, commit, freshStatistics } from '../../foundation/db/index.ts';
+import { alone, begin, commit, freshStatistics } from '../../foundation/db/index.ts';
 import { calls, recorded, type CallRecorder, type Running, type Upkeep } from '../../versioning/calls/index.ts';
 import type { Job, JobHandlers } from './types.ts';
 import { isStepKind, type KindName } from './kinds.ts';
 import { TRIES, UNFINISHED } from './states.ts';
 import { stateOf, takeJob, unflushed } from './store/worker.ts';
 import { renew, type Lease } from './store/leases.ts';
+import type { Renewal } from './renewal.ts';
 
 // What a step stands on: the worker's pool, the handler of each kind, and what every call of the engine gets.
 export type Steps = { db: pg.Pool; handlers: JobHandlers; upkeep: Upkeep; rec?: CallRecorder };
@@ -15,15 +16,15 @@ export const LAPSED = new Error('the lease lapsed: another attempt holds the job
 
 // Each step in a call context of its own: its facts go with it when it rolls back. A step kind's time-boxed steps
 // leave statistics to autovacuum.
-export async function stepJob(steps: Steps, c: pg.PoolClient, id: string, l: Lease): Promise<void> {
+export async function stepJob(steps: Steps, c: pg.PoolClient, id: string, renewal: Renewal): Promise<void> {
   const t = await begin(c);
   const job = await takeJob(c, id);
   const call = callOf(steps, id, job);
-  const afterCommit = isUnfinished(job) ? await calls.run(call, () => handle(steps, c, job, l)) : undefined;
+  const afterCommit = isUnfinished(job) ? await calls.run(call, () => handle(steps, c, job, renewal)) : undefined;
   const big = (await t.big()) && !isStepKind(job?.kind);
-  await commitStep(c, id, l, call);
+  await commitStep(c, id, renewal.lease, call);
   if (big) {
-    await freshStatistics(steps.db);
+    await alone(c, () => freshStatistics(c));
   }
   await afterCommit?.();
 }
@@ -37,12 +38,12 @@ function callOf(steps: Steps, id: string, job: Job): Running {
   return { op: job?.kind, args: [], job: id, locked: [], started: [], upkeep: steps.upkeep, rec };
 }
 
-function handle(steps: Steps, c: pg.PoolClient, job: Job, l: Lease) {
+function handle(steps: Steps, c: pg.PoolClient, job: Job, renewal: Renewal) {
   const triedOut = job.tries > TRIES && ['new', 'run'].includes(job.state) && !isStepKind(job.kind);
   if (triedOut) {
     throw new Error(`step failed ${TRIES} times at pass ${job.pass}, after ${job.cursor}`);
   }
-  return handlerOf(steps.handlers, job.kind)(c, job, l);
+  return handlerOf(steps.handlers, job.kind)(c, job, renewal);
 }
 
 function handlerOf(handlers: JobHandlers, kind: string) {

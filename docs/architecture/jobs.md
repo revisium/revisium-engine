@@ -160,9 +160,15 @@ An index build, a squash, a seal and owner upkeep refuse nothing: commit and rev
 - Every engine instance runs a worker unless created with `{ worker: false }`; `workerUrl` gives it a pool of its own.
   Instances share one queue in the database, and all job state is in the job row.
 - A worker runs one step of one job per turn and alternates Draft and upkeep jobs. With nothing to do it waits 250 ms.
-- An attempt holds a lease on its job (`lease`, default in [Limits](../API.md#limits)), renewed every quarter of it. A step commits only
-  while its lease is held; a step that outlived its lease rolls back. When a process dies, its lease lapses and
-  another worker takes the job from its last saved cursor.
+- An attempt takes two connections before it claims a job, waiting at most a quarter of the lease for both: one for
+  the claim, the step, a failure and the work after the step's commit, one for the renewals; with either missing it
+  gives back the other, the worker's turn ends and the job waits for the next one.
+- An attempt holds a lease on its job (`lease`, default in [Limits](../API.md#limits)), renewed every quarter of it. The
+  claim locks the job row before the lease, as a step does, and skips a job whose row a step holds. A step commits
+  only while its lease is held; a step that outlived its lease rolls back. After one renewal that fails, or that finds
+  the job with another holder, the attempt renews its lease no more: the lease lapses unless the step's commit renews
+  it, and the attempt ends with that error after its step. When a process dies, its lease lapses and another worker
+  takes the job from its last saved cursor.
 - A refusal (an engine error, such as `cast_failed`) fails the job at once, and it cleans its rows. Any other error is
   retried and fails the job after its tries ([Limits](../API.md#limits)). A try is charged before the step, so a step that kills the process counts
   too. A lock timeout resets the count.

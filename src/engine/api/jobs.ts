@@ -43,7 +43,7 @@ export function jobHandlers(generation: JobHandler, steps: Steps): JobHandlers {
     apply: generation,
     revert: generation,
     recompute: generation,
-    index: async (c, job, lease) => () => runIndexJob(c, job, lease),
+    index: async (c, job, renewal) => () => runIndexJob(c, job, renewal),
     squash: stepHandler(steps.squash),
     purge: stepHandler(steps.purge),
     seal: stepHandler(steps.seal),

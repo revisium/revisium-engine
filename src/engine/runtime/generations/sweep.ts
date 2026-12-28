@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { alone } from '../../foundation/db/index.ts';
 import { SHORT, fence } from '../../versioning/branches/index.ts';
 import { saveJob, sweptDone, type Job } from '../jobs/index.ts';
 import type { Generation } from './types.ts';
@@ -12,12 +13,14 @@ export async function sweep(g: Generation, c: pg.PoolClient, job: Job) {
   const folded = job.plan.folded ? 0 : await fold(c, job, SWEEP);
   job.scanned += folded;
   if (!folded) {
-    return () => declared(g, job);
+    return () => declared(g, c, job);
   }
   await saveJob(c, job);
 }
 
-async function declared(g: Generation, job: Job) {
-  await g.kinds[job.kind].declare?.(g.db, job);
-  await sweptDone(g.db, job.id);
+async function declared(g: Generation, c: pg.PoolClient, job: Job) {
+  await alone(c, async () => {
+    await g.kinds[job.kind].declare?.(c, job);
+    await sweptDone(c, job.id);
+  });
 }

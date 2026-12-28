@@ -173,13 +173,17 @@ History grows with every commit. Space comes back only when revisions are remove
   `forgetFreed(keys)`.
 - Request ids are kept until `forgetRequests(before)`; schedule it (for example, keep 30 days).
 - A partial revert whose index drop failed (its call failed after its revert committed) leaves the indexes of the
-  tables it removed, with their registry entries; nothing later drops them. Find them, then drop each one and its entry
-  (`drop index concurrently` runs outside a transaction):
+  tables it removed, with their registry entries; nothing later drops them. Drop them with every engine on the
+  database closed (no calls, no workers): an import may restore a table meanwhile and use its indexes again. List the
+  candidates; for each one, check that it is still one, drop its index (`drop index concurrently` runs outside a
+  transaction), then delete its entry:
 
   ```sql
   select i.name from revisium.idx i where not exists (select from revisium.ver v where v.uid = i.tbl);
+  -- for each <name>: one row, or skip it
+  select from revisium.idx i where i.name = '<name>' and not exists (select from revisium.ver v where v.uid = i.tbl);
   drop index concurrently if exists revisium.<name>;
-  delete from revisium.idx where name = '<name>' and not exists (select from revisium.ver v where v.uid = tbl);
+  delete from revisium.idx as i where i.name = '<name>' and not exists (select from revisium.ver v where v.uid = i.tbl);
   ```
 
 Policy rules and examples: [RETENTION.md](RETENTION.md), [GUIDE-versions.md](GUIDE-versions.md#retention) and [API reference §16](API.md#16-retention).

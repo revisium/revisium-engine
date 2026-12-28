@@ -2,6 +2,7 @@ import { EngineError, type Actor, type Call, type Hook } from '../../foundation/
 import { calls, type Running, type Upkeep } from './context.ts';
 import type { CallRecorder } from './facts.ts';
 import { callIdentity } from './identity.ts';
+import { takenAtCall } from './taken.ts';
 
 type Where = { project: number; name: string; upkeep: Upkeep; rec?: CallRecorder };
 
@@ -15,7 +16,7 @@ type Admission = { where: Where; admit?: Hook; call: Call };
 // member object is asked as `<member>.<name>` (`audit.log`). Inner calls use `raw`, so a call is asked once.
 export function guard<T extends object>(raw: T, where: Where, admit?: Hook, call: Call = {}): Guarded<T> {
   const methods = guardedMethods(raw, '', { where, admit, call });
-  return Object.assign(methods, { with: (c: Call) => guard(raw, where, admit, c) }) as Guarded<T>;
+  return Object.assign(methods, { with: (c: Call) => guard(raw, where, admit, takenAtCall(c)) }) as Guarded<T>;
 }
 
 function guardedMethods(o: object, prefix: string, at: Admission): object {
@@ -29,6 +30,7 @@ function guardedMethods(o: object, prefix: string, at: Admission): object {
 
 function guardedMethod(op: string, fn: Method, at: Admission): Method {
   return async (...given: unknown[]) => {
+    // Admission awaits: a caller may change its objects meanwhile.
     const args = given.map(takenAtCall);
     await admitCall(op, args, at);
     const k = runningCall(op, args, at);
@@ -39,22 +41,6 @@ function guardedMethod(op: string, fn: Method, at: Admission): Method {
     }
     return out;
   };
-}
-
-// Admission awaits: a caller may change its objects before the method runs, so each is taken one level deep now.
-function takenAtCall(arg: unknown): unknown {
-  if (isPlainObject(arg)) {
-    return { ...arg };
-  }
-  return arg;
-}
-
-function isPlainObject(arg: unknown): arg is object {
-  if (typeof arg !== 'object' || arg === null) {
-    return false;
-  }
-  const proto: unknown = Object.getPrototypeOf(arg);
-  return proto === Object.prototype || proto === null;
 }
 
 async function admitCall(op: string, args: unknown[], { where, admit, call }: Admission): Promise<void> {

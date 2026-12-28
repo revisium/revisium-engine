@@ -160,3 +160,44 @@ void test('a call takes its options when it is made: a change to the object afte
   await written;
   assert.deepEqual((await p.get({ branch: 'main', at: 'draft' }, 'counters', 'clicks'))?.data, { value: 2 });
 });
+
+void test('a partial revert takes a select that is not enumerable: an edit it does not select stays', async () => {
+  const e = await engine();
+  const project = `hidden-select-${process.pid}`;
+  await e.createProject(project);
+  const p = await e.project(project);
+  await p.createTable('main', 'counters', obj({ value: num }));
+  await p.put('main', 'counters', 'clicks', { value: 1 });
+  await p.put('main', 'counters', 'views', { value: 1 });
+  await p.commit('main');
+  await p.put('main', 'counters', 'clicks', { value: 2 });
+  await p.put('main', 'counters', 'views', { value: 2 });
+  const options = Object.defineProperty({}, 'select', { value: [{ table: 'counters', id: 'clicks' }] });
+  await p.revert('main', options);
+  const value = async (id: string) => (await p.get({ branch: 'main', at: 'draft' }, 'counters', id))?.data;
+  assert.deepEqual(await value('clicks'), { value: 1 });
+  assert.deepEqual(await value('views'), { value: 2 });
+});
+
+void test('with binds its context when it is called: a request id changed during admission does not reach the call', async () => {
+  const context = { request: 'bound-first' };
+  const admit = ({ op }: { op: string }) => {
+    if (op === 'put') {
+      context.request = 'bound-second';
+    }
+    return true;
+  };
+  const e = create(DB, PLUGINS, { worker: false, admit });
+  try {
+    const project = `bound-context-${process.pid}`;
+    await e.createProject(project);
+    const p = await e.project(project);
+    await p.createTable('main', 'counters', obj({ value: num }));
+    await p.with(context).put('main', 'counters', 'clicks', { value: 1 });
+    await p.put('main', 'counters', 'clicks', { value: 5 });
+    await p.with({ request: 'bound-first' }).put('main', 'counters', 'clicks', { value: 1 }); // a replay
+    assert.deepEqual((await p.get({ branch: 'main', at: 'draft' }, 'counters', 'clicks'))?.data, { value: 5 });
+  } finally {
+    await e.close();
+  }
+});

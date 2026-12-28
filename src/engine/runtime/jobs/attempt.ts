@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { EngineError } from '../../foundation/types/index.ts';
 import { alone, clientsWithin, releaseClient, rollback, type Q } from '../../foundation/db/index.ts';
-import { clearTries, claimJob, failJob } from './store/worker.ts';
+import { clearTries, claimJob, failJob, giveBackTry } from './store/worker.ts';
 import { jobLease, release, type Lease } from './store/leases.ts';
 import { writeHoldingJob } from './fence.ts';
-import { whileHeld, type Renewal } from './renewal.ts';
+import { NEVER, whileHeld, type Renewal } from './renewal.ts';
 import { LAPSED, stepJob, type Steps } from './step.ts';
 
 const LOCK_TIMEOUT = '55P03';
@@ -14,8 +14,8 @@ const LOCK_TIMEOUT = '55P03';
 // for the claim, the step, a failure and the work after the commit, one for the heartbeat that renews the lease until
 // the attempt ends. A try is charged with the lease, before the step, so a step that kills the process counts too (a
 // server crash may lose the charge: it does not wait for the flush); a step that commits clears them. False: another
-// attempt holds the job.
-export async function attemptJob(steps: Steps, id: string, ms: number): Promise<boolean> {
+// attempt holds the job. `stop` ends the attempt at once: its work is cancelled, and the try it was charged given back.
+export async function attemptJob(steps: Steps, id: string, ms: number, stop = NEVER): Promise<boolean> {
   const lease: Lease = { holder: randomUUID(), ms };
   const clients = await clientsWithin(steps.db, 2, ms / 4);
   if (!clients) {
@@ -23,7 +23,7 @@ export async function attemptJob(steps: Steps, id: string, ms: number): Promise<
   }
   const [c, renewer] = clients;
   try {
-    const out = await attemptOn(steps, c, id, { lease, renewer });
+    const out = await attemptOn(steps, c, id, { lease, renewer, stop });
     renewer.release();
     return out;
   } catch (e) {
@@ -40,13 +40,13 @@ async function attemptOn(
   steps: Steps,
   c: pg.PoolClient,
   id: string,
-  { lease, renewer }: Omit<Renewal, 'lost'>,
+  { lease, renewer, stop }: Omit<Renewal, 'lost'>,
 ): Promise<boolean> {
   if (!(await alone(c, () => claimJob(c, id, lease)))) {
     return false;
   }
   const lost = new AbortController();
-  const renewal = { lease, renewer, lost: lost.signal };
+  const renewal = { lease, renewer, lost: lost.signal, stop };
   const held = { name: jobLease(id), lease };
   try {
     await whileHeld(
@@ -61,10 +61,13 @@ async function attemptOn(
   }
 }
 
+// A step that the engine's close stopped is not a failed try: the job waits for any worker, as it was before the claim.
 async function stepOrFailure(steps: Steps, c: pg.PoolClient, id: string, renewal: Renewal) {
   await stepJob(steps, c, id, renewal).catch(async (e) => {
     await rollback(c);
-    if (e !== LAPSED) {
+    if (renewal.stop.aborted) {
+      await writeHoldingJob(c, id, renewal.lease, () => giveBackTry(c, id));
+    } else if (e !== LAPSED) {
       await writeHoldingJob(c, id, renewal.lease, () => failed(c, id, e));
     }
   });

@@ -39,32 +39,48 @@ void test('a build that waits for a snapshot does not hold back a migration of a
   }
 });
 
-void test(
-  'close() during a build that waits for a snapshot resolves within the lease; another worker builds the index',
-  { todo: 'close() waits for a running build without a bound; the owner decides between a cancel and a bounded wait' },
-  async () => {
-    await engine(DB, { worker: false }); // the database, made and initialised
-    const closing = create(DB, PLUGINS, SHORT);
-    await closing.init();
-    const p = await library('close-build-close', closing, 0, obj({ title: str, year: num }));
-    const release = await holdSnapshot();
-    let closed: Promise<void> = Promise.resolve();
-    let job: string;
-    try {
-      [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
-      await until('the build waits', buildWaits);
-      closed = closing.close();
-      const within = await Promise.race([closed.then(() => true), sleep(1000 * SLACK).then(() => false)]);
-      assert.ok(within, 'close() still waits for the build');
-      assert.equal(await stateOf(job), 'new', 'the closed attempt ended the job');
-    } finally {
-      await release();
-      await closed;
-    }
-    const next = await engine(DB, SHORT);
-    assert.equal((await (await next.project('close-build-close')).waitJob(job)).state, 'done');
-  },
-);
+// An engine outside the harness, which closes it itself, with a build of `project` waiting for a held snapshot.
+async function closingDuringBuild(project: string) {
+  await engine(DB, { worker: false }); // the database, made and initialised
+  const closing = create(DB, PLUGINS, SHORT);
+  await closing.init();
+  const p = await library(project, closing, 0, obj({ title: str, year: num }));
+  const release = await holdSnapshot();
+  const [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+  await until('the build waits', buildWaits);
+  return { closing, job, release };
+}
+
+void test('close() during a build that waits for a snapshot cancels it after one lease; the job keeps its tries', async () => {
+  const { closing, job, release } = await closingDuringBuild('close-build-cancel');
+  let closed: Promise<void> = Promise.resolve();
+  try {
+    closed = closing.close();
+    const within = await Promise.race([closed.then(() => true), sleep(3000 * SLACK).then(() => false)]);
+    assert.ok(within, 'close() still waits for the build');
+    assert.equal(await buildWaits(), false, 'the build was not cancelled');
+    const row = (await q('select state, tries, retry from job where id = $1', [job]))[0];
+    assert.deepEqual(row, { state: 'new', tries: 0, retry: null }, 'the stopped try was counted');
+  } finally {
+    await release();
+    await closed;
+  }
+  const next = await engine(DB, SHORT);
+  assert.equal((await (await next.project('close-build-cancel')).waitJob(job)).state, 'done');
+});
+
+void test('close() with a timeout waits for a build that ends within it', async () => {
+  const { closing, job, release } = await closingDuringBuild('close-build-wait');
+  let closed: Promise<void> = Promise.resolve();
+  try {
+    closed = closing.close({ timeout: 60_000 });
+    await sleep(300);
+  } finally {
+    await release();
+    await closed;
+  }
+  assert.equal(await stateOf(job), 'done');
+});
 
 // PostgreSQL does not notice a dead client while its backend waits for a lock: the build of a killed worker goes on, and
 // holds its lock on `ver`, which the next build's `drop index concurrently` of the same name waits for.

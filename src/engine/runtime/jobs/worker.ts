@@ -28,7 +28,7 @@ export class Worker {
   ) {
     this.steps = { db, handlers, ...calls };
     this.jobs = new Lane(() => this.nextJob(), o.on);
-    this.builds = new Lane(() => this.nextBuild(), o.on);
+    this.builds = new Lane((stop) => this.nextBuild(stop), o.on);
   }
 
   // Ends the idle wait of both lanes at once.
@@ -60,11 +60,11 @@ export class Worker {
   }
 
   // One index build at a time: builds of other instances wait for the lease of the index name.
-  private async nextBuild(): Promise<boolean> {
+  private async nextBuild(stop: AbortSignal): Promise<boolean> {
     if (await this.refused()) {
       return false;
     }
-    const id = await this.attemptFirst(await pickBuild(this.steps.db, this.lastBuild));
+    const id = await this.attemptFirst(await pickBuild(this.steps.db, this.lastBuild), stop);
     this.lastBuild = id ?? this.lastBuild;
     return id !== undefined;
   }
@@ -77,9 +77,9 @@ export class Worker {
   }
 
   // The job of the first attempt that took one.
-  private async attemptFirst(picked: { id: string }[]): Promise<string | undefined> {
+  private async attemptFirst(picked: { id: string }[], stop?: AbortSignal): Promise<string | undefined> {
     for (const { id } of picked) {
-      if (await attemptJob(this.steps, String(id), this.o.lease)) {
+      if (await attemptJob(this.steps, String(id), this.o.lease, stop)) {
         return String(id);
       }
     }
@@ -91,7 +91,9 @@ export class Worker {
     await this.jobs.hold(() => this.builds.hold(fn));
   }
 
-  async stop() {
-    await Promise.all([this.jobs.stop(), this.builds.stop()]);
+  // The job lane ends after its step; a build still running after `timeout` (default: the lease) is cancelled, and its
+  // job left for any worker.
+  async stop(timeout = this.o.lease) {
+    await Promise.all([this.jobs.stop(), this.builds.stop(timeout)]);
   }
 }

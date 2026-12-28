@@ -101,7 +101,9 @@ commit) run inside the library:
   its default in [Limits](API.md#limits); a heartbeat renews it every quarter of that). A step commits only while its worker still holds the
   lease. A step that keeps failing fails the job after a few
   tries; a refusal fails it at once and cleans its rows.
-- **`close()`** stops the worker after its current step and closes the pool. Call it on shutdown.
+- **`close()`** stops the worker after its current step and closes the pool. Call it on shutdown. An index build in
+  flight gets up to `close({ timeout })` (default: `lease`) to end; then it is cancelled by the protocol's cancel
+  request, and its job waits for any worker without a try counted. Give the process at least that long to stop.
 - Serverless databases that scale to zero (Neon) are kept awake by the 250 ms poll; the worker does not back off when
   idle yet.
 - `reset()` must not run while other engine instances use the database; `init()` may.

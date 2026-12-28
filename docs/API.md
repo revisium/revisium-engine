@@ -218,8 +218,10 @@ Tables already there in this engine's format are kept as they are; tables in ano
 Drops the engine's tables and makes them again, as `init` on an empty database. Every handle taken before is void. For
 tests only; other engine instances on the database must be stopped.
 
-### `close() → void`
-Stops this instance's worker (after its current step) and closes the pool.
+### `close({ timeout? }) → void`
+Stops this instance's worker and closes the pool. A job's step in flight ends first. An index build in flight may end
+within `timeout` (ms, default: the `lease`, [Limits](#limits)); one still running then is cancelled, and its job stays
+queued for any worker, its tries as they were before the build began. The options type is `CloseOptions`.
 
 ### Handles
 The `Engine` is also the handle of project `default` (its project methods act on `default`). `project(name)` returns
@@ -1595,5 +1597,6 @@ Every cap and default size of the engine, in one place; the other pages link her
 | Tries of a job step (not a step kind, `sweep` or `clean`) | 3 | the job fails |
 | Wait before a retry | 1 s per failed try in a row, at most 60 s | — |
 | Job lease (`lease`, a `create` option; a partial revert's index drop too) | default 10,000 ms, renewed every quarter | another worker takes the job (another builder, the index name) |
+| Wait of `close` for an index build in flight (`timeout`) | default the job lease | the build is cancelled, its job left queued |
 | Schema trees and validators an engine keeps in memory | 1,000 each | the oldest goes |
 | Formula graphs an engine keeps (one per set of table versions) | 1,000 | the oldest goes |

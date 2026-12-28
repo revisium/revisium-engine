@@ -190,9 +190,11 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       states.ts        the unfinished states, the tries before a job fails
       worker.ts        class Worker: two lanes, the jobs (Draft and upkeep taking turns) and the index builds (one at a
                        time); `hold` (reset), stop
-      lane.ts          class Lane: a loop of turns, the idle wait, the end of a turn, `hold`, stop
+      lane.ts          class Lane: a loop of turns, the idle wait, the end of a turn, `hold`, stop (a turn still running
+                       after the bound is told to stop)
       attempt.ts       one attempt at a job: its two clients (work, renewal) taken within a quarter of the lease, its
-                       lease held while it runs, a failure retried or failing the job
+                       lease held while it runs, a failure retried or failing the job, a stopped attempt's try given
+                       back
       renewal.ts       the heartbeat; `withRenewer` (a client for a lease's renewals, taken within a quarter of it);
                        `whileHeld` (one lease name renewed on that client, the work interrupted and failed once the name
                        is lost)
@@ -205,8 +207,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       control.ts       the jobs API of an engine: wait, a call's operation, cancel, a purge's end, the job list, one job
       info.ts          a job as `JobInfo`: its public state and phase, its progress; unit test info.test.ts
       store/queue.ts   a new job, a keyed job's quiet spell, the finished jobs pruned, a full revert's job, a job removed
-      store/worker.ts  the picks (lanes from KINDS; the index builds apart), the claim of a try, the job taken and locked, failure and retry, a
-                       job saved, a step saved, a job done
+      store/worker.ts  the picks (lanes from KINDS; the index builds apart), the claim of a try and its give-back, the
+                       job taken and locked, failure and retry, a job saved, a step saved, a job done
       store/views.ts   what callers see: a job's end and kind, cancel, the job rows (`JobRow`), table names
       store/guards.ts  the guard table's reads, the first unfinished job that is not upkeep
       store/literals.ts kinds by trait and the unfinished states as SQL literals
@@ -316,9 +318,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       listing.ts       `indexesOf`: a table's entries and implicit indexes with their states
       store/registry.ts the statements on `idx`: registration with the table's `index` job (its entries locked, tables in uid order),
                        states, builds pending, orphans and their fenced removal
-      held.ts          `holdingIndexName`: the lease of an index name taken (the wait ends once the job is lost), held
-                       by `whileHeld` on the renewal's client, the work's statement cancelled and failed once the name
-                       is lost
+      held.ts          `holdingIndexName`: the lease of an index name taken (the wait ends once the job is lost or the
+                       engine stops), held by `whileHeld` on the renewal's client, the work's statement cancelled and
+                       failed once the name is lost or the engine stops
       drops.ts         the orphan drops of a job and of a partial revert's call (its own lease, renewed on a reserved
                        client), each held under its name
       store/physical.ts the physical index: the build (over any index of its name), the orphan drop (the entry unmarked first, removed last),

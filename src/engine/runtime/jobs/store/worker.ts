@@ -73,6 +73,10 @@ export const unflushed = (q: Q) => q.query(ASYNC);
 
 export const clearTries = (q: Q, id: string) => q.query(sql`update job set tries = 0 where id = ${id}`);
 
+// The try the claim charged, for an attempt that was stopped, not failed.
+export const giveBackTry = (q: Q, id: string) =>
+  q.query(sql`update job set tries = greatest(tries - 1, 0) where id = ${id}`);
+
 // The error is the job's only when it ends it; until then it is the retry's, with the count. A step kind, a sweep and
 // a cleanup are never failed: their back-off stops growing at LONGEST_WAIT.
 export function failJob(q: Q, id: string, error: object, refused: boolean) {

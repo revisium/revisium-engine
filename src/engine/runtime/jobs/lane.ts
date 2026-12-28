@@ -1,11 +1,12 @@
 // A loop of turns, one at a time, that waits IDLE after a turn that found nothing to do.
 export const IDLE = 250;
 
-// One turn: true when it did some work.
-export type Turn = () => Promise<boolean>;
+// One turn: true when it did some work. `stop` aborts when the lane stops and the turn is to end at once.
+export type Turn = (stop: AbortSignal) => Promise<boolean>;
 
 export class Lane {
   private readonly ticks = new Set<() => void>();
+  private readonly stopping = new AbortController();
   private readonly loop: Promise<void>;
   private stopped: boolean;
   private gate: Promise<void> | null = null;
@@ -26,7 +27,7 @@ export class Lane {
   // begun.
   private async run() {
     while (!this.stopped) {
-      this.turn = this.work().catch(() => false);
+      this.turn = this.work(this.stopping.signal).catch(() => false);
       const busy = await this.turn;
       this.endTicks();
       if (!busy && !this.stopped) {
@@ -73,9 +74,19 @@ export class Lane {
     return held;
   }
 
-  async stop() {
+  // Ends after the turn in flight; with `ms`, a turn that is still running then is told to stop.
+  async stop(ms?: number) {
     this.stopped = true;
     this.wake();
-    await this.loop;
+    if (ms === undefined) {
+      await this.loop;
+      return;
+    }
+    const late = setTimeout(() => this.stopping.abort(new Error('the engine closes')), ms);
+    try {
+      await this.loop;
+    } finally {
+      clearTimeout(late);
+    }
   }
 }

@@ -8,8 +8,11 @@ export const lostLease = (name: string) => new Error(`the lease ${name} was lost
 export type Held = { name: string; lease: Lease };
 
 // A lease and the client of its own that renews it; `lost` aborts once the work it serves has lost what it holds (a job
-// attempt's lease).
-export type Renewal = { lease: Lease; renewer: Q; lost: AbortSignal };
+// attempt's lease); `stop` aborts when the engine closes and the work is to end at once, its statement cancelled.
+export type Renewal = { lease: Lease; renewer: Q; lost: AbortSignal; stop: AbortSignal };
+
+// A signal that never aborts: work that close() waits for to its end.
+export const NEVER = new AbortController().signal;
 
 // `work` gets a client for the lease's renewals, taken within a quarter of the lease; with none it does not run. `of`
 // names the work in that refusal.
@@ -24,7 +27,7 @@ export async function withRenewer<T>(
     throw new Error(`no connection for the lease renewal of ${of} within ${lease.ms / 4} ms`);
   }
   try {
-    const out = await work({ lease, renewer, lost: new AbortController().signal });
+    const out = await work({ lease, renewer, lost: NEVER, stop: NEVER });
     renewer.release();
     return out;
   } catch (e) {

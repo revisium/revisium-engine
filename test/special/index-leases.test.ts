@@ -41,10 +41,15 @@ async function lapsedThenTaken(name: string): Promise<unknown[]> {
 
 // The error a failed try of `job` left for its retry, read before the retry passes and clears it.
 async function retriedWith(job: string): Promise<string> {
-  const retried = `select retry -> 'error' ->> 'message' as message from job where id = $1 and retry is not null`;
-  let rows: { message: string }[] = [];
+  return (await retryOf(job)).message;
+}
+// The retry a failed try of `job` left: its error and the tries it counts.
+async function retryOf(job: string): Promise<{ message: string; count: number }> {
+  const retried = `select retry -> 'error' ->> 'message' as message, (retry ->> 'count')::int as count
+    from job where id = $1 and retry is not null`;
+  let rows: { message: string; count: number }[] = [];
   await until('the job is retried', async () => (rows = await q(retried, [job])).length > 0, 5_000);
-  return rows[0].message;
+  return rows[0];
 }
 const takenByAnother = (names: string[]) =>
   q('update lease set holder = gen_random_uuid() where name = any($1)', [names]);
@@ -229,7 +234,9 @@ void test('a revert whose index name another holder takes cancels its drop and k
   try {
     await until('the drop waits for the lock', dropWaits);
     await takenByAnother(names.map((n) => `index:${n}`));
-    error = await retriedWith(job!);
+    const retry = await retryOf(job!);
+    error = retry.message;
+    assert.ok(retry.count >= 1, 'the failed try was not counted');
     assert.equal(await dropWaits(), false, 'the drop was not cancelled');
     assert.equal(await registered(), names.length, 'the entry of the lost name was removed');
   } finally {
@@ -312,4 +319,34 @@ void test('a build that ends after another holder took its index name does not m
   assert.equal((await q('select from idx where name = $1 and ready', [name])).length, 0, 'marked ready');
   await q('delete from lease where name = $1', [`index:${name}`]);
   assert.equal((await p.waitJob(job)).state, 'done');
+});
+
+// A purge drops an index after its step's commit. Another holder takes the lease of the index name while the drop
+// waits: the failed try is counted (the step's commit does not clear the tries, the drop's success does), so its
+// retries back off; the retry drops the index and the purge ends.
+void test('a purge whose index drop fails counts the try; the retry drops the index and the purge ends', async () => {
+  const p = await library('purge-drop-lost', await engine(DB, SHORT));
+  await p.commit('main');
+  await p.fork('side', { branch: 'main', at: 'head' });
+  await p.createTable('side', 'notes', obj({ text: str, year: num }));
+  const name = nameOf(await uidOf('notes'), yearSpec);
+  const [build] = (await p.patchSchema('side', 'notes', [...declareYear])).pending!;
+  await p.waitJob(build);
+  await p.deleteBranch('side');
+  const release = await dropsHeld();
+  let retry: { message: string; count: number };
+  let job: string;
+  try {
+    job = (await p.purgeBranch('side', { wait: false })).job!;
+    await until('the drop waits for the lock', dropWaits);
+    await takenByAnother([`index:${name}`]);
+    retry = await retryOf(job);
+  } finally {
+    await release();
+  }
+  assert.equal(retry.message, `the lease index:${name} was lost`);
+  assert.ok(retry.count >= 1, 'the failed try was not counted');
+  await until('the purge ends', async () => !(await q('select from job where id = $1', [job])).length, 20_000);
+  assert.equal((await q('select from idx where name = $1', [name])).length, 0, 'the entry is left');
+  assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, null, 'the index is left');
 });

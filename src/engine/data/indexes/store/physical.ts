@@ -62,15 +62,28 @@ export async function dropIndex(q: Q, name: string): Promise<void> {
   await deleteEntry(q, name);
 }
 
-export async function dropOrphanIndexes(db: pg.Pool, tables: string[]): Promise<void> {
+// `lease`: a job's, which its worker renews; without one, a lease of its own for DROP_LEASE_MS.
+export async function dropOrphanIndexes(
+  db: pg.Pool,
+  tables: string[],
+  lease: Lease = { holder: randomUUID(), ms: DROP_LEASE_MS },
+): Promise<void> {
   const c = await db.connect();
-  const lease = { holder: randomUUID(), ms: DROP_LEASE_MS };
   try {
     for (let name = await orphanIndex(c, tables); name; name = await orphanIndex(c, tables)) {
       const orphan = name;
-      await holdingLease(c, orphan, lease, () => dropIndex(c, orphan));
+      await holdingLease(c, orphan, lease, () => dropOrphan(c, orphan));
     }
   } finally {
     c.release();
   }
+}
+
+// An entry whose index was never built (another relation holds its name) has only the entry to remove.
+async function dropOrphan(q: Q, name: string): Promise<void> {
+  if ((await isValid(q, name)) === undefined) {
+    await deleteEntry(q, name);
+    return;
+  }
+  await dropIndex(q, name);
 }

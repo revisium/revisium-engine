@@ -181,7 +181,8 @@ An index build, a squash, a seal and owner upkeep refuse nothing: commit and rev
 - A retry waits longer per failed try in a row, up to a cap ([Limits](../API.md#limits)).
 - While a job is retried, its `JobInfo` carries `retry: { count, error }`: the tries that failed in a row and the last
   one's error (`internal` for an error that is not a refusal). A step that passes clears it; a step that leaves index
-  drops after its commit (a purge's, a revert's) passes once they succeed too, so a drop that keeps failing counts.
+  drops after its commit (a purge's, a revert's) passes only once they succeed, so a drop that keeps failing counts
+  and shows.
   An operator sees a job that is stuck by a growing `count`:
 
 ```ts

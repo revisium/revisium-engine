@@ -21,6 +21,6 @@ export { indexDone, lockJob, saveJob, sweptDone } from './store/worker.ts';
 export { firstJobIn, firstUnfinishedNonUpkeepJob, migrationHeld } from './store/guards.ts';
 export { tableNames } from './store/views.ts';
 export { holding, jobLease, release, take, type Lease } from './store/leases.ts';
-export { fenced, writeHoldingJob } from './fence.ts';
+export { fenced, thenTriesCleared, writeHoldingJob } from './fence.ts';
 export { lostLease, whileHeld, withRenewer, type Held, type Renewal } from './renewal.ts';
 export { tables as jobTables } from './store/tables.ts';

@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { noted } from '../../versioning/calls/index.ts';
-import { saveJob, type Job, type Renewal } from '../jobs/index.ts';
+import { saveJob, thenTriesCleared, type Job, type Renewal } from '../jobs/index.ts';
 import type { Generation } from './types.ts';
 import { advance } from './groups.ts';
 import type { Group } from './store/chunks.ts';
@@ -34,7 +34,7 @@ export async function clean(g: Generation, c: pg.PoolClient, job: Job, renewal: 
 async function orphansDroppedThenCleaned(g: Generation, c: pg.PoolClient, job: Job, renewal: Renewal) {
   const orphans: string[] = job.args.orphans ?? [];
   if (orphans.length && (await g.parts.orphanIndex(c, orphans))) {
-    return () => g.parts.dropOrphanIndexes(c, renewal, orphans);
+    return thenTriesCleared(c, job.id, renewal.lease, () => g.parts.dropOrphanIndexes(c, renewal, orphans));
   }
   return cleaned(g, c, job);
 }

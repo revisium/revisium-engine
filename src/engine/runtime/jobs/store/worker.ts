@@ -96,10 +96,13 @@ export const sweptDone = (q: Q, id: string) => jobDone(q, id, true);
 
 export const indexDone = (q: Q, id: string) => jobDone(q, id, false);
 
-// `tried`: the step leaves work after its commit, whose success clears the tries instead.
+// `tried`: the step leaves work after its commit, whose success clears the tries and the retry instead (`passed`).
 export const saveStep = (q: Q, job: Job, done: boolean, tried: boolean) =>
   q.query(sql`
     update job set state = case when ${done} then 'done' else 'step' end, plan = ${job.plan}, scanned = ${job.scanned},
-      applied = ${job.applied}, tries = case when ${tried} then tries else 0 end, error = null, retry = null
+      applied = ${job.applied}, error = null,
+      tries = case when ${tried} then tries else 0 end, retry = case when ${tried} then retry end
     where id = ${job.id}
   `);
+
+export const passed = (q: Q, id: string) => q.query(sql`update job set tries = 0, retry = null where id = ${id}`);

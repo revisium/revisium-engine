@@ -195,7 +195,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        `whileHeld` (one lease name renewed on that client, the work interrupted and failed once the name
                        is lost)
       fence.ts         `fenced` (a lease row locked and checked in the writer's transaction), `writeHoldingJob` (a write
-                       after a step's commit or for a failure, under the job's row and lease), `thenTriesCleared`
+                       after a step's commit or for a failure, under the job's row and lease), `thenTriesCleared` (the tries and the retry cleared after the drops)
       step.ts          one step of a job: the transaction, its call context, the kind's handler, the commit under the
                        lease (the final one synchronous), fresh statistics after a big step
       stepped.ts       the handler of a step kind (retention, an owner's upkeep): one call per transaction until done

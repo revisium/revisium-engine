@@ -361,9 +361,9 @@ void test('a build that ends after another holder took its index name does not m
 });
 
 // A purge drops an index after its step's commit. Another holder takes the lease of the index name while the drop
-// waits: the failed try is counted (the step's commit does not clear the tries, the drop's success does), so its
-// retries back off; the retry drops the index and the purge ends.
-void test('a purge whose index drop fails counts the try; the retry drops the index and the purge ends', async () => {
+// waits: the failed try is counted and shown (the step's commit clears neither the tries nor the retry, the drop's
+// success does), so its retries back off; the retry drops the index and the purge ends.
+void test('a purge whose index drop fails counts and shows the try until a drop succeeds; the retry drops the index and the purge ends', async () => {
   const p = await library('purge-drop-lost', await engine(DB, SHORT));
   await p.commit('main');
   await p.fork('side', { branch: 'main', at: 'head' });
@@ -374,17 +374,23 @@ void test('a purge whose index drop fails counts the try; the retry drops the in
   await p.deleteBranch('side');
   const release = await dropsHeld();
   let retry: { message: string; count: number };
+  let shown: unknown;
   let job: string;
   try {
     job = (await p.purgeBranch('side', { wait: false })).job!;
     await until('the drop waits for the lock', dropWaits);
     await takenByAnother([`index:${name}`]);
     retry = await retryOf(job);
+    const retried = `select from lease n join lease j on j.holder = n.holder where n.name = $1 and j.name = $2`;
+    const again = async () => (await q(retried, [`index:${name}`, `job:${job}`])).length > 0 && (await dropWaits());
+    await until("the retry's drop waits", again, 5_000);
+    shown = (await q('select retry from job where id = $1', [job]))[0].retry;
   } finally {
     await release();
   }
   assert.equal(retry.message, `the lease index:${name} was lost`);
   assert.ok(retry.count >= 1, 'the failed try was not counted');
+  assert.ok(shown, 'the retry was cleared before its drop succeeded');
   await until('the purge ends', async () => !(await q('select from job where id = $1', [job])).length, 20_000);
   assert.equal((await q('select from idx where name = $1', [name])).length, 0, 'the entry is left');
   assert.equal((await q('select to_regclass($1) as r', [name]))[0].r, null, 'the index is left');

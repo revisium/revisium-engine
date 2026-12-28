@@ -178,9 +178,10 @@ branch and revision. An index job builds each with `create index concurrently` a
   every quarter of it on a connection the call takes before the first drop, waiting at most a quarter of the lease;
   with none, the call fails before any drop. An entry is marked ready, and removed, only by a statement that locks the
   lease row of its name and finds it with its holder; one that does not finds the lease lost. A renewal that fails, or
-  that finds the name with another holder, also cancels the build or the drop. Either way the work fails once its
-  statement has stopped: the job's try fails (an index job fails after its tries, a revert or a purge is retried), or
-  the call fails. A builder of a job whose attempt lost the job stops waiting for a name. A partial revert that fails
+  that finds the name with another holder, also cancels the build or the drop: by the protocol's cancel request for
+  the work's own connection, sent on a connection of its own, so through a pooler it reaches only that statement.
+  Either way the work fails once its statement has stopped: the job's try fails (an index job fails after its tries, a
+  revert or a purge is retried), or the call fails. A builder of a job whose attempt lost the job stops waiting for a name. A partial revert that fails
   so has committed its revert; the indexes it did not drop and their entries stay.
 - **A killed build** leaves an invalid index; the next build drops it first. A build that ends without a valid index
   (another relation holds the name) is retried, then fails its job, and the index shows `failed`.

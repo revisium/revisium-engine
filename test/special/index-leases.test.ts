@@ -4,7 +4,8 @@
 // a drop.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { closeAll, DB, engine, q, side, sleep, until } from '../harness/db.ts';
+import pg from 'pg';
+import { closeAll, DB, engine, q, side, SIDE, sleep, until } from '../harness/db.ts';
 import {
   buildWaits,
   dropsHeld,
@@ -162,47 +163,59 @@ void test('a claim skips a job whose row a step holds: the step renews its lapse
 });
 
 // Another holder takes the lease of the index name while the build waits: the build is cancelled, the job retried with
-// the loss, and the retry builds the index once the other holder's lease lapses.
-void test('a build whose index name another holder takes is cancelled and retried, then built', async () => {
+// the loss, and the retry builds the index once the other holder's lease lapses. Statements of other clients that run
+// meanwhile end unharmed: through a transaction-mode pooler (POOLER_URL) a backend serves many clients, so the cancel
+// names the work client's connection, not a backend.
+void test('a build whose index name another holder takes is cancelled, and no other statement; retried, then built', async () => {
   const p = await library('build-lost', await engine(DB, SHORT), 0, obj({ title: str, year: num }));
   const lease = `index:${nameOf(await uidOf('books'), yearSpec)}`;
   const release = await holdSnapshot();
+  const others = new pg.Pool({ connectionString: DB, max: 4 });
   let job: string;
   let error: string;
   try {
     [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
     await until('the build waits', buildWaits);
+    const sleeping = Promise.all([1, 2, 3, 4].map(() => others.query('select pg_sleep(2)')));
     await takenByAnother([lease]);
     error = await retriedWith(job);
     assert.equal(await buildWaits(), false, 'the build was not cancelled');
+    await sleeping;
   } finally {
     await release();
+    await others.end();
   }
   assert.equal(error, `the lease ${lease} was lost`);
   assert.equal((await p.waitJob(job)).state, 'done');
 });
 
-// The renewal's connection (the one that renewed after the build began) is terminated while the build waits, and the
-// lease lapses unrenewed: the attempt that lost it ends the job neither done nor failed, and the next attempt ends it.
-void test('a build whose lease renewal fails renews no more; the next attempt ends the job', async () => {
-  const p = await library('build-renewal', await engine(DB, SHORT), 0, obj({ title: str, year: num }));
-  const lease = `index:${nameOf(await uidOf('books'), yearSpec)}`;
-  const release = await holdSnapshot();
-  let job: string;
-  try {
-    [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
-    await until('the build waits', buildWaits);
-    const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
-      where datname = current_database() and state = 'idle' and query ~ '^\\s*update \\S*lease\\S* set until'
-        and query_start > (select query_start from pg_stat_activity where query ilike 'create index concurrently%')`;
-    await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
-    const lapsed = `select from lease where name = $1 and until < clock_timestamp()`;
-    await until('no renewal holds the lease', async () => (await q(lapsed, [lease])).length > 0, 5_000);
-  } finally {
-    await release();
-  }
-  assert.equal((await p.waitJob(job)).state, 'done');
-});
+// The renewal's connection (the one that renewed after the build began) is terminated while the build waits: the build
+// is cancelled, the job retried with the renewal's error, and the retry builds the index. A pooler keeps a client whose
+// idle backend is terminated, so the test runs on a direct connection only.
+void test(
+  'a build whose lease renewal fails is cancelled and retried with the renewal error, then built',
+  { skip: DB !== SIDE && 'the engine goes through a pooler' },
+  async () => {
+    const p = await library('build-renewal', await engine(DB, SHORT), 0, obj({ title: str, year: num }));
+    const release = await holdSnapshot();
+    let job: string;
+    let error: string;
+    try {
+      [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+      await until('the build waits', buildWaits);
+      const renewer = `select pg_terminate_backend(pid) from pg_stat_activity
+        where datname = current_database() and state = 'idle' and query ~ '^\\s*update \\S*lease\\S* set until'
+          and query_start > (select query_start from pg_stat_activity where query ilike 'create index concurrently%')`;
+      await until('the renewal connection is terminated', async () => (await q(renewer)).length > 0, 2_000);
+      error = await retriedWith(job);
+      assert.equal(await buildWaits(), false, 'the build was not cancelled');
+    } finally {
+      await release();
+    }
+    assert.doesNotMatch(error, /was lost/);
+    assert.equal((await p.waitJob(job)).state, 'done');
+  },
+);
 
 // A full revert drops the indexes of the table created in its Draft after its last page. Another holder takes the lease
 // of an index name while the drop waits: the drop is cancelled, the job retried with the loss and the entry kept; the

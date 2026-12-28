@@ -1,15 +1,14 @@
 import type pg from 'pg';
 import { indexDone, writeHoldingJob, type Job, type Renewal } from '../../runtime/jobs/index.ts';
-import { holdingIndexName, indexClient } from './held.ts';
+import { holdingIndexName } from './held.ts';
 import { buildIndex } from './store/physical.ts';
 import { unreadyOfTable } from './store/registry.ts';
 
 export async function runIndexJob(c: pg.PoolClient, job: Job, renewal: Renewal): Promise<void> {
   const tbl: string = job.args.tbl;
-  const on = await indexClient(c);
   for (let left = true; left;) {
     for (const name of await unreadyOfTable(c, tbl)) {
-      await holdingIndexName(on, renewal, name, () => buildIndex(c, name, renewal.lease));
+      await holdingIndexName(c, renewal, name, () => buildIndex(c, name, renewal.lease));
     }
     left = await endedUnlessUnready(c, job.id, tbl, renewal);
   }

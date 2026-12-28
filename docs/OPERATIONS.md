@@ -55,7 +55,10 @@ port 6543, Neon's pooled endpoint), as well as directly:
   `options`, which some poolers reject); a statement outside a transaction names its schema;
 - advisory locks are transaction-scoped only;
 - a job is held by a **lease** (a row with a holder and an expiry, renewed while it runs), not a session lock; an index
-  build is held the same way.
+  build is held the same way;
+- a build or a drop that loses its lease is stopped by the protocol's cancel request for its own connection (the key
+  the pooler gave it, not a backend's pid), sent unencrypted on a new connection as `pg` sends one; a pooler or server
+  that refuses it leaves the work to end on its own, and what it then writes is refused (the lease is checked there).
 
 Checked: the test suite passes through PgBouncer 1.26 in transaction mode.
 

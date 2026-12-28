@@ -124,6 +124,8 @@ It waits for the writers in flight; later writers wait behind it. A timeout is r
 
 - **Lanes.** Jobs of one branch and one lane run one at a time, in order. Draft jobs and upkeep jobs of a branch run
   side by side. An index job runs in the worker's build lane: it neither waits for nor holds back any other job.
+  Limit: a full revert that drops an index waits in its job turn for that index name while a build holds it, so
+  until the build ends no other job of that instance's job lane runs.
 - **Without a generation.** `squash`, `purge`, `seal` and `owner` are step kinds: one call per transaction until done,
   with phase `step`. A seal or squash step runs 1,000-row chunks for about 200 ms. An index job builds each unready
   index of its table concurrently, outside a transaction, then ends. It ends under its row lock only when no index

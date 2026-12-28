@@ -3,7 +3,8 @@ import type pg from 'pg';
 import { EngineError } from '../../foundation/types/index.ts';
 import { rollback } from '../../foundation/db/index.ts';
 import { clearTries, claimJob, failJob } from './store/worker.ts';
-import { release, renew, type Lease } from './store/leases.ts';
+import { release, type Lease } from './store/leases.ts';
+import { whileRenewing } from './renewal.ts';
 import { LAPSED, stepJob, type Steps } from './step.ts';
 
 const LOCK_TIMEOUT = '55P03';
@@ -16,12 +17,10 @@ export async function attemptJob(steps: Steps, id: string, ms: number): Promise<
   if (!(await claimJob(steps.db, id, l))) {
     return false;
   }
-  const stop = heartbeat(() => renew(steps.db, l), l.ms / 4);
   try {
-    await stepOnItsClient(steps, id, l);
+    await whileRenewing(steps.db, l, () => stepOnItsClient(steps, id, l));
     return true;
   } finally {
-    stop();
     await release(steps.db, `job:${id}`, l).catch(() => undefined);
   }
 }
@@ -53,26 +52,4 @@ async function failed(db: pg.Pool, id: string, e: any) {
   } else {
     await failJob(db, id, error, e instanceof EngineError);
   }
-}
-
-// Calls `beat` every `ms`, each call after the one before has ended, until the returned stop.
-function heartbeat(beat: () => Promise<unknown>, ms: number) {
-  let on = true;
-  let timer: NodeJS.Timeout | undefined;
-  const next = () => {
-    if (on) {
-      timer = setTimeout(
-        () =>
-          void beat()
-            .catch(() => undefined)
-            .finally(next),
-        ms,
-      );
-    }
-  };
-  next();
-  return () => {
-    on = false;
-    clearTimeout(timer);
-  };
 }

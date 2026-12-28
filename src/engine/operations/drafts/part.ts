@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { Select } from '../../foundation/types/index.ts';
 import { point, type Q, type Scope } from '../../foundation/db/index.ts';
 import type { Guarded } from '../../runtime/draft-guard/index.ts';
+import { whileRenewing, type Lease } from '../../runtime/jobs/index.ts';
 import { drafted, writeTransaction } from '../../versioning/calls/index.ts';
 import { revisions } from '../../versioning/branches/index.ts';
 import { dropOrphanIndexes } from '../../data/indexes/index.ts';
@@ -46,6 +48,12 @@ function withAlong<R extends object>(revision: R, along: Select[]) {
 // the indexes of those it removed (created in the Draft) are dropped.
 export async function revertPart<T>(engine: Uses, run: (q: pg.PoolClient) => Promise<[string[], T]>) {
   const [written, out] = await writeTransaction(engine.db, run);
-  await dropOrphanIndexes(engine.db, written);
+  await dropOrphanIndexesInCall(engine, written);
   return out;
+}
+
+// No worker renews a call's lease: the call renews its own while the drops run.
+async function dropOrphanIndexesInCall(engine: Uses, tables: string[]) {
+  const lease: Lease = { holder: randomUUID(), ms: engine.lease };
+  await whileRenewing(engine.db, lease, () => dropOrphanIndexes(engine.db, tables, lease));
 }

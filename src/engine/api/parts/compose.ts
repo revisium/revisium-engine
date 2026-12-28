@@ -50,7 +50,7 @@ export function compose(db: pg.Pool, plugins: Plugin[], rec?: Recorder) {
 
 export type Parts = ReturnType<typeof compose>;
 
-export type Core = Parts & { work: Work; scanLimit: number; admit?: Hook };
+export type Core = Parts & { work: Work; scanLimit: number; lease: number; admit?: Hook };
 
 // The recorder's storage (an audit module's) is owned like a plugin's.
 function storagesOf(plugins: Plugin[], rec?: Recorder) {

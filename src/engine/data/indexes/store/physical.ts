@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import sql from 'sql-template-tag';
 import { SCHEMA, type Q } from '../../../foundation/db/index.ts';
@@ -7,7 +6,6 @@ import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql } fr
 import { deleteEntry, markReady, orphanIndex, registered, type Registered } from './registry.ts';
 
 const POLL_MS = 50;
-const DROP_LEASE_MS = 60_000;
 
 // Builders and drops of one index name take turns under its lease. The lease is polled, never waited for in a
 // statement: a waiting statement holds a snapshot, and the holder's `create index concurrently` waits for every
@@ -62,12 +60,8 @@ async function dropIndex(q: Q, name: string): Promise<void> {
   await deleteEntry(q, name);
 }
 
-// `lease`: a job's, which its worker renews; without one, a lease of its own for DROP_LEASE_MS.
-export async function dropOrphanIndexes(
-  db: pg.Pool,
-  tables: string[],
-  lease: Lease = { holder: randomUUID(), ms: DROP_LEASE_MS },
-): Promise<void> {
+// `lease`: renewed by its holder for as long as the drops run.
+export async function dropOrphanIndexes(db: pg.Pool, tables: string[], lease: Lease): Promise<void> {
   const c = await db.connect();
   try {
     for (let name = await orphanIndex(c, tables); name; name = await orphanIndex(c, tables)) {

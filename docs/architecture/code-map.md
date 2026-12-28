@@ -185,7 +185,10 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        StepKindName
       states.ts        the unfinished states, the tries before a job fails
       worker.ts        class Worker: the loop, the lanes taking turns, the idle wait, `hold` (init), stop
-      attempt.ts       one attempt at a job: its lease and heartbeat, its client, a failure retried or failing the job
+      attempt.ts       one attempt at a job: its lease, renewed while it runs, its client, a failure retried or failing the
+                       job
+      renewal.ts       `whileRenewing`: work run while a heartbeat renews its holder's leases (a job's attempt, a partial
+                       revert's index drop)
       step.ts          one step of a job: the transaction, its call context, the kind's handler, the commit under the
                        lease (the final one synchronous), fresh statistics after a big step
       stepped.ts       the handler of a step kind (retention, an owner's upkeep): one call per transaction until done
@@ -553,7 +556,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       fork.ts          `fork`: a branch at a revision
       commit.ts        `commit`: whole, or a selection
       revert.ts        `revert`: whole by detach (a job, refused while a job runs), or a selection in the call
-      part.ts          a part of the Draft committed or reverted, change sets pruned after it
+      part.ts          a part of the Draft committed or reverted, change sets pruned after it; a revert's orphan indexes
+                       dropped under a lease the call renews
       draft.ts         `draft`: the Draft's version and whether it differs from Head
       change-sets.ts   change sets written, listed, published or dropped as a part
   api/               the composition: builds the parts, registers the job kinds, the handles (nothing below imports

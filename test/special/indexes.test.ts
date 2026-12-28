@@ -352,6 +352,44 @@ void test('a revert whose index drop fails drops them on the retry: no index of 
   assert.equal(await registered(), 0, 'a registry entry of the reverted table is left');
 });
 
+// A partial revert drops the indexes of the table it removes in the call, under a lease of its own; a lock on `ver` keeps
+// the drop waiting past the lease time. The test lapses the lease at once (a short `lease` renews it every quarter): the
+// call renews it, so another builder cannot take the name while the drop runs.
+void test('a partial revert renews the lease of an index name while its drop waits: another builder cannot take the name', async () => {
+  const p = await library('revert-part-leased', await engine(DB, { lease: 1000 }));
+  const names = (await q('select name from idx where tbl = $1', [await uidOf('books')])).map((r) => r.name as string);
+  const leases = names.map((n) => `index:${n}`);
+  const built = async () =>
+    (await q('select from unnest($1::text[]) n where to_regclass(n) is not null', [names])).length;
+  assert.ok(names.length > 0 && (await built()) === names.length, 'the link index of books was built');
+  const reader = await side().connect();
+  await reader.query('begin');
+  await reader.query('lock table ver in access share mode');
+  const reverted = p.revert('main', { select: [{ table: 'books' }] });
+  let taken: unknown[];
+  try {
+    const waiting = `select from pg_stat_activity where query ilike 'drop index concurrently%' and datname = current_database()`;
+    await until('the drop waits for the lock', async () => (await q(waiting)).length > 0);
+    const lapsed = await q(`update lease set until = now() where name = any($1) returning name`, [leases]);
+    assert.equal(lapsed.length, 1, 'the drop holds the lease of its index name');
+    const held = `select from lease where name = $1 and until > clock_timestamp()`;
+    await until('the lease is renewed', async () => (await q(held, [lapsed[0].name])).length > 0, 2_000);
+    taken = await q(
+      `insert into lease values ($1, gen_random_uuid(), now() + interval '1 minute')
+       on conflict (name) do update set holder = excluded.holder, until = excluded.until
+       where lease.until < clock_timestamp() returning name`,
+      [lapsed[0].name],
+    );
+  } finally {
+    await reader.query('commit');
+    reader.release();
+  }
+  await reverted;
+  assert.equal(taken.length, 0, 'another builder took the index name while the drop ran');
+  assert.equal(await built(), 0, 'an index of the reverted table is left');
+  assert.equal((await q('select from idx where name = any($1)', [names])).length, 0, 'a registry entry is left');
+});
+
 // A purge drops the indexes only its branches used as a revert does: an entry whose index was never built (a table
 // holds its name) loses only the entry, and the purge ends.
 void test('a purge of a branch whose index was never built, its name taken, removes the entry and ends', async () => {

@@ -190,7 +190,7 @@ Exported by `@revisium/engine` as `create` (also its default export); the packag
   changes nothing.
 - `workerUrl`: a connection string for this instance's worker (jobs, index builds); default: `databaseUrl`.
 - `lease` (ms, default in [Limits](#limits)): how long a job stays with a worker that stopped renewing it (its process died); then
-  another worker takes it.
+  another worker takes it. A partial revert holds a lease of this time on each index it drops, renewed the same way.
 - `audit`: a recorder of what calls did (§17 "The recorder"); none by default, and then nothing is noted or written.
 
 The engine keeps no session state: it works directly and through any pooler, transaction-mode ones included.
@@ -1593,6 +1593,6 @@ Every cap and default size of the engine, in one place; the other pages link her
 | Finished jobs a branch keeps (`jobs(branch, { finished: true })`) | the last 100, and every job a stored request names (until `forgetRequests`) | older ones `not_found` |
 | Tries of a job step (not a step kind, `sweep` or `clean`) | 3 | the job fails |
 | Wait before a retry | 1 s per failed try in a row, at most 60 s | — |
-| Job lease (`lease`, a `create` option) | default 10,000 ms, renewed every quarter | another worker takes the job |
+| Job lease (`lease`, a `create` option; a partial revert's index drop too) | default 10,000 ms, renewed every quarter | another worker takes the job (another builder, the index name) |
 | Schema trees and validators an engine keeps in memory | 1,000 each | the oldest goes |
 | Formula graphs an engine keeps (one per set of table versions) | 1,000 | the oldest goes |

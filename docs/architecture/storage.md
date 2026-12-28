@@ -171,9 +171,10 @@ branch and revision. An index job builds each with `create index concurrently` a
   second finds it ready. A builder waiting for the lease polls it: a statement that waited would hold a snapshot,
   which `create index concurrently` waits for.
 - **Drops.** A revert that removes a table created in its Draft drops that table's indexes after its commit; a purge
-  drops the indexes only its branches used after each step's commit. Each drop holds the same lease (the job's, which
-  its worker renews through the drop). An entry whose index was never built (another relation holds its name) has
-  nothing to drop: only the entry goes.
+  drops the indexes only its branches used after each step's commit; a partial revert, in the call, after its commit.
+  Each drop and the removal of its entry hold the same lease: a job's, which its worker renews, or the call's own
+  (`lease`, a `create` option), which the call renews every quarter of it until the drops end. An entry whose index
+  was never built (another relation holds its name) has nothing to drop: only the entry goes.
 - **A killed build** leaves an invalid index; the next build drops it first. A build that ends without a valid index
   (another relation holds the name) is retried, then fails its job, and the index shows `failed`.
 - **Statistics.** A partial index gives the planner no statistics on its expressions, so a build also creates a

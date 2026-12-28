@@ -32,7 +32,7 @@ export const bulk = (engine: { schemas: Tables; path: WritePath; edges: Edges })
   change: (job, r) => changeRow(job.args, r),
   result: (job) => ({ rows: Number(job.applied) }), // rows removed and written
   stagesReplayed: (job) => !!job.args.remove,
-  drained: (ctx, job, removed) => repairReplayed(engine, ctx, job, removed),
+  drained: (ctx, job, staged) => repairReplayed(engine, ctx, job, staged),
   steps: {
     async removal(ctx, job, pass) {
       await repairRemoved(engine, ctx, job, { name: pass.name, tbl: pass.tbl });
@@ -41,7 +41,7 @@ export const bulk = (engine: { schemas: Tables; path: WritePath; edges: Edges })
     async verify(ctx, job, pass) {
       const gone = await removedAt(ctx.q, job, pass.tbl, job.cursor);
       if (gone.length) {
-        await engine.path.verify(ctx, [removedTogether(pass.name, gone)]);
+        await engine.path.verify(ctx, [removedTogether(pass.name, gone, true)]);
       }
 
       return gone.at(-1)?.uid ?? null;

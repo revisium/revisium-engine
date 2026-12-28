@@ -8,12 +8,16 @@ export type Ref = { table: string; uid: string; path: string };
 
 type Row = { table: string; id: string };
 
-// The referrers of removed rows (`gone`, a statement of their uids), from one snapshot: `rows` to repair, `repaired`
-// included; the first `cap + 1` of them (`holders`) and the removed uids they hold; the restrict referrers to name
-// (`subjects`); `first`, the first removed row's id, read when they refuse (a subject, or more than `cap` rows).
-export type RemovedReferrers = { rows: number; holders: Row[]; held: string[]; subjects: Row[]; first: string | null };
+// A row to repair: its uid, and the removed uids it holds.
+export type Holder = Row & { uid: string; holds: string[] };
 
-export type Removed = { repairing: Ref[]; restricting: Ref[]; repaired: Row[]; cap: number };
+// The referrers of removed rows (`gone`, a statement of their uids), from one snapshot: `rows` to repair, the rows
+// `repaired` before (uids) included; the restrict referrers to name (`subjects`). When they refuse (a subject, or more
+// than `cap` rows), `first`, the first removed row's id; else the rows to repair (`holders`), in the order a removal in
+// the call writes them.
+export type RemovedReferrers = { rows: number; subjects: Row[]; first: string | null; holders: Holder[] };
+
+export type Removed = { repairing: Ref[]; restricting: Ref[]; repaired: string[]; cap: number };
 
 // A field path is in the plugin form: 'a.b', 'a[]', 'a[].b'.
 export type Reads = {

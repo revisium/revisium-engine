@@ -1,5 +1,4 @@
 import type { Backlink } from '../../../foundation/types/index.ts';
-import { seq } from '../../../foundation/kit/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Edge } from '../edges.ts';
 import { PAGE, REPAIRS } from '../cap.ts';
@@ -83,14 +82,26 @@ async function refuseRestricted(ctx: Ctx, removal: Removal, restricting: Edge[])
   if (!restricting.length) {
     return;
   }
-  const each = await seq(removal.uids, (u) => ctx.store.referrers(restricting, u, undefined, PAGE));
-  const by = each
-    .filter((b) => b.length)
-    .slice(0, PAGE)
-    .flat();
+  const by = await firstLinked(ctx, removal.uids, restricting);
   if (by.length) {
     throw linkedRefusal(removal, by);
   }
+}
+
+// The referrers of the first `PAGE` linked rows, in their order; no read past them.
+async function firstLinked(ctx: Ctx, uids: string[], restricting: Edge[]) {
+  const by: Backlink[] = [];
+  let linked = 0;
+  for (const u of uids) {
+    if (linked === PAGE) {
+      break;
+    }
+    const page = await ctx.store.referrers(restricting, u, undefined, PAGE);
+    linked += page.length ? 1 : 0;
+    by.push(...page);
+  }
+
+  return by;
 }
 
 // The referrers of each uid not counted yet, page by page: the distinct rows holding them, counted to the end so a

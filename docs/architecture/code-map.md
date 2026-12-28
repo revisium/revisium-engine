@@ -218,8 +218,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        `admittedExclusively`: the same under the exclusive lock
       types.ts         InDraft: a Draft change in a transaction of its own, implemented by the composition root
     generations/       generation G above the Draft while users write; entry index.ts (re-exports only)
-      types.ts         Kind (what a kind adds to a generation: also `stagesReplayed` and `drained`, the matching rows a
-                       replay removed), Row, Removed, Copy, Path (what the composition root hands it), Generation, Step
+      types.ts         Kind (what a kind adds to a generation: also `stagesReplayed` and `drained`, the removals of
+                       matching rows a replay staged), Row, Copy, Path (what the composition root hands it), Generation, Step
       handler.ts       `generationHandler`: the step of a job's generation by its state
       step.ts          `stepAt`: a step's context at G
       start.ts         start: the fence, G taken, the kind's plan, the rows it expects to read
@@ -389,7 +389,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       bulk/kind.ts     the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a
                        removal: staged chunks, a removal pass, then a verify pass; replayed removals checked after each
                        drain); `changeRow`; `derivePass`: a pass that reads a table once through the write path
-      bulk/removals.ts `repairRemoved`, `repairReplayed`: a job's removed rows through refs, its repaired rows kept
+      bulk/removals.ts `repairRemoved`, `repairReplayed`: a job's removed rows through refs, its repaired uids kept
       store/bulk.ts    the rows a bulk job changes, as the SQL its generation reads them by; the rows it removed
     derive/            dependants recomputed through the write path; entry index.ts (re-exports only)
       types.ts         Changed, Source, Probe, Due, Deriving

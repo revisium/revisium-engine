@@ -1,4 +1,4 @@
-export type { Copy, Kind, Path, Removed, Row } from './types.ts';
+export type { Copy, Kind, Path, Row } from './types.ts';
 export { generationHandler } from './handler.ts';
 export { castFailed } from './failing.ts';
 export { advance } from './groups.ts';

@@ -1,6 +1,6 @@
 export type { Ctx, CtxOf, PluginCtx, Table } from './context.ts';
 export type { Event, Moved } from './events.ts';
-export type { Found, Reads, Ref, Removed, RemovedReferrers } from './reads.ts';
+export type { Found, Holder, Reads, Ref, Removed, RemovedReferrers } from './reads.ts';
 export type { ApiOf, Kind, Plugin, ReadEdge, RootOf, Shown } from './plugin.ts';
 export type { AuditOf, Recorder } from './recorder.ts';
 export type { Outside, Own, Storage } from './storage.ts';

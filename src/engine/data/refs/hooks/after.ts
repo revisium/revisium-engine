@@ -28,14 +28,15 @@ async function rowsWritten(h: Hooks, ctx: Ctx, e: Of<'rows'>) {
   await h.derived.propagate(ctx, e.table, [...(h.old.get(e) ?? []), ...e.rows]);
 }
 
-// `before`: the rows removed together (rows/write.ts `replace`).
+// `before`: the rows a many-row change removes together, verified as one event. A `checked` removal's referrers are
+// its caller's.
 async function rowChanged(h: Hooks, ctx: Ctx, e: Of<'row'>) {
   const was = h.old.get(e) ?? e.before ?? [];
   if (!was.length) {
     return;
   }
   const isRemoval = e.to === null;
-  if (isRemoval) {
+  if (isRemoval && !e.checked) {
     await repairReferrers(h, ctx, { table: e.table, id: e.id, uids: was.map((r) => r.uid) });
   }
   await h.derived.propagate(ctx, e.table, was, !isRemoval);

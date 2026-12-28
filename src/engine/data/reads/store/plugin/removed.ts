@@ -1,23 +1,30 @@
 import sql, { join, type Sql } from 'sql-template-tag';
-import type { Point, Q } from '../../../../foundation/db/index.ts';
-import type { Reads, Ref, Removed, RemovedReferrers } from '../../../../runtime/plugin-host/index.ts';
+import { ident, type Point, type Q } from '../../../../foundation/db/index.ts';
+import type { Holder, Reads, Ref, Removed, RemovedReferrers } from '../../../../runtime/plugin-host/index.ts';
 import { lineageJoin } from '../../../../versioning/versions/index.ts';
 import { run } from '../run.ts';
 import { holds } from './holds.ts';
 
-type Pair = [number | string, string];
+type Pair = [number, string];
+type Held = [number, string, string, string[]];
 
-// The referrers of removed rows in one statement, joined against them: no list of removed uids leaves the database.
+// The referrers of removed rows in one statement, joined against them: no list of removed uids leaves the database,
+// and the rows to repair only when nothing refuses.
 export const removedReads = (q: Q, p: Point, at: Sql): Pick<Reads, 'removedReferrers'> => ({
   removedReferrers: async (gone: Sql, of: Removed): Promise<RemovedReferrers> => {
     const [r] = await run(q, removedStatement(p, at, gone, of));
-    const names = tablesOf(of.restricting);
+    const restricting = tablesOf(of.restricting);
+    const repairing = tablesOf(of.repairing);
     return {
       rows: Number(r.rows),
-      holders: (r.holders as Pair[]).map(([table, id]) => ({ table: String(table), id })),
-      held: r.held,
-      subjects: (r.subjects as Pair[]).map(([t, id]) => ({ table: names[Number(t)], id })),
+      subjects: (r.subjects as Pair[]).map(([t, id]) => ({ table: restricting[t], id })),
       first: r.first,
+      holders: ((r.holders ?? []) as Held[]).map(([t, id, uid, held]): Holder => ({
+        table: repairing[t],
+        id,
+        uid,
+        holds: held,
+      })),
     };
   },
 });
@@ -29,37 +36,41 @@ function removedStatement(p: Point, at: Sql, gone: Sql, of: Removed) {
   return sql`
     with gone as (${gone}),
     held as (${heldBy(of.repairing, at)}),
-    holders as (select distinct t, id from held),
     counted as (
-      select count(*) as n from (
-        select t, id from holders
-        union select * from unnest(${of.repaired.map((x) => x.table)}::text[], ${of.repaired.map((x) => x.id)}::text[])
-      ) c
+      select count(*) as n from (select uid from held union select unnest(${of.repaired}::uuid[])) c
     ),
-    shown as (select t, id from holders order by t, id limit ${page}),
     restricted as (${restrictedBy(p, of.restricting, at, page)}),
-    subjects as (${subjectsOf(of.restricting, at, page)})
+    subjects as (${subjectsOf(of.restricting, at, page)}),
+    refused as (select exists (select from subjects) or (select n from counted) > ${of.cap} as yes)
     select (select n from counted) as rows,
-      (select coalesce(jsonb_agg(jsonb_build_array(t, id) order by t, id), '[]') from shown) as holders,
-      (select coalesce(array_agg(distinct h.uid::text), '{}') from held h join shown using (t, id)) as held,
       (select coalesce(jsonb_agg(jsonb_build_array(t, id) order by ord), '[]') from subjects) as subjects,
-      case when exists (select from subjects) or (select n from counted) > ${of.cap}
-        then (select n.id from gone g ${lastId(p)} order by n.id limit 1) end as first
+      case when (select yes from refused) then (select n.id from gone g ${lastId(p, 'g')} order by n.id limit 1) end
+        as first,
+      case when not (select yes from refused) then (${holdersOf(p)}) end as holders
   `;
 }
 
-// Each removed row's holders, one index probe per removed uid and field.
+// Each removed row's holders (`t`: the table's place in `refs`), one index probe per removed uid and field.
 function heldBy(refs: Ref[], at: Sql) {
   if (!refs.length) {
-    return sql`select null::text as t, null::text as id, null::uuid as uid where false`;
+    return sql`select null::int as t, null::text as id, null::uuid as uid, null::uuid as target where false`;
   }
+  const tables = tablesOf(refs);
   const parts = refs.map(
     (f) =>
-      sql`select ${f.table}::text as t, v.id, g.uid from gone g join ver v on ${holds(f.uid, f.path, sql`g.uid::text`)} and ${at}`,
+      sql`select ${tables.indexOf(f.table)}::int as t, v.id, v.uid, g.uid as target from gone g join ver v on ${holds(f.uid, f.path, sql`g.uid::text`)} and ${at}`,
   );
 
   return join(parts, ' union all ');
 }
+
+// The rows to repair, each with the removed uids it holds; tables in the order a removal in the call meets them (by
+// the first removed row each holds, by id, then their place in `refs`), rows by id.
+const holdersOf = (p: Point) => sql`
+  select jsonb_agg(jsonb_build_array(h.t, h.id, h.uid, h.held) order by o.first, h.t, h.id)
+  from (select t, id, uid, array_agg(distinct target::text) as held from held group by t, id, uid) h
+  join (select x.t, min(n.id) as first from held x ${lastId(p, 'x', 'target')} group by x.t) o using (t)
+`;
 
 // The first `page` removed rows by id a restrict reference holds.
 function restrictedBy(p: Point, refs: Ref[], at: Sql, page: number) {
@@ -68,7 +79,7 @@ function restrictedBy(p: Point, refs: Ref[], at: Sql, page: number) {
   );
   const any = held.length ? join(held, ' or ') : sql`false`;
 
-  return sql`select g.uid, n.id as gid from gone g ${lastId(p)} where ${any} order by n.id limit ${page}`;
+  return sql`select g.uid, n.id as gid from gone g ${lastId(p, 'g')} where ${any} order by n.id limit ${page}`;
 }
 
 // Their referrers as a removal in the call reads them: per removed row in id order, the first `page` by table (in the
@@ -94,8 +105,9 @@ function subjectsOf(refs: Ref[], at: Sql, page: number) {
   `;
 }
 
-// The id removed row `g` held last within the reader's lineage, as `n.id`.
-const lastId = (p: Point) => sql`
+// The id the removed row `alias`.`column` held last within the reader's lineage, as `n.id`.
+const lastId = (p: Point, alias: string, column = 'uid') => sql`
   cross join lateral (
-    select v.id from ver v ${lineageJoin('v', p)} where v.uid = g.uid and v.id is not null order by v.seq desc limit 1
+    select v.id from ver v ${lineageJoin('v', p)}
+    where v.uid = ${ident(alias)}.${ident(column)} and v.id is not null order by v.seq desc limit 1
   ) n`;

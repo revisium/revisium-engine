@@ -181,6 +181,7 @@ void test('a replayed removal that takes a job past the cap refuses the job', as
   const refused = await refusalOf(p.waitJob(op.job));
   assert.equal(refused?.code, 'too_large');
   assert.match(refused!.message, / 501 rows to repair, over 500$/);
+  assert.equal(spy.repairs, 500, 'the 500 before the replay, in the generation the failed job drops');
   await until('the job is failed', async () => (await p.job(op.job)).state === 'failed');
 });
 
@@ -211,5 +212,20 @@ void test('an in_use refusal reads the referrers of the first 501 linked rows, i
     message: 'authors/a-0000 is linked',
     subjects: [{ table: 'lists', id: 'all' }],
   });
+  assert.deepEqual(job, inline);
+});
+
+// Repairs that break their rows refuse naming the first table a removal in the call writes: the one holding the first
+// removed row, not the first by name.
+void test('a repair that breaks a row refuses naming the same row in the call and in a job', async () => {
+  const items = { ...arr(link('authors', { onRemove: 'remove-item' })), minItems: 1 };
+  const [inline, job] = await bothPaths('broken', async (p) => {
+    await p.createTable('main', 'z_books', obj({ tags: items }));
+    await p.createTable('main', 'a_lists', obj({ tags: items }));
+    await p.put('main', 'z_books', 'z', { tags: ['a-0'] });
+    await p.put('main', 'a_lists', 'l', { tags: ['a-1'] });
+  });
+  assert.equal(inline?.code, 'invalid_data');
+  assert.deepEqual(inline.subjects, [{ table: 'z_books', id: 'z' }]);
   assert.deepEqual(job, inline);
 });

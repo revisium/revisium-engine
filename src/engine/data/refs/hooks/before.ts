@@ -35,7 +35,7 @@ async function beforeRows(h: Hooks, ctx: Ctx, e: Of<'rows'>) {
 
 async function beforeRow(h: Hooks, ctx: Ctx, e: Of<'row'>) {
   h.old.set(e, await ctx.store.byId((await uidOf(ctx, e.table))!, [e.id]));
-  if (e.to !== null) {
+  if (e.to !== null || e.checked) {
     return;
   }
   stageRemoval(h, ctx, { table: e.table, id: e.id, uids: h.old.get(e)!.map((r) => r.uid) });

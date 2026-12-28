@@ -100,8 +100,10 @@ row removal in `before` and checks them all at the first removal verified, `rest
 count, and the count across all of them before any repair. A `removeMany` job is one removal too: after its rows are
 removed, one statement over all of them reads the `restrict` referrers to name and the rows to repair; `in_use` first,
 then `too_large`, each naming the first removed row by id, as the call does; else each referring row is written once,
-against all of them, before the job verifies its removals page by page. The rows its replays remove are checked the
-same way after each replay, the rows repaired before counted with them. Rows removed together (a `batch`,
+against all of them, before the job verifies its removals page by page (those events are `checked`: `refs` leaves
+their referrers alone). The rows a replay removes are checked the same way after each replay, probed by their own
+uids, the rows repaired before (by uid) counted with them; writes made at the Draft meanwhile are judged when replayed
+([jobs](jobs.md#limits)). Rows removed together (a `batch`,
 `removeMany`) may link each other.
 
 Deleting a table that any schema links to is `in_use`, naming the linking tables, even with no rows. Its table

@@ -2,13 +2,10 @@ import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
 import type { Select } from '../../foundation/types/index.ts';
 import type { Put, Q } from '../../foundation/db/index.ts';
-import type { Ctx, CtxOf, Found, Storage } from '../plugin-host/index.ts';
+import type { Ctx, CtxOf, Event, Found, Storage } from '../plugin-host/index.ts';
 import type { Job, JobKind, Pass, Plan } from '../jobs/index.ts';
 
 export type Row = { uid: string; tbl: string; id: string; data: any; note: any; hit: boolean };
-
-// The rows of table `name` a replay removed.
-export type Removed = { name: string; rows: Row[] };
 
 // A jsonb transform of `s.data` (`fns`: run first). fresh: rows without a version at G only; changed: a row the
 // transform leaves as it is keeps its version, unless G holds one.
@@ -32,9 +29,9 @@ export type Kind = JobKind & {
   change?(job: Job, r: Row): Row | null;
   // The hooks see every scanned row, not only the changed ones.
   every?: boolean;
-  // The matching rows a replay removes are staged, and handed to `drained` once the drain is replayed.
+  // The matching rows a replay removes are staged; `drained` gets their removal events once the drain is replayed.
   stagesReplayed?(job: Job): boolean;
-  drained?(ctx: Ctx, job: Job, removed: Removed[]): Promise<void>;
+  drained?(ctx: Ctx, job: Job, staged: Event[]): Promise<void>;
   // Its own passes: the next cursor, null when done.
   steps?: Record<string, (ctx: Ctx, job: Job, pass: Pass) => Promise<string | null>>;
   // What its rows events say besides the rows.
@@ -60,7 +57,7 @@ export type Path = {
       ctx: Ctx,
       parts: { name: string; was: Found[]; out: (Put | null)[] }[],
       o: { all?: boolean; staged?: boolean; bad?: Select[]; event?: object },
-    ): Promise<number>;
+    ): Promise<{ written: number; staged: Event[] }>;
     write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<number>;
   };
   dropOrphanIndexes(db: pg.Pool, tables: string[]): Promise<void>;

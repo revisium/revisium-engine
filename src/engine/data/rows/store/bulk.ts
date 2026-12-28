@@ -8,3 +8,6 @@ export const bulkMatch = (tbl: string, uids: string[] | undefined, where: any) =
 // The uids of table `tbl` removed at a job's generation G (its versions there with no id).
 export const removedAtG = (job: { branch: number; seq?: string | null }, tbl: string) =>
   sql`select g.uid from ver g where g.branch = ${job.branch} and g.seq = ${job.seq} and g.tbl = ${tbl}::uuid and g.id is null`;
+
+// Rows a replay removed, by uid (at most a drain's).
+export const removedAmong = (uids: string[]) => sql`select unnest(${uids}::uuid[]) as uid`;

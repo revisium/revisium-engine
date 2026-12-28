@@ -6,7 +6,7 @@ import { removeAt } from '../../../runtime/generations/index.ts';
 import type { Ctx, Event, Found, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { persist, verify } from './hooks.ts';
 import { prepareRows } from './prepared.ts';
-import { removedTogether } from './removed.ts';
+import { removedRow, removedTogether } from './removed.ts';
 import type { Part, WriteOpts, Writer } from './types.ts';
 
 // The parts up to their persistence: every removal (one event per row), then every table's rows; a table whose rows all
@@ -15,7 +15,7 @@ export async function stage(writer: Writer, ctx: Ctx, parts: Part[], o: WriteOpt
   const events: Event[] = [];
   let written = 0;
   for (const part of parts) {
-    for (const e of await removeRows(writer.plugins, ctx, part, o.together)) {
+    for (const e of await removeRows(writer.plugins, ctx, part, o)) {
       events.push(e);
     }
   }
@@ -38,17 +38,17 @@ export async function write(writer: Writer, ctx: Ctx, parts: Part[], o: WriteOpt
   return written;
 }
 
-async function removeRows(plugins: Plugin[], ctx: Ctx, { name, gone = [] }: Part, together?: boolean) {
-  const each = gone.map((r) => ({ kind: 'row' as const, table: name, id: r.id, to: null }));
+async function removeRows(plugins: Plugin[], ctx: Ctx, { name, gone = [] }: Part, o: WriteOpts) {
+  const each = gone.map((r) => removedRow(name, r.id, o.checked));
   for (const [i, r] of gone.entries()) {
     await persist(plugins, ctx, each[i], () => removeAt(ctx.q, ctx.p, r.tbl, r.uid));
   }
   noteRemoved(ctx, gone);
-  if (!together) {
+  if (!o.together) {
     return each;
   }
   if (gone.length) {
-    return [removedTogether(name, gone)];
+    return [removedTogether(name, gone, o.checked)];
   }
 
   return [];

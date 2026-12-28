@@ -25,8 +25,16 @@ export type Replaced = { name: string; was: Found[]; out: (Put | null)[] };
 
 // `all`: every valid row reaches the hooks, not only those written; `bad`: a preview lists invalid rows there and leaves
 // them out; `event`: what the rows event says besides the rows; `view`: the context plugins prepare in (a batch: its
-// pending rows); `together`: a table's removals are verified as one event (`before`: all of them), not one per row.
-export type WriteOpts = { all?: boolean; bad?: Select[]; event?: Partial<RowsEvent>; view?: Ctx; together?: boolean };
+// pending rows); `together`: a table's removals are verified as one event (`before`: all of them), not one per row;
+// `checked`: the caller checks and repairs their referrers (removal events `checked`).
+export type WriteOpts = {
+  all?: boolean;
+  bad?: Select[];
+  event?: Partial<RowsEvent>;
+  view?: Ctx;
+  together?: boolean;
+  checked?: boolean;
+};
 
-// `staged`: the caller verifies the removals later.
+// `staged`: the caller checks the removals' referrers and verifies them later (it gets their events).
 export type ReplaceOpts = WriteOpts & { staged?: boolean };

@@ -6,17 +6,15 @@ import type { Write } from './hooks/types.ts';
 import { linkedRefusal, tooManyRepairs } from './refusals.ts';
 import { heldIn, writeRepaired } from './repaired.ts';
 
-type Row = { table: string; id: string };
-
-// Rows of table `name` removed at a job's generation (`gone`, a statement of their uids), checked and repaired as one
-// removal: restrict refuses `in_use`, more rows to repair than the cap, `repaired` before included, `too_large`; else
-// each referring row is written once, against all of them. Returns the rows repaired so far.
+// Rows of table `name` removed by a job (`gone`, a statement of their uids), checked and repaired as one removal:
+// restrict refuses `in_use`, more rows to repair than the cap (`repaired` before, by uid, included) `too_large`; else
+// each referring row is written once, against all of them. Returns the uids of the rows repaired so far.
 export async function refuseOrRepairRemoved(
   uses: { edges: Edges; write: Write },
   ctx: Ctx,
   removed: { name: string; gone: Sql },
-  repaired: Row[],
-): Promise<Row[]> {
+  repaired: string[],
+): Promise<string[]> {
   const es = await uses.edges.into(ctx, removed.name);
   if (!es.length) {
     return repaired;
@@ -34,15 +32,7 @@ export async function refuseOrRepairRemoved(
   if (found.rows > REPAIRS) {
     throw tooManyRepairs(removal, found.rows);
   }
-  await writeRepaired(uses.write, ctx, found.holders, { es, holds: heldIn(found.held) });
+  await writeRepaired(uses.write, ctx, found.holders, { es, holds: heldIn(found.holders.flatMap((h) => h.holds)) });
 
-  return withRepaired(repaired, found.holders);
-}
-
-const keyOf = (r: Row) => `${r.table}\0${r.id}`;
-
-function withRepaired(repaired: Row[], holders: Row[]) {
-  const known = new Set(repaired.map(keyOf));
-
-  return [...repaired, ...holders.filter((h) => !known.has(keyOf(h)))];
+  return [...new Set([...repaired, ...found.holders.map((h) => h.uid)])];
 }

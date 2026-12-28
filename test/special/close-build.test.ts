@@ -39,16 +39,24 @@ void test('a build that waits for a snapshot does not hold back a migration of a
   }
 });
 
-// An engine outside the harness, which closes it itself, with a build of `project` waiting for a held snapshot.
+// An engine outside the harness, which closes it itself, with a build of `project` waiting for a held snapshot. A setup
+// that fails releases the snapshot and closes the engine: the harness's close would wait for that client.
 async function closingDuringBuild(project: string) {
   await engine(DB, { worker: false }); // the database, made and initialised
   const closing = create(DB, PLUGINS, SHORT);
-  await closing.init();
-  const p = await library(project, closing, 0, obj({ title: str, year: num }));
-  const release = await holdSnapshot();
-  const [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
-  await until('the build waits', buildWaits);
-  return { closing, job, release };
+  let release: (() => Promise<void>) | undefined;
+  try {
+    await closing.init();
+    const p = await library(project, closing, 0, obj({ title: str, year: num }));
+    release = await holdSnapshot();
+    const [job] = (await p.patchSchema('main', 'books', [...declareYear])).pending!;
+    await until('the build waits', buildWaits);
+    return { closing, job, release };
+  } catch (e) {
+    await release?.();
+    await closing.close({ timeout: 0 });
+    throw e;
+  }
 }
 
 void test('close() during a build that waits for a snapshot cancels it after one lease; the job keeps its tries', async () => {

@@ -63,7 +63,10 @@ port 6543, Neon's pooled endpoint), as well as directly:
   connection is closed after the work instead of going back to the pool, as the cancel may still land on it; so is
   one whose cancel connection failed after the request was sent.
 
-Checked: the test suite passes through PgBouncer 1.26 in transaction mode.
+Checked: the test suite passes through PgBouncer 1.26 in transaction mode, except two tests skipped there:
+- "a build whose lease renewal fails …" (`test/special/index-leases.test.ts`): it fails the renewal by terminating its
+  idle backend, which a pooler hides from the client;
+- "a partial revert whose lease renewal fails …" (`test/special/indexes.test.ts`): it fails the renewal the same way.
 
 Pool size: one connection per concurrent call, plus two for the worker: one for a job's claim, its step, a failure and
 the work after the step's commit, and one for its lease renewal. An attempt takes both before it claims its job,

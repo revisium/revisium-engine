@@ -38,14 +38,20 @@ export async function clientWithin(db: pg.Pool, ms: number): Promise<pg.PoolClie
   return c;
 }
 
-// `n` clients within `ms`, or none: the clients that came go back to the pool when one did not.
+// `n` clients within `ms`, or none: the clients that came go back to the pool when one did not, or when one failed to
+// connect (its error is then rethrown).
 export async function clientsWithin(db: pg.Pool, n: number, ms: number): Promise<pg.PoolClient[] | undefined> {
-  const clients = await Promise.all(Array.from({ length: n }, () => clientWithin(db, ms)));
+  const settled = await Promise.allSettled(Array.from({ length: n }, () => clientWithin(db, ms)));
+  const clients = settled.map((s) => (s.status === 'fulfilled' ? s.value : undefined));
   if (clients.every((c) => c !== undefined)) {
     return clients;
   }
   for (const c of clients) {
     c?.release();
+  }
+  const failed = settled.find((s) => s.status === 'rejected');
+  if (failed) {
+    throw failed.reason;
   }
   return undefined;
 }

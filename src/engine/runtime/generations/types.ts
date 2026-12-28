@@ -63,7 +63,7 @@ export type Path = {
     write(ctx: Ctx, parts: { name: string; gone: Found[] }[]): Promise<string[]>;
   };
   orphanIndex(q: Q, tables: string[]): Promise<string | null>;
-  dropOrphanIndexes(db: pg.Pool, tables: string[], lease?: Lease): Promise<void>;
+  dropOrphanIndexes(db: pg.Pool, tables: string[], lease: Lease): Promise<void>;
 };
 
 // What every state's step stands on: the worker's pool, the composition root's parts and the kinds.

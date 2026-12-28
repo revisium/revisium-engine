@@ -1,7 +1,7 @@
 import sql from 'sql-template-tag';
 import type { IndexInfo } from '../../../foundation/types/index.ts';
 import { SCHEMA, ident, type Q } from '../../../foundation/db/index.ts';
-import { enqueue } from '../../../runtime/jobs/index.ts';
+import { enqueue, holding, type Lease } from '../../../runtime/jobs/index.ts';
 import { indexName } from '../ddl.ts';
 import type { Spec } from '../entries.ts';
 
@@ -12,6 +12,9 @@ const VER = ident(`${SCHEMA}.ver`);
 export type Registered = { tbl: string; spec: Spec; ready: boolean };
 export type IndexState = Pick<IndexInfo, 'state' | 'job'>;
 type StateRow = { name: string; ready: boolean; job: string | null; state: string | null };
+
+// The lease builders and drops of an index name take turns under.
+export const indexLease = (name: string) => `index:${name}`;
 
 const names = ({ rows }: { rows: { name: string }[] }) => rows.map((row) => row.name);
 
@@ -77,6 +80,14 @@ export async function markReady(q: Q, name: string): Promise<void> {
 
 export async function deleteEntry(q: Q, name: string): Promise<void> {
   await q.query(sql`delete from ${IDX} where name = ${name}`);
+}
+
+// Removed only while `lease` holds the name; false: it does not.
+export async function deleteHeldEntry(q: Q, name: string, lease: Lease): Promise<boolean> {
+  const { rowCount } = await q.query(
+    sql`delete from ${IDX} where name = ${name} and ${holding(indexLease(name), lease)}`,
+  );
+  return !!rowCount;
 }
 
 export async function buildingJobs(q: Q, uids: string[]): Promise<string[]> {

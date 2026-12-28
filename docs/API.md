@@ -190,7 +190,7 @@ Exported by `@revisium/engine` as `create` (also its default export); the packag
   changes nothing.
 - `workerUrl`: a connection string for this instance's worker (jobs, index builds); default: `databaseUrl`.
 - `lease` (ms, default in [Limits](#limits)): how long a job stays with a worker that stopped renewing it (its process died); then
-  another worker takes it.
+  another worker takes it. A partial revert holds a lease of this time on each index it drops, renewed the same way.
 - `audit`: a recorder of what calls did (§17 "The recorder"); none by default, and then nothing is noted or written.
 
 The engine keeps no session state: it works directly and through any pooler, transaction-mode ones included.
@@ -275,7 +275,8 @@ Drops the Draft's changes (or the selection's). A full revert keeps the built-in
 while a job is unfinished (it never cancels one: cancel first, then revert). A full revert is itself a job
 (`kind: 'revert'`, named in `job`; `wait` as for every job): the Draft's changes are gone from every read at once, and
 the job deletes them. The job ends by dropping the indexes of the tables created in the Draft. A partial revert
-finishes in the call.
+finishes in the call, dropping those indexes after its commit; a drop that cannot hold the lease of its index name
+fails the call with the revert committed ([storage.md](architecture/storage.md), Drops).
 
 ### Partial commit and revert
 `commit(branch, { select })` publishes only the selection (a field: the Head row with that field from the Draft); the
@@ -1593,6 +1594,6 @@ Every cap and default size of the engine, in one place; the other pages link her
 | Finished jobs a branch keeps (`jobs(branch, { finished: true })`) | the last 100, and every job a stored request names (until `forgetRequests`) | older ones `not_found` |
 | Tries of a job step (not a step kind, `sweep` or `clean`) | 3 | the job fails |
 | Wait before a retry | 1 s per failed try in a row, at most 60 s | — |
-| Job lease (`lease`, a `create` option) | default 10,000 ms, renewed every quarter | another worker takes the job |
+| Job lease (`lease`, a `create` option; a partial revert's index drop too) | default 10,000 ms, renewed every quarter | another worker takes the job (another builder, the index name) |
 | Schema trees and validators an engine keeps in memory | 1,000 each | the oldest goes |
 | Formula graphs an engine keeps (one per set of table versions) | 1,000 | the oldest goes |

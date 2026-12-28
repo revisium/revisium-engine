@@ -1,19 +1,25 @@
-import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import sql from 'sql-template-tag';
 import { SCHEMA, type Q } from '../../../foundation/db/index.ts';
 import { release, take, type Lease } from '../../../runtime/jobs/index.ts';
 import { createIndexSql, createStatisticsSql, dropIndexSql, dropLeftoverSql } from '../ddl.ts';
-import { deleteEntry, markReady, orphanIndex, registered, type Registered } from './registry.ts';
+import {
+  deleteEntry,
+  deleteHeldEntry,
+  indexLease,
+  markReady,
+  orphanIndex,
+  registered,
+  type Registered,
+} from './registry.ts';
 
 const POLL_MS = 50;
-const DROP_LEASE_MS = 60_000;
 
 // Builders and drops of one index name take turns under its lease. The lease is polled, never waited for in a
 // statement: a waiting statement holds a snapshot, and the holder's `create index concurrently` waits for every
 // snapshot, so the two would deadlock.
-async function holdingLease(q: Q, index: string, lease: Lease, work: () => Promise<void>): Promise<void> {
-  const name = `index:${index}`;
+export async function holdingLease(q: Q, index: string, lease: Lease, work: () => Promise<void>): Promise<void> {
+  const name = indexLease(index);
   while (!(await take(q, name, lease))) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
@@ -62,12 +68,8 @@ async function dropIndex(q: Q, name: string): Promise<void> {
   await deleteEntry(q, name);
 }
 
-// `lease`: a job's, which its worker renews; without one, a lease of its own for DROP_LEASE_MS.
-export async function dropOrphanIndexes(
-  db: pg.Pool,
-  tables: string[],
-  lease: Lease = { holder: randomUUID(), ms: DROP_LEASE_MS },
-): Promise<void> {
+// `lease`: renewed by its holder for as long as the drops run.
+export async function dropOrphanIndexes(db: pg.Pool, tables: string[], lease: Lease): Promise<void> {
   const c = await db.connect();
   try {
     for (let name = await orphanIndex(c, tables); name; name = await orphanIndex(c, tables)) {
@@ -88,4 +90,12 @@ export async function dropOrphanIndex(q: Q, name: string, lease: Lease): Promise
     }
     await dropIndex(q, name);
   });
+}
+
+// As `dropOrphanIndex` under the lease, the entry removed only while `lease` still holds the name; false: it does not.
+export async function dropHeldOrphanIndex(q: Q, name: string, lease: Lease): Promise<boolean> {
+  if ((await isValid(q, name)) !== undefined) {
+    await q.query(dropIndexSql(name));
+  }
+  return deleteHeldEntry(q, name, lease);
 }

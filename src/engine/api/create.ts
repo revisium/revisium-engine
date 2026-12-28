@@ -45,14 +45,15 @@ export function create<const P extends readonly Plugin[] = [], Rec extends Recor
   const parts = compose(db, [...(plugins ?? [])], o.audit);
   const { kinds, steps } = jobKinds(parts);
   const checked = firstUse(db, parts.storages);
+  const lease = o.lease ?? LEASE;
   const worker = new Worker(
     jobs,
     jobHandlers(generationHandler(jobs, parts, kinds), steps),
     { upkeep: parts.upkeep, rec: o.audit },
-    { on: o.worker ?? true, lease: o.lease ?? LEASE, ready: checked.ready },
+    { on: o.worker ?? true, lease, ready: checked.ready },
   );
   const work = control(db, worker, (fn) => writeTransaction(db, fn), kinds);
-  const core = { ...parts, work, scanLimit: o.scanLimit ?? SCAN_LIMIT, admit: admission(checked, hook) };
+  const core = { ...parts, work, scanLimit: o.scanLimit ?? SCAN_LIMIT, lease, admit: admission(checked, hook) };
   const handle = scoped(core, DEFAULT, 'default', admin(core));
   return Object.assign(handle, lifecycle({ db, jobs, worker, checked }, parts)) as Typed<P, Rec>;
 }

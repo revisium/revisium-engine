@@ -8,7 +8,7 @@ import type { Schemas } from '../../data/tables/index.ts';
 import type { Edges } from '../../data/refs/index.ts';
 import type { WritePath } from '../../data/rows/index.ts';
 
-// The parts a Draft operation uses; `afterCommit`: what a commit's statement also queues.
+// The parts a Draft operation uses; `afterCommit`: what a commit's statement also queues; `lease`: the `lease` option.
 export type Uses = {
   db: pg.Pool;
   plugins: Plugin[];
@@ -19,6 +19,7 @@ export type Uses = {
   ctxOf: CtxOf;
   inDraftExclusively: InDraft;
   work: Work;
+  lease: number;
   afterCommit: (branch: number) => Sql;
 };
 

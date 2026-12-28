@@ -29,3 +29,19 @@ async function alone(db: pg.Pool, s: string | pg.QueryConfig, values?: unknown[]
     c.release();
   }
 }
+
+// A client within `ms`, or none. pg-pool bounds the wait for a client only for the whole pool
+// (`connectionTimeoutMillis`); this bounds one wait. A client that comes after it goes back to the pool.
+export async function clientWithin(db: pg.Pool, ms: number): Promise<pg.PoolClient | undefined> {
+  const connecting = db.connect();
+  const c = await Promise.race([connecting, after(ms)]);
+  if (!c) {
+    void connecting.then(
+      (late) => late.release(),
+      () => undefined,
+    );
+  }
+  return c;
+}
+
+const after = (ms: number) => new Promise<undefined>((resolve) => setTimeout(resolve, ms, undefined).unref());

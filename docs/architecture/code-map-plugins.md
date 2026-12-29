@@ -186,6 +186,7 @@ pnpm run check                             the static checks: tsc, the module ga
                                            clean, codemap
 pnpm exec vitest run                       the suite (vitest.config.ts): the unit tests in src/ and test/, 4 lanes
 pnpm exec vitest run --maxWorkers 2        the suite on 2 lanes
+pnpm run test:coverage                     the suite with coverage of src/: coverage/lcov.info, read by SonarCloud
 pnpm exec vitest run test/chains/rows.test.ts
                                            one test file (a path or a part of one)
 pnpm run build                             dist/: the compiled package and its declarations

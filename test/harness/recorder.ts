@@ -2,7 +2,7 @@
 // in for the audit module where a test needs the facts themselves: every call and job step it is given goes into a table
 // of its own (owner `facts`, one row per fact, a row without a fact for a call that brought none). Its member on a
 // project handle (`audit`): `calls()`. Then the invariants A2 and A7 over what it kept, and the chain steps that read it.
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { CallInfo, Fact, Q, Recorder, Storage } from '../../src/plugins/authoring.ts';
 import { engine, q, type EngineOptions, type Eng } from './db.ts';
 import { runChain, type Options } from '../dsl/run.ts';
@@ -146,7 +146,7 @@ export async function auditInvariants(sideUrl: string): Promise<string[]> {
 
 // A chain on an engine with the recorder (a database of its own per chain), then A2 and A7.
 export function auditChain(name: string, database: string, steps: Step[], o: Options & RecorderOptions = {}) {
-  void test(name, async () => {
+  test(name, async () => {
     const url = auditedUrl(database);
     const sideUrl = auditedUrl(database, process.env.SIDE_URL ?? process.env.DATABASE_URL);
     await runChain(steps, { ...o, engine: await audited(database, o), url });

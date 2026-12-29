@@ -3,7 +3,7 @@
 // by a policy, history over a squashed range, and merges equal to a twin project that never squashed. Not modelled:
 // literals decide.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { chain, session } from '../dsl/run.ts';
 import {
   as,
@@ -349,7 +349,7 @@ const mergeStory = (squashed: boolean): Step[] => {
     ...['sibling', 'grandchild'].map((b) => on(b, merge(head()))),
   ];
 };
-void test('retention: merges after squashes read as in a twin project that never squashed', async () => {
+test('retention: merges after squashes read as in a twin project that never squashed', async () => {
   const s = await session({ model: false, project: 'squashed' });
   await s.do(mergeStory(true));
   await s.do(project('twin'), mergeStory(false));
@@ -370,7 +370,7 @@ void test('retention: merges after squashes read as in a twin project that never
 // Reads with no DSL action: the policy in force on a branch (its own, else the project's; `off` reads null) and the
 // deleted projects.
 import { deleteProject } from '../dsl/actions.ts';
-void test('retention reads: the policy in force on a branch; deleted projects are listed apart', async () => {
+test('retention reads: the policy in force on a branch; deleted projects are listed apart', async () => {
   const s = await session({ model: false });
   const shop = s.side.p;
   await s.do(

@@ -1,5 +1,6 @@
-# The required checks: `pnpm test` (fmt:check, lint, tsc, the module gate, the table gate, clean, codemap, the suite
-# and the packed-package consumer check) against PostgreSQL 17 with the settings of docker-compose.yml.
+# The required checks: `pnpm test` (`pnpm run check`: tsc, the module gate, the table gate, fmt:check, lint, clean,
+# codemap; the suite on Vitest; the packed-package consumer check) against PostgreSQL 17 with the settings of
+# docker-compose.yml.
 name: ci
 
 on:
@@ -25,9 +26,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      # Logs outside the checkout: the consumer check installs under them and refuses a path inside the repository.
-      - name: Log folder
-        run: echo "TEST_LOGS=$RUNNER_TEMP/engine-test-logs" >> "$GITHUB_ENV" && mkdir -p "$RUNNER_TEMP/engine-test-logs"
       # A service container takes no server arguments, so the server is started here with its settings.
       - name: Start PostgreSQL 17
         run: |
@@ -51,14 +49,7 @@ jobs:
       - run: pnpm test
       - name: Server log
         if: failure()
-        run: docker logs pg > "$TEST_LOGS/postgres.log" 2>&1
-      - name: Upload logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-logs-node26
-          path: ${{ env.TEST_LOGS }}/**/*.log
-          if-no-files-found: ignore
+        run: docker logs pg
 
   consumer:
     name: consumer check (Node 24)
@@ -66,9 +57,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      # Logs outside the checkout: the consumer check installs under them and refuses a path inside the repository.
-      - name: Log folder
-        run: echo "TEST_LOGS=$RUNNER_TEMP/engine-test-logs" >> "$GITHUB_ENV" && mkdir -p "$RUNNER_TEMP/engine-test-logs"
       - name: Start PostgreSQL 17
         run: |
           docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_PASSWORD=engine -e POSTGRES_DB=engine \
@@ -87,14 +75,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec tsx tools/test.ts --no-static --only consumer
+      - run: pnpm run consumer
       - name: Server log
         if: failure()
-        run: docker logs pg > "$TEST_LOGS/postgres.log" 2>&1
-      - name: Upload logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-logs-node24
-          path: ${{ env.TEST_LOGS }}/**/*.log
-          if-no-files-found: ignore
+        run: docker logs pg

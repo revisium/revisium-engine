@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { changed, get, graft, map, set } from './values.ts';
 
-void test('path helpers: get, set, map over array items, graft, changed', () => {
+test('path helpers: get, set, map over array items, graft, changed', () => {
   const order = { customer: { name: 'Ann' }, lines: [{ qty: 1 }, { qty: 2 }] };
   assert.equal(get(order, ['customer', 'name']), 'Ann');
   assert.equal(get(order, ['customer', 'missing-field', 'x']), undefined);

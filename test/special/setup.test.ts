@@ -1,15 +1,15 @@
 // Setup and connections: `init` keeps the engine's tables and refuses another storage format, `reset` empties them; a terminated backend
 // fails the call that used it, never the process.
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import create from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, side, sleep, until } from '../harness/db.ts';
 import { obj, str } from '../dsl/schema.ts';
 
-after(closeAll);
+afterAll(closeAll);
 const draft = { branch: 'main', at: 'draft' } as const;
 
-void test('init keeps the tables and their rows; tables in another storage format, or unstamped, are refused and stay', async () => {
+test('init keeps the tables and their rows; tables in another storage format, or unstamped, are refused and stay', async () => {
   const url = `${DB}_setup`;
   const first = await engine(url, { worker: false });
   await first.createTable('main', 'notes', obj({ text: str }));
@@ -27,7 +27,7 @@ void test('init keeps the tables and their rows; tables in another storage forma
   await second.close();
 });
 
-void test('a terminated backend fails the call that used it; the idle ones are replaced; the process lives', async () => {
+test('a terminated backend fails the call that used it; the idle ones are replaced; the process lives', async () => {
   const e = await engine(DB, { worker: false });
   await e.createTable('main', 'notes', obj({ text: str }));
   await e.put('main', 'notes', 'before', { text: 'written' });
@@ -51,7 +51,7 @@ void test('a terminated backend fails the call that used it; the idle ones are r
 });
 
 // Regression and feature tests (counted apart): upgrade under a request id, to the end of the file.
-void test('upgrade: upgrade under a request id adds the missing built-ins and migrates an older one in one call', async () => {
+test('upgrade: upgrade under a request id adds the missing built-ins and migrates an older one in one call', async () => {
   const { files, filesPlugin, system } = await import('@revisium/engine');
   const url = `${DB}_upgrade`;
   const now = await engine(url); // makes the database
@@ -74,7 +74,7 @@ void test('upgrade: upgrade under a request id adds the missing built-ins and mi
   assert.ok('fileName' in defs['builtin:File'].properties, 'File@3');
 });
 
-void test('upgrade: a retry of a completed upgrade, or an upgrade with nothing left, is done with no job', async () => {
+test('upgrade: a retry of a completed upgrade, or an upgrade with nothing left, is done with no job', async () => {
   const { files, filesPlugin } = await import('@revisium/engine');
   const url = `${DB}_upgrade_retry`;
   const now = await engine(url);
@@ -94,7 +94,7 @@ void test('upgrade: a retry of a completed upgrade, or an upgrade with nothing l
 });
 
 // A purged project's old handle: a write under a request id is not_found, as without one.
-void test("a write under a request id through a purged project's handle is not_found", async () => {
+test("a write under a request id through a purged project's handle is not_found", async () => {
   const root = await engine(`${DB}_purged_request`);
   await root.createProject('gone');
   const p = await root.project('gone');

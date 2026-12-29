@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { identify } from './identity.ts';
 import { nodes } from './walk.ts';
 
 const idOf = (n: { schema: any }) => n.schema['x-id'];
 const object = (properties: object, more = {}) => ({ type: 'object', properties, ...more });
 
-void test('identity: kept ids stay, new nodes get one, two nodes with one id and "?" in a $defs name are refused', () => {
+test('identity: kept ids stay, new nodes get one, two nodes with one id and "?" in a $defs name are refused', () => {
   const stored = identify(object({ title: { type: 'string' }, author: object({ name: { type: 'string' } }) }));
   const ids = nodes(stored).map(idOf);
   assert.equal(new Set(ids).size, 4, 'every node has its own id');
@@ -19,7 +19,7 @@ void test('identity: kept ids stay, new nodes get one, two nodes with one id and
   assert.throws(() => identify({ ...object({}), $defs: { 'Name?1': object({}) } }), { code: 'invalid_data' });
 });
 
-void test('identity: a renamed member keeps its place in x-order and in required (found by its x-id in the old document)', () => {
+test('identity: a renamed member keeps its place in x-order and in required (found by its x-id in the old document)', () => {
   const stored = identify(
     object({ title: { type: 'string' }, year: { type: 'integer' } }, { required: ['title', 'year'] }),
   );

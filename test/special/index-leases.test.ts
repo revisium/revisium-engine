@@ -3,9 +3,9 @@
 // `lease` (renewed every quarter), so its worker runs every job; a held snapshot keeps a build waiting, a lock on `ver`
 // a drop.
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { afterEach, test } from 'vitest';
 import pg from 'pg';
-import { closeAll, DB, engine, q, side, SIDE, sleep, until } from '../harness/db.ts';
+import { behindPooler, closeAll, DB, engine, q, side, sleep, until } from '../harness/db.ts';
 import {
   buildWaits,
   dropsHeld,
@@ -57,7 +57,7 @@ const takenByAnother = (names: string[]) =>
 
 // Nine calls of another project wait for its branch while a build waits, so every other connection of the engine's pool
 // is taken: the attempt renews its leases on the connection it took before it claimed the job.
-void test('a build renews the lease of its index name while the rest of the pool waits: another builder cannot take the name', async () => {
+test('a build renews the lease of its index name while the rest of the pool waits: another builder cannot take the name', async () => {
   const root = await engine(DB, SHORT);
   const p = await library('build-pool', root, 0, obj({ title: str, year: num }));
   await root.createProject('build-pool-busy', { tables: { notes: obj({ text: str }) } });
@@ -94,7 +94,7 @@ void test('a build renews the lease of its index name while the rest of the pool
 // Nine big writes hold nine of the ten connections of an engine's pool, waiting for a lock on `ver`; each needs one more
 // after its commit (fresh statistics). The worker meets a job then: with one connection free it takes none, so the
 // writes end once the lock does, and so does the job.
-void test('a worker that finds one free connection of the pool takes none: the writes waiting for one end, the job too', async () => {
+test('a worker that finds one free connection of the pool takes none: the writes waiting for one end, the job too', async () => {
   const idle = await engine(DB, { worker: false }); // the job stays queued until the test lets the worker take it
   await idle.createProject('pool-pair', { tables: { books: obj({ title: str, year: num }) } });
   await idle.createProject('pool-pair-busy', { tables: { notes: obj({ text: str }) } });
@@ -133,7 +133,7 @@ void test('a worker that finds one free connection of the pool takes none: the w
 // Eight calls of another project wait for its branch, so the worker's two connections are the last of the engine's ten.
 // A migration's sweep registers the indexes of its tables on the worker's own connection: the job ends while the calls
 // wait.
-void test('a sweep registers its indexes on the worker connection: the job ends while the rest of the pool waits', async () => {
+test('a sweep registers its indexes on the worker connection: the job ends while the rest of the pool waits', async () => {
   const idle = await engine(DB, { worker: false }); // the job stays queued until the test lets the worker take it
   await idle.createProject('declare-pair', { tables: { books: obj({ title: str, year: num }) } });
   await idle.createProject('declare-pair-busy', { tables: { notes: obj({ text: str }) } });
@@ -170,7 +170,7 @@ void test('a sweep registers its indexes on the worker connection: the job ends 
 // A step holds its job row while its lease has lapsed (the test holds the row and stands for that step); another
 // worker's claim then skips the job instead of taking the lease and waiting for the row, so the step's renewal at its
 // commit waits for nothing: no deadlock.
-void test('a claim skips a job whose row a step holds: the step renews its lapsed lease at its commit, no deadlock', async () => {
+test('a claim skips a job whose row a step holds: the step renews its lapsed lease at its commit, no deadlock', async () => {
   const idle = await engine(DB, { worker: false });
   await idle.createProject('claim-order', { tables: { books: obj({ title: str, year: num }) } });
   const p = await idle.project('claim-order');
@@ -210,7 +210,7 @@ void test('a claim skips a job whose row a step holds: the step renews its lapse
 // the loss, and the retry builds the index once the other holder's lease lapses. Statements of other clients that run
 // meanwhile end unharmed: through a transaction-mode pooler (POOLER_URL) a backend serves many clients, so the cancel
 // names the work client's connection, not a backend.
-void test('a build whose index name another holder takes is cancelled, and no other statement; retried, then built', async () => {
+test('a build whose index name another holder takes is cancelled, and no other statement; retried, then built', async () => {
   const p = await library('build-lost', await engine(DB, SHORT), 0, obj({ title: str, year: num }));
   const lease = `index:${nameOf(await uidOf('books'), yearSpec)}`;
   const release = await holdSnapshot();
@@ -236,9 +236,9 @@ void test('a build whose index name another holder takes is cancelled, and no ot
 // The renewal's connection (the one that renewed after the build began) is terminated while the build waits: the build
 // is cancelled, the job retried with the renewal's error, and the retry builds the index. A pooler keeps a client whose
 // idle backend is terminated, so the test runs on a direct connection only.
-void test(
+test(
   'a build whose lease renewal fails is cancelled and retried with the renewal error, then built',
-  { skip: DB !== SIDE && 'the engine goes through a pooler' },
+  { skip: behindPooler },
   async () => {
     const p = await library('build-renewal', await engine(DB, SHORT), 0, obj({ title: str, year: num }));
     const release = await holdSnapshot();
@@ -265,7 +265,7 @@ void test(
 // A full revert drops the indexes of the table created in its Draft after its last page. Another holder takes the lease
 // of an index name while the drop waits: the drop is cancelled, the job retried with the loss and the entry kept; the
 // retry drops the index once the other holder's lease lapses.
-void test('a revert whose index name another holder takes cancels its drop and keeps the entry; the retry drops it', async () => {
+test('a revert whose index name another holder takes cancels its drop and keeps the entry; the retry drops it', async () => {
   const p = await library('revert-job-lost', await engine(DB, SHORT));
   const { names, built, registered } = await indexesOf('books');
   const release = await dropsHeld();
@@ -290,7 +290,7 @@ void test('a revert whose index name another holder takes cancels its drop and k
 
 // A long `lease` renews only every 15 s: the drop ends before a renewal finds the name with another holder, and the
 // statement that removes the entry finds it.
-void test('a revert whose drop ends after another holder took the index name keeps the entry; the retry removes it', async () => {
+test('a revert whose drop ends after another holder took the index name keeps the entry; the retry removes it', async () => {
   const p = await library('revert-job-guarded', await engine(DB, { lease: 60_000 }));
   const { names, built, registered } = await indexesOf('books');
   const leases = names.map((n) => `index:${n}`);
@@ -315,7 +315,7 @@ void test('a revert whose drop ends after another holder took the index name kee
 
 // Another worker takes the job's lease while the build waits; the build ends, and its job is not ended by the attempt
 // that lost it. The job ends once its lease is free again.
-void test('an attempt that lost its job lease during a build does not end the job', async () => {
+test('an attempt that lost its job lease during a build does not end the job', async () => {
   const p = await library('build-job-lost', await engine(DB, { lease: 60_000 }), 0, obj({ title: str, year: num }));
   const name = nameOf(await uidOf('books'), yearSpec);
   const release = await holdSnapshot();
@@ -343,7 +343,7 @@ void test('an attempt that lost its job lease during a build does not end the jo
 
 // Another holder takes the lease of the index name while the build waits; the build ends, and the entry is not marked
 // ready under the other holder. The retry marks it once the name is free again.
-void test('a build that ends after another holder took its index name does not mark the entry ready', async () => {
+test('a build that ends after another holder took its index name does not mark the entry ready', async () => {
   const p = await library('build-name-fenced', await engine(DB, { lease: 60_000 }), 0, obj({ title: str, year: num }));
   const name = nameOf(await uidOf('books'), yearSpec);
   const release = await holdSnapshot();
@@ -365,7 +365,7 @@ void test('a build that ends after another holder took its index name does not m
 // is cancelled, its entry kept, and the failed try is counted and shown (the step's commit clears neither the tries nor
 // the retry, a drop's success does), so its retries back off. The retry's drop waits too, the retry still shown;
 // released, the purge drops both indexes and their entries, and ends.
-void test('a purge whose index drop fails counts and shows the try until a drop succeeds; the purge ends', async () => {
+test('a purge whose index drop fails counts and shows the try until a drop succeeds; the purge ends', async () => {
   const p = await library('purge-drop-lost', await engine(DB, SHORT));
   await p.commit('main');
   await p.fork('side', { branch: 'main', at: 'head' });
@@ -403,7 +403,7 @@ void test('a purge whose index drop fails counts and shows the try until a drop 
 // A purge picks an orphan entry, then waits for its index name (another holder has it); meanwhile the table's catalog
 // version comes back (as an import restores a table of the same uid). Holding the name, the purge locks the entry and
 // finds the table there again: it keeps the entry and the index.
-void test('a purge whose orphan table comes back before it holds the index name keeps the entry and the index', async () => {
+test('a purge whose orphan table comes back before it holds the index name keeps the entry and the index', async () => {
   const p = await library('purge-restored', await engine(DB, SHORT));
   await p.commit('main');
   await p.fork('side', { branch: 'main', at: 'head' });
@@ -428,7 +428,7 @@ void test('a purge whose orphan table comes back before it holds the index name 
 
 // A drop that died between removing an entry and its index leaves a valid index of the name (here one on another
 // column). A build of the entry registered again rebuilds over it.
-void test('a build over a valid index of its name whose entry is not ready rebuilds it', async () => {
+test('a build over a valid index of its name whose entry is not ready rebuilds it', async () => {
   const p = await library('build-over-valid', await engine(DB, SHORT));
   const name = nameOf(await uidOf('books'), yearSpec);
   await q(`create index ${name} on ver (seq)`);
@@ -440,7 +440,7 @@ void test('a build over a valid index of its name whose entry is not ready rebui
 
 // The lease of the index name lapses unrenewed while the build waits (a long `lease` renews every 15 s), no other
 // holder taking it: the build ends, cannot mark its entry ready, and drops what it built; the retry builds it again.
-void test('a build that cannot mark its entry ready drops what it built when no other holder took the name', async () => {
+test('a build that cannot mark its entry ready drops what it built when no other holder took the name', async () => {
   const p = await library('build-unmarked', await engine(DB, { lease: 60_000 }), 0, obj({ title: str, year: num }));
   const name = nameOf(await uidOf('books'), yearSpec);
   const release = await holdSnapshot();
@@ -460,7 +460,7 @@ void test('a build that cannot mark its entry ready drops what it built when no 
 
 // Nine calls of another project wait for its branch, so one connection of the engine's ten is left. `ensureIndex`
 // registers its index on its transaction's connection only: the registration commits while the calls wait.
-void test('ensureIndex registers on its own transaction connection: it commits while the rest of the pool waits', async () => {
+test('ensureIndex registers on its own transaction connection: it commits while the rest of the pool waits', async () => {
   const root = await engine(DB, SHORT);
   const p = await library('ensure-pool', root);
   await root.createProject('ensure-pool-busy', { tables: { notes: obj({ text: str }) } });
@@ -496,7 +496,7 @@ void test('ensureIndex registers on its own transaction connection: it commits w
 // A merge holds its branch row and then waits for a registry entry. `ensureIndex` of a table whose entry is not ready
 // (and has no job) queues a job, which needs a key-share lock on the branch: taken before the entry, so the two wait in
 // one order, no deadlock.
-void test('ensureIndex takes its branch lock before the entry: a merge holding the branch and then the entry does not deadlock', async () => {
+test('ensureIndex takes its branch lock before the entry: a merge holding the branch and then the entry does not deadlock', async () => {
   const p = await library('ensure-merge', await engine(DB, SHORT));
   const name = nameOf(await uidOf('books'), yearSpec);
   await p.ensureIndex('books', ['year']);
@@ -528,7 +528,7 @@ void test('ensureIndex takes its branch lock before the entry: a merge holding t
 
 // A unique index on another table of the schema holds the generated name. The build drops nothing of it: it fails, as
 // when a table holds the name, and the unique index stays.
-void test('a build whose name a unique index of another table holds fails and leaves that index', async () => {
+test('a build whose name a unique index of another table holds fails and leaves that index', async () => {
   const p = await library('build-collision', await engine(DB, SHORT));
   const name = nameOf(await uidOf('books'), yearSpec);
   await q(`create unique index ${name} on lease (name)`);

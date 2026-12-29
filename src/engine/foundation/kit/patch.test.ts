@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { patch } from './patch.ts';
 
 const book = { title: 'War and Peace', 'isbn/13': 1, 'price~eur': 2, '~1': 3, tags: ['novel', 'russian'] };
@@ -30,7 +30,7 @@ const refusals: [object, string][] = [
   [{ op: 'remove', path: '' }, 'whole document'],
 ];
 
-void test('the applier: RFC 6901 pointers and RFC 6902 ops on a copy; an added value is a copy too', () => {
+test('the applier: RFC 6901 pointers and RFC 6902 ops on a copy; an added value is a copy too', () => {
   for (const [what, op, want] of applies) assert.deepEqual(patch(book, [op as any]), want, what);
   assert.deepEqual(book, untouched, 'the document is untouched');
   const note = { text: 'first' };
@@ -38,7 +38,7 @@ void test('the applier: RFC 6901 pointers and RFC 6902 ops on a copy; an added v
   assert.equal(note.text, 'first', 'an added value is a copy');
 });
 
-void test('the applier refuses the whole patch, naming why; copy and test are unsupported', () => {
+test('the applier refuses the whole patch, naming why; copy and test are unsupported', () => {
   for (const [op, why] of refusals)
     assert.throws(
       () => patch(book, [op as any]),

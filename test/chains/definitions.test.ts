@@ -1,7 +1,7 @@
 // Definitions: shared (`project:`) and local (`$defs`), parameters (`x-with`), recursion, the bundle, built-ins, and
 // what a partial commit needs to keep every reference resolvable.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { s } from '@revisium/engine';
 import { chain, session } from '../dsl/run.ts';
 import {
@@ -350,7 +350,7 @@ const createdFromOneObject = {
   'as a builder s.def(...)': s.def('Money', { amount: s.number(), currency: s.string() }),
 };
 for (const [how, definition] of Object.entries(createdFromOneObject))
-  void test(`createDefinition ${how} creates the definition, readable by its name`, async () => {
+  test(`createDefinition ${how} creates the definition, readable by its name`, async () => {
     const { side } = await session();
     await side.p.createDefinition('main', definition);
     const read = await side.p.definition(draftOfMain, 'Money');

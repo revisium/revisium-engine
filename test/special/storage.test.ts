@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, test } from 'node:test';
+import { afterEach, test } from 'vitest';
 import pg from 'pg';
 import create, { EngineError, type Engine, type Hook, type Op, type Plugin } from '@revisium/engine';
 import type { Q, Storage } from '../../src/plugins/authoring.ts';
@@ -113,7 +113,7 @@ const notesColumns = async (url: string) => (await one(url, COLUMNS)).s;
 const notesIn = (url: string) => q('select what, about from notes_seen order by what, about', [], url);
 const jobRow = (url: string, id: string) => one(url, 'select state, tries from job where id = $1', [id]);
 
-void test('case 1: init makes and stamps every owner; a second init and a second engine change nothing', async () => {
+test('case 1: init makes and stamps every owner; a second init and a second engine change nothing', async () => {
   const url = `${DB}_owners_init`;
   const first = await library(url, [notesPlugin(), marksPlugin(marksAt(1))]);
   await first.init();
@@ -126,7 +126,7 @@ void test('case 1: init makes and stamps every owner; a second init and a second
   assert.equal(await notesColumns(url), 'what about bytes');
 });
 
-void test('case 2: an upgrade runs each step once, in order; a failing step rolls back every owner, stamps too', async () => {
+test('case 2: an upgrade runs each step once, in order; a failing step rolls back every owner, stamps too', async () => {
   const url = `${DB}_owners_upgrade`;
   await (await library(url, [notesPlugin(notesAt(1)), marksPlugin(marksAt(1))])).init();
   const failing = await library(url, [notesPlugin(notesAt(3)), marksPlugin(marksAt(2, { 1: 'select 1 / 0' }))]);
@@ -139,7 +139,7 @@ void test('case 2: an upgrade runs each step once, in order; a failing step roll
   assert.equal(await stampsOf(url), 'marks 1, notes 3');
 });
 
-void test('case 3: a higher stamp, a missing step, an unknown owner, an earlier engine format are refused before anything runs; shared names fail create', async () => {
+test('case 3: a higher stamp, a missing step, an unknown owner, an earlier engine format are refused before anything runs; shared names fail create', async () => {
   const url = `${DB}_owners_refused`;
   await (await library(url, [notesPlugin(notesAt(2))])).init();
   const refused = async (owners: Plugin[], message: RegExp) => {
@@ -164,7 +164,7 @@ void test('case 3: a higher stamp, a missing step, an unknown owner, an earlier 
     });
 });
 
-void test('case 4: an engine whose formats differ refuses every call and takes no job; a step of an owner it lacks is retried, other jobs run', async () => {
+test('case 4: an engine whose formats differ refuses every call and takes no job; a step of an owner it lacks is retried, other jobs run', async () => {
   const url = `${DB}_owners_first_use`;
   const withNotes = await library(url, [notesPlugin()]);
   await withNotes.init();
@@ -181,7 +181,7 @@ void test('case 4: an engine whose formats differ refuses every call and takes n
   assert.notEqual((await jobRow(url, tally)).state, 'done', 'the step is retried, never run');
 });
 
-void test("case 5: a hook's own statement is rolled back with a refused call and with a job's replay savepoint", async () => {
+test("case 5: a hook's own statement is rolled back with a refused call and with a job's replay savepoint", async () => {
   const url = `${DB}_owners_rollback`;
   const e = await library(url, [notesPlugin()], { worker: true });
   await e.init();
@@ -207,7 +207,7 @@ void test("case 5: a hook's own statement is rolled back with a refused call and
   );
 });
 
-void test("case 6: an owner's step runs under the worker in the upkeep lane, unlisted, and ends done", async () => {
+test("case 6: an owner's step runs under the worker in the upkeep lane, unlisted, and ends done", async () => {
   const url = `${DB}_owners_step`;
   const e = await library(url, [notesPlugin()]);
   await e.init();
@@ -225,7 +225,7 @@ void test("case 6: an owner's step runs under the worker in the upkeep lane, unl
   );
 });
 
-void test("cases 7, 9: an owner's root methods: `call` is admitted, one transaction, replayed; `query` is a read; none on a project; reset", async () => {
+test("cases 7, 9: an owner's root methods: `call` is admitted, one transaction, replayed; `query` is a read; none on a project; reset", async () => {
   const url = `${DB}_owners_admin`;
   const admit: Hook = (c) => c.args[0] !== 'forbidden-note';
   const e = await library(url, [notesPlugin()], { admit });
@@ -250,7 +250,7 @@ void test("cases 7, 9: an owner's root methods: `call` is admitted, one transact
   assert.deepEqual([await e.notesSeen(), await stampsOf(url), notesForgotten], [[], 'notes 3', forgotten + 1]);
 });
 
-void test('case 8: purged, switched and cleaned are called once each, with the ids, in the deciding transaction', async () => {
+test('case 8: purged, switched and cleaned are called once each, with the ids, in the deciding transaction', async () => {
   const url = `${DB}_owners_lifecycle`;
   const e = await library(url, [notesPlugin()], { worker: true });
   await e.init();
@@ -321,7 +321,7 @@ function ownersObject(o: string) {
 const coreDiffers = (withOwners: string[], without: string[]) =>
   String(withOwners.filter((o) => !ownersObject(o))) !== String(without);
 
-void test('case 10: the gate refuses foreign table names; the catalog invariant refuses DDL on a core table', async () => {
+test('case 10: the gate refuses foreign table names; the catalog invariant refuses DDL on a core table', async () => {
   for (const [why, files, passes] of GATE) assert.equal(gatePasses(files), passes, why);
   const without = `${DB}_owners_catalog_core`;
   await (await engine(without, { worker: false })).tables(draft);
@@ -339,7 +339,7 @@ void test('case 10: the gate refuses foreign table names; the catalog invariant 
 // waits for a side lock, so init stays open while a call's check (its snapshot taken) waits for `format` behind it.
 // Init's own stamp read holds `format` too, in a shared mode a check passes: the wait is for the exclusive mode. The
 // side lock is released on any outcome, so a failed wait does not leave init open and the engine's close waiting.
-void test('first use around init: a check read before the commit refuses only its call; a call after init passes', async () => {
+test('first use around init: a check read before the commit refuses only its call; a call after init passes', async () => {
   const [url, sideUrl] = [`${DB}_owners_init_race`, `${SIDE}_owners_init_race`];
   const holdsFormat = 'create table marks_given (mark text); lock table format; select pg_advisory_xact_lock(7731)';
   const e = await library(url, [marksPlugin(marksAt(1, {}, holdsFormat))]);
@@ -377,7 +377,7 @@ const strayPlugin: Plugin = {
   }),
 };
 
-void test('a job of a kind no handler runs fails after its tries, and the next Draft job runs', async () => {
+test('a job of a kind no handler runs fails after its tries, and the next Draft job runs', async () => {
   const url = `${DB}_owners_stray`;
   const e = await library(url, [strayPlugin]);
   await e.init();

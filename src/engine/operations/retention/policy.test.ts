@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { storedPolicy, valid } from './policy.ts';
 
-void test('a policy takes positive integer counts and keepWithin in hours or days', () => {
+test('a policy takes positive integer counts and keepWithin in hours or days', () => {
   const policy = { keepLast: 3, keepDaily: 7, keepWithin: '12h' };
   assert.equal(valid(policy), policy);
   for (const bad of [
@@ -17,7 +17,7 @@ void test('a policy takes positive integer counts and keepWithin in hours or day
   }
 });
 
-void test('a policy is stored as JSON, off as it is, none as null; a policy that is not one is refused', () => {
+test('a policy is stored as JSON, off as it is, none as null; a policy that is not one is refused', () => {
   assert.equal(storedPolicy({ keepLast: 2 }), '{"keepLast":2}');
   assert.equal(storedPolicy('off'), '"off"');
   assert.equal(storedPolicy(null), null);

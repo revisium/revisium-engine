@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { nodes } from './walk.ts';
 
 const object = (properties: object, more = {}) => ({ type: 'object', properties, ...more });
 
-void test('walk with refs: catalog and local refs resolve in their own documents, x-with binds a param, recursion only in own $defs', () => {
+test('walk with refs: catalog and local refs resolve in their own documents, x-with binds a param, recursion only in own $defs', () => {
   const slots = { 'x-params': { properties: { currency: { 'x-slot': true } } } };
   const money: any = object({ amount: { type: 'number' }, currency: { type: 'string', 'x-param': 'currency' } }, slots);
   const refs = { 'project:Money': money };

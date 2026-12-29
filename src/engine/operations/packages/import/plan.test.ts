@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { passesOf } from './plan.ts';
 
-void test('the passes of an import of 300,000 tables are planned whole: no list is spread into a call', () => {
+test('the passes of an import of 300,000 tables are planned whole: no list is spread into a call', () => {
   const tables = Array.from({ length: 300_000 }, (_, i) => ({ tbl: `uid-${i}`, name: `t${i}` }));
   const m = { format: 'revisium.export', version: 1, parts: [] };
   const sets = { loaded: [], migrated: tables, fresh: [], written: tables };

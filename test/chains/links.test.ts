@@ -1,7 +1,7 @@
 // Links: the model's default policy (identities, never dangling), then policies, pairs, references, conversions and
 // merges with literals.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { DB, engine, idle, q, SIDE, until } from '../harness/db.ts';
 import { chain, session } from '../dsl/run.ts';
 import {
@@ -338,14 +338,14 @@ const reverts = {
   ],
 };
 for (const [how, steps] of Object.entries(reverts))
-  void test(`revert: a Draft table reverted ${how} after its index was built leaves no index`, async () => {
+  test(`revert: a Draft table reverted ${how} after its index was built leaves no index`, async () => {
     const s = await session();
     await s.do(table('authors', obj({ name: str })), commit(), table('books', books), ...steps);
     await idle();
     assert.deepEqual(await leftovers(), []);
   });
 
-void test('revert: an index job that runs after the revert of its table builds nothing and leaves no entry', async () => {
+test('revert: an index job that runs after the revert of its table builds nothing and leaves no entry', async () => {
   const [url, sideUrl] = [`${DB}_d10`, `${SIDE}_d10`];
   const s = await session({ paused: true, url, model: false });
   await s.do(table('authors', obj({ name: str })), commit());
@@ -452,7 +452,7 @@ chain('paths: reference paths are arrays; backlinkCounts stops at upTo + 1', [
   ]),
 ]);
 
-void test('paths: history names changed fields as paths', async () => {
+test('paths: history names changed fields as paths', async () => {
   const s = await session();
   const novel = (pages: number, genres: string[]) => ({
     title: 'War and Peace',
@@ -471,7 +471,7 @@ void test('paths: history names changed fields as paths', async () => {
   await s.end();
 });
 
-void test('paths: ensureIndex takes a nested path as an array', async () => {
+test('paths: ensureIndex takes a nested path as an array', async () => {
   const s = await session();
   await s.do(
     table('editions', obj({ title: str, printing: obj({ firstYear: num }), formats: arr(str) })),
@@ -502,7 +502,7 @@ const twiceLinked = (n: number) =>
   }));
 const draftOf = { branch: 'main', at: 'draft' } as const;
 
-void test('references: a removal repairs 251 referring rows that hold two references each (502 references)', async () => {
+test('references: a removal repairs 251 referring rows that hold two references each (502 references)', async () => {
   const p = await removalProject('repair-rows');
   await p.putMany('main', 'books', twiceLinked(251));
   await p.remove('main', 'authors', 'tolstoy');
@@ -510,7 +510,7 @@ void test('references: a removal repairs 251 referring rows that hold two refere
   assert.deepEqual(book?.data, { author: null, editor: null });
 });
 
-void test('references refused: too_large names the referring rows, each counted once', async () => {
+test('references refused: too_large names the referring rows, each counted once', async () => {
   const p = await removalProject('repair-count');
   await p.putMany('main', 'books', twiceLinked(501));
   await assert.rejects(p.remove('main', 'authors', 'tolstoy'), {
@@ -519,7 +519,7 @@ void test('references refused: too_large names the referring rows, each counted 
   });
 });
 
-void test('references refused: a restrict referrer refuses in_use however many rows the others would repair', async () => {
+test('references refused: a restrict referrer refuses in_use however many rows the others would repair', async () => {
   const p = await removalProject('repair-restrict');
   await p.putMany('main', 'books', twiceLinked(501));
   await p.createTable('main', 'reviews', obj({ of: link('authors') }));
@@ -568,7 +568,7 @@ const orders = [
 
 for (const { order, changes, restricted } of orders) {
   const key = order.split(' ')[0];
-  void test(`references refused: a batch repairing 300 rows for each of two targets is too_large (${order})`, async () => {
+  test(`references refused: a batch repairing 300 rows for each of two targets is too_large (${order})`, async () => {
     const p = await twoTargets(`repair-batch-${key}`, { books: 300, notes: 300 });
     await assert.rejects(p.batch('main', [...changes]), (e: { code: string; message: string }) => {
       assert.equal(e.code, 'too_large');
@@ -577,7 +577,7 @@ for (const { order, changes, restricted } of orders) {
     });
   });
 
-  void test(`references refused: a batch whose second target has a restrict referrer is in_use (${order})`, async () => {
+  test(`references refused: a batch whose second target has a restrict referrer is in_use (${order})`, async () => {
     const p = await twoTargets(`restrict-batch-${key}`, restricted);
     const by =
       restricted.restrict === 'tags' ? { table: 'notes', id: 'note-000' } : { table: 'reviews', id: 'review-0' };

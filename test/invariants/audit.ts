@@ -1,7 +1,7 @@
 // Regression and feature tests (counted apart): the audit journal, the whole file.
 // The invariants of the audit module's journal, read through the side connection, and a chain on an engine with the
 // module (a database of its own per chain) that ends with them.
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { audit, type Level } from '@revisium/engine';
 import { engine, q } from '../harness/db.ts';
 import { auditedUrl } from '../harness/recorder.ts';
@@ -78,7 +78,7 @@ export async function journalInvariants(url: string, level: Level): Promise<stri
 
 // A chain on an engine with the audit module at `level` (default `changes`), then A1, A3 and A4; at `edits` A2 and A7.
 export function moduleChain(name: string, database: string, steps: Step[], o: Options & { level?: Level } = {}) {
-  void test(name, async () => {
+  test(name, async () => {
     const url = auditedUrl(database);
     const e = await engine(url, { audit: audit({ level: o.level }) });
     await runChain(steps, { ...o, engine: e, url });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { Ctx, Found } from '../../runtime/plugin-host/index.ts';
 import type { Edges } from './edges.ts';
 import type { Write } from './hooks/types.ts';
@@ -28,7 +28,7 @@ const found = (u: string, id: string, data: object) => ({ uid: u, tbl: 't', id, 
 // The decision read four holders. A is gone and B renamed by the write; the hooks of the accounts' write give C a live
 // author; storage writes D's row of the two books asked. The job repairs from the rows as they are just before each
 // table's write and counts only the uids storage returned.
-void test('a job reads each table of holders just before its write and counts the uids storage wrote', async () => {
+test('a job reads each table of holders just before its write and counts the uids storage wrote', async () => {
   const { ctx, now } = store(
     [
       found(A, 'a', { owner: GONE }),
@@ -63,7 +63,7 @@ void test('a job reads each table of holders just before its write and counts th
 });
 
 // A replay passes its own removed uids: the predicate uses them, no membership read.
-void test("a replay's repair holds its own removed uids, without asking the store", async () => {
+test("a replay's repair holds its own removed uids, without asking the store", async () => {
   const { ctx } = store([found(C, 'c', { author: GONE })], [{ table: 'books', id: 'c', uid: C }]);
   (ctx.store as { removedAmong: unknown }).removedAmong = async () => assert.fail('no membership read');
   const write: Write = async (_ctx, parts) => parts[0].rows.map((r) => r.uid!);

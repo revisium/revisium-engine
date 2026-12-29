@@ -5,11 +5,11 @@ import { createHash } from 'node:crypto';
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import { closeAll, DB, engine, q } from '../harness/db.ts';
 import { num, obj, str } from '../dsl/schema.ts';
 
-after(closeAll);
+afterAll(closeAll);
 const draft = { branch: 'main', at: 'draft' } as const;
 const BOOKS = 'rows/books/00001.ndjson';
 const sha = (b: Buffer | string) => `sha256:${createHash('sha256').update(b).digest('hex')}`;
@@ -50,7 +50,7 @@ async function refusedImport(root: any, what: string, pkg: Package, code: string
   assert.deepEqual(await copy.tables(draft), [], 'nothing imported');
 }
 
-void test('hand-edited packages: a piece changed after the import started, a wrong digest, a part left out, a uid twice, a node without x-id, another built-in document; a file of another size arrives pending; a number JavaScript cannot hold is not exported', async () => {
+test('hand-edited packages: a piece changed after the import started, a wrong digest, a part left out, a uid twice, a node without x-id, another built-in document; a file of another size arrives pending; a number JavaScript cannot hold is not exported', async () => {
   const idle = await engine(DB, { worker: false });
   await idle.createProject('bookshop', { tables: { authors: obj({ name: str }) } });
   const shop: any = await idle.project('bookshop');
@@ -140,7 +140,7 @@ void test('hand-edited packages: a piece changed after the import started, a wro
 });
 
 // Regression and feature tests (counted apart): package format 3, to the end of the file.
-void test('a package of the format before kinds (format 2) is refused at its header, nothing imported', async () => {
+test('a package of the format before kinds (format 2) is refused at its header, nothing imported', async () => {
   const root = await engine();
   await root.createProject('library', { tables: { authors: obj({ name: str }) } });
   const library: any = await root.project('library');
@@ -156,7 +156,7 @@ void test('a package of the format before kinds (format 2) is refused at its hea
 
 // The package is read whole before the target is checked: a manifest without parts fails the import as a package
 // error even into a Draft with changes, which alone would be refused invalid_state.
-void test('a manifest without parts is refused before the Draft with changes is', async () => {
+test('a manifest without parts is refused before the Draft with changes is', async () => {
   const root = await engine();
   await root.createProject('partless', { tables: { authors: obj({ name: str }) } });
   const source = await root.project('partless');

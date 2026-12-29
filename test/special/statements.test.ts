@@ -2,11 +2,11 @@
 // read; a commit costs the same after a long history (wall clock, local: TIME_FACTOR widens the bound).
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import { closeAll, DB, engine, SLACK } from '../harness/db.ts';
 import { link, num, obj, str } from '../dsl/schema.ts';
 
-after(closeAll);
+afterAll(closeAll);
 const draft = { branch: 'main', at: 'draft' } as const;
 const CATALOG_READ = `v.tbl::text = '00000000-0000-0000-0000-000000000000'`;
 const reads = { on: false, n: 0 };
@@ -22,7 +22,7 @@ async function catalogReads(fn: () => Promise<unknown>) {
   return reads.n;
 }
 
-void test('a write reads the catalog once; a schema another engine changed meanwhile is read anew', async () => {
+test('a write reads the catalog once; a schema another engine changed meanwhile is read anew', async () => {
   const writer = await engine(DB, { worker: false });
   const other = await engine(); // its own pool and worker
   await writer.createTable('main', 'authors', obj({ name: str }));
@@ -37,7 +37,7 @@ void test('a write reads the catalog once; a schema another engine changed meanw
   assert.equal(((await writer.get(draft, 'books', 'book-4'))!.data as any).pages, 100);
 });
 
-void test('timing: a commit after 400 revisions costs what one after 20 does (measured in turns, so load weighs on both)', async () => {
+test('timing: a commit after 400 revisions costs what one after 20 does (measured in turns, so load weighs on both)', async () => {
   const root = await engine();
   const counter = async (name: string, revisions: number) => {
     await root.createProject(name, { tables: { counters: obj({ n: num }) } });

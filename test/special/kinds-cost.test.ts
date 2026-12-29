@@ -4,11 +4,11 @@
 // and reads the catalog once: a table using kinds only loads no definitions.
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import { closeAll, engine } from '../harness/db.ts';
 import { formula, link, num, obj, str } from '../dsl/schema.ts';
 
-after(closeAll);
+afterAll(closeAll);
 const BEFORE_THE_STAGE = 16;
 const CATALOG_READ = `v.tbl::text = '00000000-0000-0000-0000-000000000000'`;
 const sent = { on: false, texts: [] as string[] };
@@ -18,7 +18,7 @@ pg.Client.prototype.query = function (this: pg.Client, ...a: any[]) {
   return send.apply(this, a);
 } as any;
 
-void test('kinds cost: a put into a table of links and formulas sends what it sent before; no definitions read', async () => {
+test('kinds cost: a put into a table of links and formulas sends what it sent before; no definitions read', async () => {
   const e = await engine(undefined, { worker: false });
   const name = `kinds-cost-${process.pid}`;
   await e.createProject(name);

@@ -4,7 +4,7 @@
 // in `x-params` the schema slots it marks with `x-param`: an undeclared or unused slot, a value parameter, an argument for
 // no declared slot are refused; a slot not listed in `required` may be left out (the definition's own node applies).
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { engine } from '../harness/db.ts';
 import { chain } from '../dsl/run.ts';
 import {
@@ -473,7 +473,7 @@ chain('kinds 11: merge replays a definition step on a target-only table that use
 ]);
 
 // The kinds are listed with the definitions, read-only, by their parameters; a kind is never saved.
-void test('kinds 8: definitions() lists the kinds with their parameters; setDefinition of a kind is refused', async () => {
+test('kinds 8: definitions() lists the kinds with their parameters; setDefinition of a kind is refused', async () => {
   const e = await engine();
   const name = `kinds-listed-${process.pid}`;
   await e.createProject(name);

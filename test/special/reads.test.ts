@@ -1,11 +1,11 @@
 // Regression and feature tests (counted apart): reads, the whole file. A read takes the caller's options as they are
 // when each one is first needed, keeps its refusals first, and pages any size the baseline did.
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import type { Query } from '@revisium/engine';
 import { closeAll, DB, engine, type Eng } from '../harness/db.ts';
 
-after(closeAll);
+afterAll(closeAll);
 const draft = { branch: 'main', at: 'draft' } as const;
 const named = {
   type: 'object',
@@ -33,7 +33,7 @@ async function project(e: Eng, name: string) {
   return e.project(unique);
 }
 
-void test('a query with a `count` field among its options still reads a page of rows', async () => {
+test('a query with a `count` field among its options still reads a page of rows', async () => {
   const p = await project(await engine(DB, { worker: false }), 'reads-count-field');
   await p.createTable('main', 'notes', named);
   await p.put('main', 'notes', 'reminder', { name: 'Call' });
@@ -45,27 +45,27 @@ void test('a query with a `count` field among its options still reads a page of 
   );
 });
 
-void test('list refuses a missing table before it reads its options', async () => {
+test('list refuses a missing table before it reads its options', async () => {
   const p = await project(await engine(DB, { worker: false }), 'reads-list-order');
   await assert.rejects(p.list(draft, 'missing-table', tooEarly('after')), notFound);
 });
 
-void test('search reads `host` only to choose the tables itself', async () => {
+test('search reads `host` only to choose the tables itself', async () => {
   const p = await project(await engine(DB, { worker: false }), 'reads-search-order');
   await assert.rejects(p.search(draft, 'call', tooEarly('host', { tables: ['missing-table'] })), notFound);
 });
 
-void test('find refuses a missing definition before it reads its options', async () => {
+test('find refuses a missing definition before it reads its options', async () => {
   const p = await project(await engine(DB, { worker: false }), 'reads-find-order');
   await assert.rejects(p.find(draft, 'MissingDefinition', tooEarly('limit')), notFound);
 });
 
-void test('a search of no tables reads nothing, whatever the scan limit', async () => {
+test('a search of no tables reads nothing, whatever the scan limit', async () => {
   const p = await project(await engine(DB, { worker: false, scanLimit: NaN }), 'reads-no-tables');
   assert.deepEqual(await p.search(draft, 'call', { tables: [] }), { items: [] });
 });
 
-void test('find resumes from a cursor written as an object with the positions as keys', async () => {
+test('find resumes from a cursor written as an object with the positions as keys', async () => {
   const p = await project(await engine(DB, { worker: false }), 'reads-object-cursor');
   await p.createDefinition('main', 'Score', { type: 'number' });
   await p.createTable('main', 'games', scores);
@@ -87,7 +87,7 @@ void test('find resumes from a cursor written as an object with the positions as
 
 // The first batch of rows holds as many values as the page, the second one many more: the page takes them in
 // batches, never as one argument list.
-void test('find pages a table whose second batch of rows holds more values than a call can take at once', async () => {
+test('find pages a table whose second batch of rows holds more values than a call can take at once', async () => {
   const p = await project(await engine(DB, { worker: false, scanLimit: 1_000_000 }), 'reads-large-page');
   const limit = 60_000;
   await p.createDefinition('main', 'Score', { type: 'number' });

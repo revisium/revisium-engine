@@ -3,7 +3,7 @@
 // tuples read per version visited stay flat from the first 100 chunks to the last: no work grows with the cursor; the
 // counters are read inside the chunk's transaction, where they are not yet flushed. SCALE (default 1) scales the rows.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import pg from 'pg';
 import { createSchema, dropSchema, point, type Q, type Scope } from '../../../foundation/db/index.ts';
 import { branchTables, commitDraft, insertProject } from '../../../versioning/branches/index.ts';
@@ -22,7 +22,7 @@ const TBL = '00000000-0000-0000-0000-0000000000aa';
 const STATS = `select coalesce(sum(pg_stat_get_xact_tuples_returned(c.oid)) filter (where c.relkind = 'i'), 0)::bigint as index
   from pg_class c where c.oid in (select indexrelid from pg_index where indrelid in ('ver'::regclass, 'rev'::regclass))`;
 
-void test(
+test(
   'a squash sweep reads as many index tuples per version in its last chunks as in its first',
   { skip: !URL },
   async () => {

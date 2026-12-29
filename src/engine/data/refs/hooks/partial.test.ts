@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { nodes } from '../../../foundation/schema-model/index.ts';
 import type { Ctx, Moved, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { Edges } from '../edges.ts';
@@ -33,7 +33,7 @@ function storeAt(calls: string[]) {
   };
 }
 
-void test('a partial check reads the moved rows of a table once for all its checks, and names the gaps field by field', async () => {
+test('a partial check reads the moved rows of a table once for all its checks, and names the gaps field by field', async () => {
   const calls: string[] = [];
   const ctx = {
     q: { query: async () => ({ rows: [] }) },

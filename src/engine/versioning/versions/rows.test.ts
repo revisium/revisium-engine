@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { Q } from '../../foundation/db/index.ts';
 import { CATALOG, listRows, moveRow } from './index.ts';
 
@@ -19,13 +19,13 @@ function client(...answers: object[][]) {
 
 const p = { branch: 1, rev: '8589934592' };
 
-void test('an empty cursor over the catalog keeps its exclusive bound', async () => {
+test('an empty cursor over the catalog keeps its exclusive bound', async () => {
   const { q, texts } = client();
   await listRows(q, p, CATALOG, { after: '', limit: null });
   assert.match(texts[0], /v\.id > \$/);
 });
 
-void test('a move that writes more than one version is refused, not counted as one', async () => {
+test('a move that writes more than one version is refused, not counted as one', async () => {
   const { q } = client([{ uid: 'a' }, { uid: 'b' }], []);
   await assert.rejects(moveRow(q, p, { tbl: 'tbl-uid', id: 'twice' }, null), { code: 'not_found' });
 });

@@ -1,4 +1,4 @@
-# The local test database: PostgreSQL 17 with the settings the suite runs with (tools/test.ts: PG_URL).
+# The local test database: PostgreSQL 17 with the settings the suite runs with (the default PG_URL).
 services:
   pg:
     image: postgres:17

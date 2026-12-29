@@ -100,11 +100,11 @@ chain(
 
 // Regression and feature tests (counted apart): how `create` takes the host's hook, to the end of the file.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { Hook } from '@revisium/engine';
 import { q, sleep } from '../harness/db.ts';
 
-void test('admit is called as a method of the options it came with', async () => {
+test('admit is called as a method of the options it came with', async () => {
   const options = {
     worker: false,
     deny: true,
@@ -120,7 +120,7 @@ void test('admit is called as a method of the options it came with', async () =>
   }
 });
 
-void test('admit is read once, by create: replacing it later changes nothing', async () => {
+test('admit is read once, by create: replacing it later changes nothing', async () => {
   const options: { worker: boolean; admit: Hook } = { worker: false, admit: () => true };
   const e = create(DB, PLUGINS, options);
   try {
@@ -131,7 +131,7 @@ void test('admit is read once, by create: replacing it later changes nothing', a
   }
 });
 
-void test('an admit getter that throws fails create before a worker starts or connects', async () => {
+test('an admit getter that throws fails create before a worker starts or connects', async () => {
   const url = new URL(DB);
   url.searchParams.set('application_name', `throwing-admit-${process.pid}`);
   const options = {
@@ -147,7 +147,7 @@ void test('an admit getter that throws fails create before a worker starts or co
   assert.equal(opened.length, 0);
 });
 
-void test('a call takes its options when it is made: a change to the object after the call is not seen', async () => {
+test('a call takes its options when it is made: a change to the object after the call is not seen', async () => {
   const e = await engine();
   const project = `options-at-call-${process.pid}`;
   await e.createProject(project);
@@ -161,7 +161,7 @@ void test('a call takes its options when it is made: a change to the object afte
   assert.deepEqual((await p.get({ branch: 'main', at: 'draft' }, 'counters', 'clicks'))?.data, { value: 2 });
 });
 
-void test('a partial revert takes a select that is not enumerable: an edit it does not select stays', async () => {
+test('a partial revert takes a select that is not enumerable: an edit it does not select stays', async () => {
   const e = await engine();
   const project = `hidden-select-${process.pid}`;
   await e.createProject(project);
@@ -179,7 +179,7 @@ void test('a partial revert takes a select that is not enumerable: an edit it do
   assert.deepEqual(await value('views'), { value: 2 });
 });
 
-void test('with binds its context when it is called: a request id changed during admission does not reach the call', async () => {
+test('with binds its context when it is called: a request id changed during admission does not reach the call', async () => {
   const context = { request: 'bound-first' };
   const admit = ({ op }: { op: string }) => {
     if (op === 'put') {

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { runInNewContext } from 'node:vm';
 import { takenAtCall } from './taken.ts';
 
-void test('a plain object is copied: a change to the original after the call is not seen', () => {
+test('a plain object is copied: a change to the original after the call is not seen', () => {
   const options = { expect: 'v1' };
   const taken = takenAtCall(options);
   options.expect = 'v2';
   assert.equal(taken.expect, 'v1');
 });
 
-void test('a plain object of another realm is copied too', () => {
+test('a plain object of another realm is copied too', () => {
   const options = runInNewContext('({ expect: "v1" })') as { expect: string };
   const taken = takenAtCall(options);
   options.expect = 'v2';
@@ -18,7 +18,7 @@ void test('a plain object of another realm is copied too', () => {
   assert.equal(Object.getPrototypeOf(taken), Object.getPrototypeOf(options));
 });
 
-void test('a property that is not enumerable stays, and so does toJSON', () => {
+test('a property that is not enumerable stays, and so does toJSON', () => {
   const options = Object.defineProperties(
     {},
     {
@@ -31,7 +31,7 @@ void test('a property that is not enumerable stays, and so does toJSON', () => {
   assert.equal(JSON.stringify(taken), '"stable"');
 });
 
-void test('an accessor stays an accessor: it is not read when the call is made', () => {
+test('an accessor stays an accessor: it is not read when the call is made', () => {
   let reads = 0;
   const options = {
     get expect() {
@@ -44,7 +44,7 @@ void test('an accessor stays an accessor: it is not read when the call is made',
   assert.equal(taken.expect, 'v1');
 });
 
-void test('an object of another prototype, as a plugin option, is passed as it is', () => {
+test('an object of another prototype, as a plugin option, is passed as it is', () => {
   class Options {
     expect = 'v1';
   }

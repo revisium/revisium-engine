@@ -116,7 +116,7 @@ module.exports = {
     error(
       'not-reachable-from-an-entry',
       { path: entries },
-      { path: '^src/', pathNot: [...entries, '\\.test\\.ts$'], reachable: false },
+      { path: '^src/', pathNot: [...entries, '\\.test(-d)?\\.ts$'], reachable: false },
     ),
     // Anything outside src/ (a suite, a bench, a helper a suite reaches) enters src/ only through the package entries.
     error('suites-use-the-public-entry', { pathNot: '^src/' }, { path: '^src/', pathNot: entries }),

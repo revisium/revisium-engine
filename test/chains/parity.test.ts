@@ -3,7 +3,7 @@
 // `tables(at)` and a search over every table leave out unless asked; `expect: null` creates only; a project's first
 // branch takes any name (`root`) and is the one that cannot be deleted.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import pg from 'pg';
 import { SIDE, engine, until } from '../harness/db.ts';
 import { chain } from '../dsl/run.ts';
@@ -151,7 +151,7 @@ async function changedWhileBlocked<T>(read: () => Promise<T>, change: () => void
   return out;
 }
 
-void test('host tables: tables() and schema() read their options when they start', async () => {
+test('host tables: tables() and schema() read their options when they start', async () => {
   const e = await engine();
   const project = `options-read-${process.pid}`;
   await e.createProject(project);

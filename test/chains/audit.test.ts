@@ -1,7 +1,7 @@
 // Regression and feature tests (counted apart): authorship, the whole file.
 // The base half of authorship: a commit's message is kept with its revision (at most 2,048 bytes), and a call's actor
 // is an id of 1–128 UTF-8 bytes, refused `invalid_data` otherwise, before the call runs.
-import { afterEach } from 'node:test';
+import { afterEach } from 'vitest';
 import { chain } from '../dsl/run.ts';
 import {
   addToSet,

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Usage: style.sh fmt | fmt:check | lint   — the engine's formatter (oxfmt) and linter (oxlint, type-aware) over every
-# TypeScript file of the repository: src, test, bench and tools. The versions are the devDependencies.
+# TypeScript file of the repository: src, test, bench, tools and vitest.config.ts. The versions are the devDependencies.
 # Config: .oxfmtrc.json (width 120, single quotes) and .oxlintrc.json.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bin=node_modules/.bin
-files=('src/**/*.ts' 'test/**/*.ts' 'bench/**/*.ts' 'tools/**/*.ts')
-dirs=(src test bench tools)
+files=('src/**/*.ts' 'test/**/*.ts' 'bench/**/*.ts' 'tools/**/*.ts' vitest.config.ts)
+dirs=(src test bench tools vitest.config.ts)
 case "${1:?fmt | fmt:check | lint}" in
   fmt) "$bin/oxfmt" -c .oxfmtrc.json "${files[@]}" ;;
   fmt:check) "$bin/oxfmt" -c .oxfmtrc.json --check "${files[@]}" ;;

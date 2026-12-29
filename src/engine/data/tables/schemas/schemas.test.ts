@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { Schemas } from './schemas.ts';
 
-void test('validators: after 1,100 distinct schema documents an engine keeps 1,000 validators, and Ajv drops the rest', () => {
+test('validators: after 1,100 distinct schema documents an engine keeps 1,000 validators, and Ajv drops the rest', () => {
   const schemas = new Schemas([]);
   const save = (from: number, to: number) => {
     for (let i = from; i < to; i++) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type pg from 'pg';
 import { rollback } from '../../foundation/db/index.ts';
 import { Stopped, stoppable } from './stop.ts';
@@ -19,7 +19,7 @@ function waitingClient() {
   return { c: c as unknown as pg.PoolClient, fail: (e: unknown) => fail(e) };
 }
 
-void test('a statement sent after the stop is refused as Stopped', async () => {
+test('a statement sent after the stop is refused as Stopped', async () => {
   const { c } = waitingClient();
   const stop = new AbortController();
   stop.abort();
@@ -29,7 +29,7 @@ void test('a statement sent after the stop is refused as Stopped', async () => {
   );
 });
 
-void test('a failure the stop did not cause keeps its error', async () => {
+test('a failure the stop did not cause keeps its error', async () => {
   const { c } = waitingClient();
   const stop = new AbortController();
   const taken = new Error('the name is taken');
@@ -40,7 +40,7 @@ void test('a failure the stop did not cause keeps its error', async () => {
   await assert.rejects(stoppable(c, stop.signal, 1000, work), (e) => e === taken);
 });
 
-void test('a statement the stop cancelled fails as Stopped', async () => {
+test('a statement the stop cancelled fails as Stopped', async () => {
   const { c, fail } = waitingClient();
   const stop = new AbortController();
   const out = stoppable(c, stop.signal, 1000, () => rollback(c));
@@ -49,7 +49,7 @@ void test('a statement the stop cancelled fails as Stopped', async () => {
   await assert.rejects(out, Stopped);
 });
 
-void test('a statement whose cancel is not answered loses its connection within the bound, as Stopped', async () => {
+test('a statement whose cancel is not answered loses its connection within the bound, as Stopped', async () => {
   const { c } = waitingClient();
   const stop = new AbortController();
   const out = stoppable(c, stop.signal, 50, () => rollback(c));

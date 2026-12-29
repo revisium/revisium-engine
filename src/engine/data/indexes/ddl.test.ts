@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { Key } from '../../versioning/keys/index.ts';
 import { createIndexSql, createStatisticsSql, dropIndexSql, indexName } from './ddl.ts';
 import { SEARCH, type Spec } from './entries.ts';
@@ -9,7 +9,7 @@ const category: Key = { path: 'category', type: 'text' };
 const price: Key = { path: 'price', type: 'number' };
 
 // Names an index of an existing database already has: a change here would build every index again.
-void test('an index name is the one an existing database holds for the same table and spec', () => {
+test('an index name is the one an existing database holds for the same table and spec', () => {
   assert.equal(
     indexName(TABLE, { kind: 'ordered', fields: [{ path: 'year', type: 'number' }] }),
     'ix_6f97d0f732aeacba9a98a96938747833',
@@ -21,7 +21,7 @@ void test('an index name is the one an existing database holds for the same tabl
   assert.equal(indexName(TABLE, SEARCH), 'ix_f89b184d57af4468878d0874e738a616');
 });
 
-void test('an ordered index holds its keys, then id and the end of the version, partial on the table', () => {
+test('an ordered index holds its keys, then id and the end of the version, partial on the table', () => {
   const spec: Spec = { kind: 'ordered', fields: [category, price] };
   assert.equal(
     createIndexSql('ix_a', TABLE, spec),
@@ -32,7 +32,7 @@ void test('an ordered index holds its keys, then id and the end of the version, 
   );
 });
 
-void test('a set index is a GIN index over the values its path reaches', () => {
+test('a set index is a GIN index over the values its path reaches', () => {
   assert.equal(
     createIndexSql('ix_b', TABLE, { kind: 'set', fields: [{ path: 'tags[]', type: 'text' }] }),
     `create index concurrently if not exists ix_b on revisium.ver ` +
@@ -40,7 +40,7 @@ void test('a set index is a GIN index over the values its path reaches', () => {
   );
 });
 
-void test('the search entry is a GIN index over the string and number values of the row', () => {
+test('the search entry is a GIN index over the string and number values of the row', () => {
   assert.equal(
     createIndexSql('ix_c', TABLE, SEARCH),
     `create index concurrently if not exists ix_c on revisium.ver ` +
@@ -48,7 +48,7 @@ void test('the search entry is a GIN index over the string and number values of 
   );
 });
 
-void test('statistics cover each compared expression; a set index has none', () => {
+test('statistics cover each compared expression; a set index has none', () => {
   assert.deepEqual(createStatisticsSql({ kind: 'ordered', fields: [category] }), [
     `create statistics if not exists revisium.st_810a0dfc0e162c19e347d247686ccb4e on ((left(data #>> '{category}', 200) collate "C")) from revisium.ver`,
   ]);
@@ -56,6 +56,6 @@ void test('statistics cover each compared expression; a set index has none', () 
   assert.equal(createStatisticsSql(SEARCH).length, 1);
 });
 
-void test('a drop is concurrent and names the schema', () => {
+test('a drop is concurrent and names the schema', () => {
   assert.equal(dropIndexSql('ix_a'), 'drop index concurrently if exists revisium.ix_a');
 });

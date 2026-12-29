@@ -1,14 +1,15 @@
 # Benches and the consumer check
 
 Not tests and not counted. They measure the engine through its public API, and print numbers. Each bench runs
-on `DATABASE_URL` (default `postgres://postgres:engine@localhost:5480/bench`, made if missing; most benches `reset` it).
+on `DATABASE_URL` (default the `bench` database of `PG_URL`, `postgres://postgres:engine@localhost:5480/bench`, made
+if missing; most benches `reset` it).
 `SIDE_URL` is for the benches' own connections when `DATABASE_URL` goes through a pooler. Run them from the repository
 root, on the sources: `pnpm exec tsx --conditions=@revisium/source bench/<name>.ts`.
 
 ## The consumer check
 `pnpm run consumer`: builds and packs the package, installs the tarball into a fresh project (`CONSUMER`, default a temp folder),
-then typechecks and runs a small program that uses the three entries. About 6 s. It also runs as job `consumer` in
-`pnpm test`.
+then typechecks and runs a small program that uses the three entries, each program on a reset database. About 15 s. It
+also runs as the last step of `pnpm test`.
 
 ## The scale bench
 `pnpm run bench:scale -- <mode> [N] [arg]` (`scale.ts`; the modes are listed at the top of the file). Databases are named

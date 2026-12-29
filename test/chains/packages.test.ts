@@ -3,7 +3,7 @@
 // an import of the row with the empty id, links and indexes; apply of a release onto a project with content (by
 // lineage, mirror, by names). Apply is not modelled: literals decide.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { chain, session } from '../dsl/run.ts';
 import {
   apply,
@@ -84,7 +84,7 @@ chain('import: a late invalid row leaves nothing; the good package then imports 
 ]);
 
 // Regression: a refused import changes nothing, so the Draft's version stays (a client holding it goes on).
-void test('import refused: the Draft version stays', async () => {
+test('import refused: the Draft version stays', async () => {
   const s = await session();
   await s.do(
     table('books', obj({ pages: num })),
@@ -292,7 +292,7 @@ function edited(
   return { e: { dir, digest: digest(text) }, m: undefined };
 }
 
-void test('apply refused: a package row whose uid a row of another table holds; a row line without a uid', async () => {
+test('apply refused: a package row whose uid a row of another table holds; a row line without a uid', async () => {
   const s = await session();
   await s.do(
     table('books', obj({ title: str })),
@@ -322,7 +322,7 @@ void test('apply refused: a package row whose uid a row of another table holds; 
 
 // Regression: an apply that makes a field a link to a table neither side has refuses it as a dangling reference, also when
 // the table holding the field has no rows.
-void test('apply refused: a link to a table neither the package nor the target has, on an empty table', async () => {
+test('apply refused: a link to a table neither the package nor the target has, on an empty table', async () => {
   const s = await session();
   await s.do(
     project('source'),

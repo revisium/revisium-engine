@@ -18,6 +18,7 @@ import create, {
 
 export const DB = process.env.DATABASE_URL ?? 'postgres://postgres:engine@localhost:5480/t1_test';
 export const SIDE = process.env.SIDE_URL ?? DB;
+export const behindPooler = DB !== SIDE;
 export const PLUGINS = [links, tableRefs, fieldRefs, formulas, files, system] as const;
 export type Eng = Engine<LinksApi & FilesApi, FilesAdmin>;
 // Timing bounds are multiplied by TIME_FACTOR (2 on the 2-vCPU CI runners).

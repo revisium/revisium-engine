@@ -4,7 +4,7 @@
 // shows the state it committed before. Then: cancel of a running job and of a switched one; `upgrade` of two changed
 // built-ins is one operation.
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { afterEach, test } from 'vitest';
 import create, { type Engine, type JobInfo, type Op, type Plugin } from '@revisium/engine';
 import type { Q, Storage } from '../../src/plugins/authoring.ts';
 import { closeAll, DB, engine, PLUGINS, q, side, until } from '../harness/db.ts';
@@ -97,7 +97,7 @@ const waiters = async (url: string, waiting: number) =>
 const stateOf = (j: JobInfo) => (j.phase ? `${j.state} ${j.phase}` : j.state);
 const titles = async (e: Engine) => (await e.list(draft, 'books')).items.map((r) => r.data);
 
-void test('a job waiting in its scan reads running scan; cancelled there, it ends cancelled; run again, done', async () => {
+test('a job waiting in its scan reads running scan; cancelled there, it ends cancelled; run again, done', async () => {
   const { e, url } = await library('jobs_scan');
   const gate = await holding(url, [{ key: [SCAN_GATE] }]);
   await gate.taken;
@@ -118,7 +118,7 @@ void test('a job waiting in its scan reads running scan; cancelled there, it end
   ]);
 });
 
-void test('a switched job reads running sweep; a cancel then returns it and it finishes done', async () => {
+test('a switched job reads running sweep; a cancel then returns it and it finishes done', async () => {
   const { e, url } = await library('jobs_switch');
   const [{ id: branch }] = await q("select id from branch where name = 'main'", [], url);
   const gate = await holding(url, [{ key: [SWITCH_GATE] }]);
@@ -157,7 +157,7 @@ const rating = (version: number): Plugin => ({
   },
 });
 
-void test('upgrade of two changed built-ins is one job: both at the new versions, one operation; kinds stay as they are', async () => {
+test('upgrade of two changed built-ins is one job: both at the new versions, one operation; kinds stay as they are', async () => {
   const { files, filesPlugin } = await import('@revisium/engine');
   const url = `${DB}_jobs_upgrade`;
   await engine(url, { worker: false });
@@ -206,7 +206,7 @@ void test('upgrade of two changed built-ins is one job: both at the new versions
 // A step kind is never failed. Here every step of a squash fails (a trigger refuses its save, which resets the tries):
 // its operation shows how many tries failed in a row and the last error, and the wait before the next try stops growing
 // at 60 s. Once a step passes, the job ends done and shows no retry.
-void test('a step kind failing every try retries: its operation shows the tries and the last error; the back-off stops at 60 s', async () => {
+test('a step kind failing every try retries: its operation shows the tries and the last error; the back-off stops at 60 s', async () => {
   const { e, url } = await library('jobs_retry');
   await q(
     `create function refuse_squash() returns trigger language plpgsql as $$ begin raise exception 'no squash saved'; end $$;
@@ -239,7 +239,7 @@ void test('a step kind failing every try retries: its operation shows the tries 
 
 // An error that is not a refusal is retried; the third failed try fails the job. A plugin throws in every step of a
 // `patchMany` job; it counts how often it was asked.
-void test('a Draft job whose step throws a non-refusal is tried 3 times, then fails', async () => {
+test('a Draft job whose step throws a non-refusal is tried 3 times, then fails', async () => {
   let tries = 0;
   const failing: Plugin = {
     keyword: 'x-failing',
@@ -269,7 +269,7 @@ void test('a Draft job whose step throws a non-refusal is tried 3 times, then fa
 
 // Upkeep and index builds guard nothing. With the worker off they stay queued: a commit and a revert pass meanwhile; a
 // squash and an index build cannot be cancelled; the seal every commit queues is not listed by `jobs`.
-void test('a queued squash, seal and index build refuse no commit or partial revert; the squash and the build cannot be cancelled', async () => {
+test('a queued squash, seal and index build refuse no commit or partial revert; the squash and the build cannot be cancelled', async () => {
   const url = `${DB}_jobs_upkeep`;
   const e = await engine(url, { worker: false });
   await e.createTable('main', 'books', obj({ title: str }));

@@ -75,8 +75,8 @@ src/schema/          the schema builder: s.string()... -> the JSON Schema docume
   types.ts             Json, Keys, Scalar
   shape.test.ts        unit tests of shape.ts
   builder.test.ts      unit tests of the builder and the editor against hand-written documents
-  builder-types.test.ts
-                       the row types (`s.Infer`), checked by tsc only
+  builder-types.test-d.ts
+                       the row types (`s.Infer`), checked by tsc only (not a Vitest test file)
 src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
                        (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase;
                        entry index.ts (re-exports only)
@@ -181,11 +181,25 @@ plugin is passed. Contract: [plugins.md](plugins.md).
 ```
 pnpm install --frozen-lockfile             the dependencies; Node.js 24 or later
 docker compose up -d                       PostgreSQL 17 on localhost:5480 (docker-compose.yml), the default PG_URL
-pnpm test                                  static checks, the suite and the consumer check (tools/test.ts)
-DATABASE_URL=postgres://… node --conditions=@revisium/source --import tsx --test test/chains/<file>.test.ts
-                                           one test file
+pnpm test                                  the static checks, the suite and the consumer check
+pnpm run check                             the static checks: tsc, the module gate, the table gate, fmt:check, lint,
+                                           clean, codemap
+pnpm exec vitest run                       the suite (vitest.config.ts): the unit tests in src/ and test/, 4 lanes
+pnpm exec vitest run --maxWorkers 2        the suite on 2 lanes
+pnpm exec vitest run test/chains/rows.test.ts
+                                           one test file (a path or a part of one)
 pnpm run build                             dist/: the compiled package and its declarations
 pnpm run consumer                          the packed package installed, typechecked and run by a clean consumer
 pnpm run check:structure                   the module gate: .dependency-cruiser.cjs
 pnpm run bench:scale -- <mode> [N]         the scale bench; the other benches: bench/README.md
 ```
+
+A lane is a Vitest worker. Each test file of `test/` runs on its lane's database, `<TEST_DB_PREFIX>_l<n>` (default
+`test`), made afresh before the file (`test/harness/lane.ts`); the run drops the lanes' databases when it ends. An
+engine holds up to 10 connections: with 4 lanes the suite peaks near 40 of the server's 100. The environment:
+
+- `PG_URL`: the server, without a database (default `postgres://postgres:engine@localhost:5480`, docker-compose.yml).
+- `POOLER_URL`: optional. The engine connects through it (PgBouncer, transaction mode); the tests' own side connections
+  (`SIDE_URL`) and the database setup stay direct, and the tests that need a direct engine connection are skipped.
+- `TIME_FACTOR`: multiplies the tests' timing bounds (2 on the 2-vCPU CI runners).
+- The consumer check (`pnpm run consumer`) runs on `DATABASE_URL`, default the `bench` database of `PG_URL`.

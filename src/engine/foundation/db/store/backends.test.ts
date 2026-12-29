@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer, type Socket } from 'node:net';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type pg from 'pg';
 import { cancelStatement, releaseClient } from './backends.ts';
 
@@ -19,7 +19,7 @@ async function stalled() {
   return { port, closed, stop: () => (sockets.forEach((s) => s.destroy()), server.close()) };
 }
 
-void test('a cancel that a stalled proxy never settles ends after its bound, its socket gone, the client discarded', async () => {
+test('a cancel that a stalled proxy never settles ends after its bound, its socket gone, the client discarded', async () => {
   const proxy = await stalled();
   let discarded: unknown;
   const c = {
@@ -53,7 +53,7 @@ async function resetting() {
   return { port: (server.address() as { port: number }).port, stop: () => server.close() };
 }
 
-void test('a cancel whose connection fails after the request was sent leaves the client discarded', async () => {
+test('a cancel whose connection fails after the request was sent leaves the client discarded', async () => {
   const proxy = await resetting();
   let discarded: unknown;
   const c = {

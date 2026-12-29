@@ -13,8 +13,8 @@ bad+='|readability/|tests-rebuild|refactor-0\d|research'
 files=$(find src test bench -type f \( -name '*.ts' -o -name '*.sql' -o -name '*.json' -o -name '*.sh' \) \
   ! -path '*/random/failures/*')
 configs=(package.json docker-compose.yml pnpm-workspace.yaml tsconfig.json tsconfig.build.json .oxfmtrc.json .oxlintrc.json
-  .gitignore .dependency-cruiser.cjs .github/workflows/ci.yml)
-tools=(tools/{test,sql-gate}.ts tools/{style,codemap}.sh tools/copy-sql.mjs)
+  .gitignore .dependency-cruiser.cjs .github/workflows/ci.yml vitest.config.ts)
+tools=(tools/sql-gate.ts tools/{style,codemap}.sh tools/copy-sql.mjs)
 docs=$(find . \( -path ./node_modules -o -path ./dist -o -path ./.git \) -prune -o -name '*.md' -print)
 hits=$({ grep -nP "$bad" $files "${configs[@]}" "${tools[@]}"; grep -nP "$poc" $docs; } || true)
 [ -z "$hits" ] || { echo "$hits"; echo "clean: $(wc -l <<<"$hits") research or process references"; exit 1; }

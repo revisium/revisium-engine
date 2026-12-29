@@ -3,7 +3,7 @@
 // bundle (`schema(…, { bundle: true })`). Writes are compared on documents without system fields (rows are validated as
 // stored, system fields left out); every row read back (`get`, system fields shown) must pass the bundle too.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { EngineError } from '@revisium/engine';
 import { DB, closeAll, engine } from '../harness/db.ts';
@@ -102,7 +102,7 @@ const refusal = async (call: Promise<unknown>) =>
     (e: EngineError) => e.code,
   );
 
-void test('bundle parity: a write is accepted exactly when Ajv 2020 accepts it on the bundle; rows read back pass it', async () => {
+test('bundle parity: a write is accepted exactly when Ajv 2020 accepts it on the bundle; rows read back pass it', async () => {
   const e = await engine(DB);
   const name = `parity${process.pid}`;
   await e.createProject(name);
@@ -139,7 +139,7 @@ void test('bundle parity: a write is accepted exactly when Ajv 2020 accepts it o
   }
 });
 
-void test('a local $defs name with a catalog prefix is refused at save: the bundle would shadow it', async () => {
+test('a local $defs name with a catalog prefix is refused at save: the bundle would shadow it', async () => {
   const e = await engine(DB);
   const name = `shadow${process.pid}`;
   await e.createProject(name);

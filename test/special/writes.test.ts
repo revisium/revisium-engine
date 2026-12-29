@@ -2,11 +2,11 @@
 // entries when each is first needed, keeps its refusals first, takes an expectation only as the options' own property,
 // and counts the rows it wrote before the plugins' `before` hooks see them.
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
+import { afterAll, afterEach, test } from 'vitest';
 import create, { EngineError, type Batch, type Plugin } from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, type Eng } from '../harness/db.ts';
 
-after(closeAll);
+afterAll(closeAll);
 const opened: Eng[] = [];
 afterEach(async () => {
   await Promise.all(opened.splice(0).map((e) => e.close()));
@@ -50,7 +50,7 @@ async function withPlugins(plugins: Plugin[]) {
   return e;
 }
 
-void test('a batch removes each entry’s rows under the table it named when they were read', async () => {
+test('a batch removes each entry’s rows under the table it named when they were read', async () => {
   const p = await project(await engine(DB, { worker: false }), 'writes-batch-name');
   await p.createTable('main', 'tags', named);
   await p.createTable('main', 'notes', tagged);
@@ -73,14 +73,14 @@ void test('a batch removes each entry’s rows under the table it named when the
   assert.deepEqual((await p.get(draft, 'notes', 'monday'))?.data, { title: 'Monday', tags: [] });
 });
 
-void test('copy, patch and removeMany refuse a missing table before they read their options', async () => {
+test('copy, patch and removeMany refuse a missing table before they read their options', async () => {
   const p = await project(await engine(DB, { worker: false }), 'writes-option-order');
   await assert.rejects(p.copy('main', 'missing-table', 'a', 'b', tooEarly('expect')), notFound);
   await assert.rejects(p.patch('main', 'missing-table', 'a', [], tooEarly('expect')), notFound);
   await assert.rejects(p.removeMany('main', 'missing-table', { ids: ['a'] }, tooEarly('wait')), notFound);
 });
 
-void test('put and rename take an expectation only as the options’ own property', async () => {
+test('put and rename take an expectation only as the options’ own property', async () => {
   const p = await project(await engine(DB, { worker: false }), 'writes-own-expect');
   await p.createTable('main', 'tags', named);
   await p.put('main', 'tags', 'sf', { name: 'SF' });
@@ -89,7 +89,7 @@ void test('put and rename take an expectation only as the options’ own propert
   assert.deepEqual((await p.get(draft, 'tags', 'scifi'))?.data, { name: 'Sci-fi' });
 });
 
-void test('a write counts the rows it wrote before the plugins’ `before` hooks see them', async () => {
+test('a write counts the rows it wrote before the plugins’ `before` hooks see them', async () => {
   let trimming = false;
   const trimmer = {
     keyword: 'x-trimmer',
@@ -112,7 +112,7 @@ void test('a write counts the rows it wrote before the plugins’ `before` hooks
   assert.deepEqual(done.result, { rows: 2 });
 });
 
-void test('of two plugins whose read edges fail, the one that rejects first refuses the write', async () => {
+test('of two plugins whose read edges fail, the one that rejects first refuses the write', async () => {
   const failing = (keyword: string, reads: () => Promise<never>) => ({ keyword, reads }) as unknown as Plugin;
   const later = failing('x-later', async () => {
     await Promise.resolve();

@@ -1,7 +1,7 @@
 // The engine as a clean consumer gets it: the package built (`pnpm run build`: dist/) and packed (`npm pack`), the
 // tarball installed in a fresh project (CONSUMER, default a folder in the OS temp dir; its own node_modules from the
 // registry, `@revisium/formula` too), the consumer's program typechecked by tsc (strict, NodeNext, the package's
-// declarations checked too) and run against DATABASE_URL. Nothing is published. Not a test, not counted.
+// declarations checked too) and run against DATABASE_URL (made if missing, reset before each program). Nothing is published. Not a test, not counted.
 // Usage: pnpm run consumer
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DB } from './engine.ts';
+import { DB, ensureDatabase } from './engine.ts';
 
 const ENGINE = fileURLToPath(new URL('../', import.meta.url));
 const BIN = fileURLToPath(new URL('../node_modules/.bin/', import.meta.url)); // the repository's tsc and tsx
@@ -308,7 +308,7 @@ function typecheck() {
 }
 
 function runs() {
-  const out = sh(join(BIN, 'tsx'), ['main.ts'], APP, { DATABASE_URL: DB }).trim().split('\n').at(-1)!;
+  const out = onReset('main.ts');
   const expected = {
     total: 6,
     version: true,
@@ -320,7 +320,7 @@ function runs() {
     editors: 0, // edits are kept at level edits only
     freed: [],
   };
-  assert.deepEqual(JSON.parse(out), expected);
+  assert.deepEqual(out, expected);
 }
 
 // A program of the app run on a reset database: its last line of output, parsed.
@@ -447,6 +447,7 @@ const steps: [string, () => void][] = [
   ['importing the root sets nothing up: no database, its values listed, the process ends', importsOnly],
   ['a deep import fails: ERR_PACKAGE_PATH_NOT_EXPORTED for the folders and files', deepRefused],
 ];
+await ensureDatabase();
 const started = Date.now();
 for (const [what, step] of steps) {
   const t = Date.now();

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { commit, draft, migrate, nowait, putMany, rows, settle, table } from '../dsl/actions.ts';
 import { session } from '../dsl/run.ts';
 import { num, obj, str } from '../dsl/schema.ts';
@@ -18,7 +18,7 @@ const chunk = (k: number) =>
     data: { n: k * 2000 + i, g: 'a' },
   }));
 
-void test('crash: kill -9 of the worker mid-job; its lease lapses, another worker takes the job only then and finishes it', async () => {
+test('crash: kill -9 of the worker mid-job; its lease lapses, another worker takes the job only then and finishes it', async () => {
   const s = await session({ engine: await engine(DB, { worker: false }), model: false });
   await s.do(
     table('t', obj({ n: num, g: str })),
@@ -86,7 +86,7 @@ const childGone = async (url = SIDE) =>
 import { audit } from '@revisium/engine';
 import { editInvariants, journalInvariants } from '../invariants/audit.ts';
 const AUDIT_WORKER = new URL('../harness/audit-worker.ts', import.meta.url).pathname;
-void test('audit-crash: kill -9 of a worker mid patchMany job; once another finishes it, the journal holds', async () => {
+test('audit-crash: kill -9 of a worker mid patchMany job; once another finishes it, the journal holds', async () => {
   const url = `${DB}_audit_crash`;
   const e = await engine(url, { worker: false, audit: audit({ level: 'edits' }) });
   await e.createTable('main', 't', obj({ n: num, g: str }));

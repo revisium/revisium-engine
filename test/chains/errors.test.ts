@@ -2,7 +2,7 @@
 // Error codes: one refusal per situation, its users or its things as subjects; and the order of
 // refusals: expected versions, then existence, then validity.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import create from '@revisium/engine';
 import { DB, engine, PLUGINS } from '../harness/db.ts';
 import {
@@ -206,7 +206,7 @@ chain('rule 16: versions, then existence, then validity, for every write kind', 
 ]);
 
 // A job that fails on an error that is not a refusal reads `internal` (after its retries).
-void test('codes: a job failing on a non-engine error reads error.code internal', async () => {
+test('codes: a job failing on a non-engine error reads error.code internal', async () => {
   const boom = {
     keyword: 'x-boom',
     async prepare(_: unknown, e: { kind: string; rows?: { data: any }[] }) {

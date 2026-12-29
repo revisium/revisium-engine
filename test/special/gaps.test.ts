@@ -2,7 +2,7 @@
 // A recompute job that fails for good (a plugin breaks it on purpose): the Draft owes the recomputed table and every table
 // reading it, through others too; a commit is refused `stale` until the source is written again and the rerun switches.
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import create, { EngineError, type Plugin } from '@revisium/engine';
 import {
   addToSet,
@@ -22,7 +22,7 @@ import { formula, link, num, obj, str } from '../dsl/schema.ts';
 import { formulas } from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, side, until, type Eng } from '../harness/db.ts';
 
-after(closeAll);
+afterAll(closeAll);
 let recomputeBroken = false;
 const breaker = {
   keyword: 'x-breaker',
@@ -36,7 +36,7 @@ const orders = Array.from({ length: 501 }, (_, i) => ({
 }));
 const owed = [{ table: 'invoices' }, { table: 'orders' }];
 
-void test('a failed recompute leaves its table and the readers of its readers stale; the source written again clears it', async () => {
+test('a failed recompute leaves its table and the readers of its readers stale; the source written again clears it', async () => {
   await engine(DB, { worker: false }); // the database, made if missing; its worker off: only the breaking one runs jobs
   const e: Eng = create(DB, [...PLUGINS, breaker]);
   await e.init();
@@ -101,7 +101,7 @@ async function castRacedByWriters(name: string) {
   );
   return { p, failed };
 }
-void test('a migration replays more rows written meanwhile than its switch takes; one that cannot cast fails it at the switch', async () => {
+test('a migration replays more rows written meanwhile than its switch takes; one that cannot cast fails it at the switch', async () => {
   const { p, failed } = await castRacedByWriters('replayed-in-chunks');
   assert.deepEqual(failed.subjects, [{ table: 'books', id: 'book-0-draft' }]);
   const draftRead = (id: string) => p.get({ branch: 'main', at: 'draft' }, 'books', id).then((r) => r?.data);
@@ -110,7 +110,7 @@ void test('a migration replays more rows written meanwhile than its switch takes
 });
 // The same value fails the same cast `cast_failed` when it was written before the job, `invalid_data` when written
 // while it ran (the replay copies it unconverted and validation refuses it).
-void test('cast: a value written while a cast runs that cannot take it fails the job cast_failed', async () => {
+test('cast: a value written while a cast runs that cannot take it fails the job cast_failed', async () => {
   assert.equal((await castRacedByWriters('replayed-cast-code')).failed.code, 'cast_failed');
 });
 // A side transaction holding the job's row: the job cannot step until the returned function lets go.
@@ -127,7 +127,7 @@ async function holding(job: string) {
 // Stalled replays. Forged: the job's plan already counts 20 replays that left no fewer rows waiting. Then the switch
 // takes up to 5,000 rows under the fence: the 300 rows written meanwhile (over the 200 a converging job switches at) go
 // in at once, with no replay before the switch (it would record how many rows it left waiting).
-void test('after 20 stalled replays a migration switches with up to 5,000 rows waiting, replaying them under the fence', async () => {
+test('after 20 stalled replays a migration switches with up to 5,000 rows waiting, replaying them under the fence', async () => {
   const root = await engine();
   await root.createProject('stalled', { tables: { books: obj({ title: str, isbn: str }) } });
   const p = await root.project('stalled');
@@ -173,7 +173,7 @@ const turner = {
   },
 } as unknown as Plugin;
 
-void test('a merge from a Draft stays one when the caller changes `from` meanwhile: the next merge sees later edits', async () => {
+test('a merge from a Draft stays one when the caller changes `from` meanwhile: the next merge sees later edits', async () => {
   await engine();
   const e = create(DB, [...PLUGINS, turner]);
   try {
@@ -203,7 +203,7 @@ void test('a merge from a Draft stays one when the caller changes `from` meanwhi
 
 // A partial commit resolves its selection before it compiles the Draft's schemas: an unknown table is not_found even
 // when a table of the Draft does not compile here (its kind belongs to a plugin this engine lacks).
-void test('a partial commit of an unknown table is not_found before any schema of the Draft is compiled', async () => {
+test('a partial commit of an unknown table is not_found before any schema of the Draft is compiled', async () => {
   await engine();
   const e = create(DB, [...PLUGINS]);
   const bare = create(
@@ -229,7 +229,7 @@ void test('a partial commit of an unknown table is not_found before any schema o
 
 // The selection is the one given when the commit was called: a caller that drops it while the commit waits for the
 // branch lock still gets a partial commit, never the whole Draft.
-void test('a partial commit stays partial when the caller drops `select` while it waits for the branch lock', async () => {
+test('a partial commit stays partial when the caller drops `select` while it waits for the branch lock', async () => {
   const root = await engine();
   await root.createProject('select-kept', { tables: { lamps: obj({ price: num }) } });
   const p = await root.project('select-kept');
@@ -258,7 +258,7 @@ void test('a partial commit stays partial when the caller drops `select` while i
 
 // Rows created by one call share their creation time: they come in the order of their uids, ascending, so a rename
 // keeps every row in its place.
-void test('referrers created by one call come by uid, and keep their order when one of them is renamed', async () => {
+test('referrers created by one call come by uid, and keep their order when one of them is renamed', async () => {
   const root = await engine();
   await root.createProject('referrers-tie', {
     tables: { parents: obj({ name: str }), kids: obj({ kidId: { $ref: 'builtin:id' }, parent: link('parents') }) },
@@ -283,7 +283,7 @@ void test('referrers created by one call come by uid, and keep their order when 
 });
 
 // At the cap a formula reads every referrer: the join holds each of the 1,000, whatever their order.
-void test('a formula reads all of 1,000 referrers created by one call', async () => {
+test('a formula reads all of 1,000 referrers created by one call', async () => {
   const root = await engine();
   await root.createProject('referrers-cap', {
     tables: { parents: obj({ name: str }), kids: obj({ kidId: { $ref: 'builtin:id' }, parent: link('parents') }) },
@@ -303,7 +303,7 @@ void test('a formula reads all of 1,000 referrers created by one call', async ()
 });
 
 // A field named `*` is a field, not an array item: replacing it keeps a formula that reads it bound by its name.
-void test('a formula reading a field named `*` keeps reading it when the field is replaced', async () => {
+test('a formula reading a field named `*` keeps reading it when the field is replaced', async () => {
   const root = await engine();
   await root.createProject('star-field', {
     tables: { stars: obj({ '*': num, empty: formula('isnull(`*`)', { type: 'boolean' }) }) },

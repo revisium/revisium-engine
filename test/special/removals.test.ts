@@ -2,7 +2,7 @@
 // removed rows are verified page by page (2,000 rows each, in uid order) and its replays remove more, yet restrict, the
 // repair cap and each repair hold across all of them, before any row is repaired.
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { afterEach, test } from 'vitest';
 import create, { type Engine, type Plugin, type RowSet } from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, until } from '../harness/db.ts';
 import { arr, fieldRef, link, obj, str, tableRef } from '../dsl/schema.ts';
@@ -87,7 +87,7 @@ const refusalOf = (run: Promise<unknown>) =>
     (e: Refusal) => ({ code: e.code, message: e.message, subjects: e.subjects }),
   );
 
-void test('a removeMany job repairing 550 rows across its pages is too_large, before any row is repaired', async () => {
+test('a removeMany job repairing 550 rows across its pages is too_large, before any row is repaired', async () => {
   const { p, id, spy } = await library('repair-job');
   const byUid = await putAuthors(p, id, numbered('a', 2500));
   await putBooks(p, [...byUid.slice(0, 450), ...byUid.slice(2000, 2100)]);
@@ -97,7 +97,7 @@ void test('a removeMany job repairing 550 rows across its pages is too_large, be
   assert.equal(spy.repairs, 0);
 });
 
-void test('a removeMany job whose restrict referrer is on a later page only is in_use, before any row is repaired', async () => {
+test('a removeMany job whose restrict referrer is on a later page only is in_use, before any row is repaired', async () => {
   const { p, id, spy } = await library('restrict-job');
   const byUid = await putAuthors(p, id, numbered('a', 2500));
   await putBooks(p, byUid.slice(0, 501));
@@ -111,7 +111,7 @@ void test('a removeMany job whose restrict referrer is on a later page only is i
   assert.equal(spy.repairs, 0);
 });
 
-void test('a survivor linking removed rows on two pages ends as a removal in the call leaves it', async () => {
+test('a survivor linking removed rows on two pages ends as a removal in the call leaves it', async () => {
   const job = await library('two-pages');
   const byUid = await putAuthors(job.p, job.id, numbered('a', 2500));
   await job.p.put('main', 'books', 'both', { author: byUid[0], editor: byUid[2400] });
@@ -141,7 +141,7 @@ async function bothPaths(name: string, link: (p: Project) => Promise<void>) {
   return refusals;
 }
 
-void test('at the cap, a removeMany in the call and a job refuse with the same error', async () => {
+test('at the cap, a removeMany in the call and a job refuse with the same error', async () => {
   const [inline, job] = await bothPaths('at-cap', (p) =>
     putBooks(p, [...Array(300).fill('a-0'), ...Array(201).fill('a-1')]),
   );
@@ -150,7 +150,7 @@ void test('at the cap, a removeMany in the call and a job refuse with the same e
   assert.deepEqual(job, inline);
 });
 
-void test('with restrict referrers, a removeMany in the call and a job refuse with the same error', async () => {
+test('with restrict referrers, a removeMany in the call and a job refuse with the same error', async () => {
   const [inline, job] = await bothPaths('linked', async (p) => {
     await putBooks(p, Array(501).fill('a-0'));
     await p.putMany('main', 'reviews', [
@@ -165,7 +165,7 @@ void test('with restrict referrers, a removeMany in the call and a job refuse wi
 
 // A Draft write while the job verifies makes one more row match: its replay removes it, and the cap counts its
 // referrer with the 500 repaired before.
-void test('a replayed removal that takes a job past the cap refuses the job', async () => {
+test('a replayed removal that takes a job past the cap refuses the job', async () => {
   let open = () => undefined as void;
   const spy: Spy = { repairs: 0, gate: new Promise<void>((r) => (open = r)) };
   const reached = new Promise<void>((r) => (spy.reached = r));
@@ -186,7 +186,7 @@ void test('a replayed removal that takes a job past the cap refuses the job', as
 });
 
 // The referrers of the first 501 linked rows only: here all one row, so a later linked row's referrer goes unnamed.
-void test('an in_use refusal reads the referrers of the first 501 linked rows, in the call and in a job alike', async () => {
+test('an in_use refusal reads the referrers of the first 501 linked rows, in the call and in a job alike', async () => {
   const refusals = [];
   const linked = numbered('a', 502);
   for (const [path, extra] of [
@@ -217,7 +217,7 @@ void test('an in_use refusal reads the referrers of the first 501 linked rows, i
 
 // Repairs that break their rows refuse naming the first table a removal in the call writes: the one holding the first
 // removed row, not the first by name.
-void test('a repair that breaks a row refuses naming the same row in the call and in a job', async () => {
+test('a repair that breaks a row refuses naming the same row in the call and in a job', async () => {
   const items = { ...arr(link('authors', { onRemove: 'remove-item' })), minItems: 1 };
   const [inline, job] = await bothPaths('broken', async (p) => {
     await p.createTable('main', 'z_books', obj({ tags: items }));
@@ -232,7 +232,7 @@ void test('a repair that breaks a row refuses naming the same row in the call an
 
 // A plan this build did not save (an earlier shape: no removal pass, or no `decided`) fails the job before any step
 // of it runs, its generation discarded: nothing is removed or repaired.
-void test('a removeMany job whose saved plan is of an earlier shape fails cleanly', async () => {
+test('a removeMany job whose saved plan is of an earlier shape fails cleanly', async () => {
   const earlier = [
     `jsonb_set(plan::jsonb, '{passes}', (plan::jsonb -> 'passes') - 1)::json`,
     `(plan::jsonb - 'decided')::json`,
@@ -268,7 +268,7 @@ void test('a removeMany job whose saved plan is of an earlier shape fails cleanl
 });
 
 // The read bound follows the kind of removal, not the table's name: rows of a table named `#fields` are rows.
-void test('a row removal from a table named #fields reads the referrers of its first 501 linked rows', async () => {
+test('a row removal from a table named #fields reads the referrers of its first 501 linked rows', async () => {
   const { p, id } = await library('named-fields');
   const linked = numbered('a', 502);
   await p.createTable('main', 'lists', obj({ of: arr(link('authors')) }));
@@ -287,7 +287,7 @@ void test('a row removal from a table named #fields reads the referrers of its f
 });
 
 // Whether refs checks a removal is the engine's: a plugin setting a field on the event changes nothing.
-void test('a plugin marking a removal event does not skip its restrict check', async () => {
+test('a plugin marking a removal event does not skip its restrict check', async () => {
   const marks: Plugin = {
     keyword: 'x-marks',
     async before(_ctx, e) {
@@ -302,7 +302,7 @@ void test('a plugin marking a removal event does not skip its restrict check', a
 });
 
 // A schema change's removed fields: every field's referrers are named, not only those of the first 501 held.
-void test('a schema change removing 502 referenced fields names the referrers of all of them', async () => {
+test('a schema change removing 502 referenced fields names the referrers of all of them', async () => {
   const { p } = await library('fields');
   const fields = numbered('f', 502);
   await p.createTable('main', 'wide', obj(Object.fromEntries(fields.map((f) => [f, str]))));

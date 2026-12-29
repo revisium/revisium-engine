@@ -4,7 +4,7 @@
 // fork, import and at the end) compare every branch at Draft and Head. At the end: settle, every labelled revision
 // reads as when it was labelled (I8), the storage invariants. Nothing settles implicitly before a compare.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { isDeepStrictEqual } from 'node:util';
 import { EngineError } from '@revisium/engine';
 import { DB, engine, q, type Eng } from '../harness/db.ts';
@@ -284,7 +284,7 @@ export type Options = {
   url?: string;
   model?: boolean;
   project?: string;
-  skip?: string;
+  skip?: boolean;
   paused?: true;
   scanLimit?: number;
 };
@@ -303,7 +303,7 @@ export async function runChain(steps: A.Step[], o: Options = {}): Promise<Sessio
   return s;
 }
 export const chain = (name: string, steps: A.Step[], o: Options = {}) =>
-  void test(name, { skip: o.skip }, async () => void (await runChain(steps, o)));
+  test(name, { skip: o.skip }, async () => void (await runChain(steps, o)));
 
 // Regression and feature tests (counted apart): where the literals of the revision, times and diff count reads stand.
 Object.assign(LITERAL, { revision: 1, times: 3, diffSummary: 2 });

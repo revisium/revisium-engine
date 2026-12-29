@@ -2,9 +2,9 @@
 // pg_index and the statistics of the physical index. A held snapshot keeps `create index concurrently` waiting.
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import type { IndexInfo, Project } from '@revisium/engine';
-import { closeAll, DB, engine, q, side, SIDE, SLACK, sleep, until } from '../harness/db.ts';
+import { behindPooler, closeAll, DB, engine, q, side, SLACK, sleep, until } from '../harness/db.ts';
 import {
   books,
   buildWaits,
@@ -19,7 +19,7 @@ import {
 } from '../harness/indexes.ts';
 import { num, obj, str } from '../dsl/schema.ts';
 
-after(closeAll);
+afterAll(closeAll);
 const draft = { branch: 'main', at: 'draft' } as const;
 const stateOf = async (p: Project, table: string) =>
   (await p.indexes(draft, table)).find((i) => 'fields' in i && !i.implicit && i.fields[0][0] === 'year')?.state;
@@ -28,7 +28,7 @@ async function within(ms: number, fn: () => Promise<unknown>) {
   for (const end = Date.now() + ms * SLACK; Date.now() < end; await sleep(100)) if (await fn()) return true;
   return false;
 }
-void test('builds wait outside the branch order and the guards: two declarations of one table join one job; a build runs while an earlier job of its branch is parked', async () => {
+test('builds wait outside the branch order and the guards: two declarations of one table join one job; a build runs while an earlier job of its branch is parked', async () => {
   const idle = await engine(DB, { worker: false });
   const p = await library('queued', idle, 0, obj({ title: str, year: num })); // a link would wait for its build
   const declarations = Promise.all([p.ensureIndex('books', ['year']), p.ensureIndex('books', ['title'])]);
@@ -60,7 +60,7 @@ void test('builds wait outside the branch order and the guards: two declarations
   await p.waitJob(parked!);
 });
 
-void test('while builds wait for an old snapshot: an entry reads building, a commit passes, a new table registered its index with its catalog version; released, ready, built concurrently', async () => {
+test('while builds wait for an old snapshot: an entry reads building, a commit passes, a new table registered its index with its catalog version; released, ready, built concurrently', async () => {
   const p = await library('held');
   await p.commit('main');
   let release = await holdSnapshot();
@@ -97,7 +97,7 @@ void test('while builds wait for an old snapshot: an entry reads building, a com
   await until('ready', async () => (await stateOf(p, 'books')) === 'ready');
 });
 
-void test('a served query on a big table uses its own physical index; an entry on a link field is the link index, no second one', async () => {
+test('a served query on a big table uses its own physical index; an entry on a link field is the link index, no second one', async () => {
   const p = await library('served', await engine(DB, { scanLimit: 300 }), 3000);
   await p.patchSchema('main', 'books', [{ op: 'add', path: '/x-indexes', value: [{ fields: [['year']] }] }]);
   await until('ready', async () => (await stateOf(p, 'books')) === 'ready');
@@ -119,7 +119,7 @@ void test('a served query on a big table uses its own physical index; an entry o
   assert.equal(await physical(), indexes);
 });
 
-void test('a search on a table with a ready search index uses that physical index', async () => {
+test('a search on a table with a ready search index uses that physical index', async () => {
   const p = await library('searched', await engine(DB, { scanLimit: 300 }), 3000);
   await p.patchSchema('main', 'books', [{ op: 'add', path: '/x-indexes', value: [{ kind: 'search' }] }]);
   await until('ready', async () => (await p.indexes(draft, 'books')).some((i) => 'kind' in i && i.state === 'ready'));
@@ -138,7 +138,7 @@ void test('a search on a table with a ready search index uses that physical inde
   assert.ok((await scans()) > before, `the search did not use ${name}`);
 });
 
-void test('a build ends failed when its name is taken; the leftover of a killed build is dropped and built again', async () => {
+test('a build ends failed when its name is taken; the leftover of a killed build is dropped and built again', async () => {
   const p = await library('builds');
   let name = nameOf(await uidOf('books'), yearSpec);
   const declare = (entries: object[]) =>
@@ -174,7 +174,7 @@ void test('a build ends failed when its name is taken; the leftover of a killed 
   assert.equal(await invalid(), 0);
 });
 
-void test('a builder waits while another holds the lease of the index name, then builds', async () => {
+test('a builder waits while another holds the lease of the index name, then builds', async () => {
   const p = await library('leased');
   const name = nameOf(await uidOf('books'), yearSpec);
   await q(`insert into lease values ($1, gen_random_uuid(), now() + interval '1 hour')`, [`index:${name}`]);
@@ -192,7 +192,7 @@ void test('a builder waits while another holds the lease of the index name, then
 // An ensureIndex call while another build runs `create index concurrently` on `ver` ends, and so does the build.
 // A writer in flight holds the build before its last snapshot; the call starts meanwhile (its index ready: it only
 // registers; another table's: nothing to wait for), then the writer ends at once. Before the fix the call ended with `analyze ver`: a deadlock.
-void test('an ensureIndex during another build ends; the build ends ready', async () => {
+test('an ensureIndex during another build ends; the build ends ready', async () => {
   const p = await library('declared-meanwhile', undefined, 0, obj({ title: str, year: num }));
   await p.ensureIndex('authors', ['name']);
   const writer = await side().connect();
@@ -262,7 +262,7 @@ async function countersFlushedAfter(call: () => Promise<unknown>) {
 }
 
 // A build that failed: on a big table, the query its entry would serve is refused, and the message names the state.
-void test('a query a failed build would serve on a big table is scan_refused naming the entry failed', async () => {
+test('a query a failed build would serve on a big table is scan_refused naming the entry failed', async () => {
   const p = await library('failed-refused', await engine(DB, { scanLimit: 500 }), 1000);
   await q(`create table "${nameOf(await uidOf('books'), yearSpec)}" (x int)`); // the build's name is taken
   await p.patchSchema('main', 'books', [{ op: 'add', path: '/x-indexes', value: [{ fields: [['year']] }] }]);
@@ -275,7 +275,7 @@ void test('a query a failed build would serve on a big table is scan_refused nam
 
 // Two entries serve a range on `year`: the narrow one is ready; the wider one, declared before it later, is building
 // (a held snapshot keeps its build waiting). The narrow one serves the range, for a count and for a list sorted by `year`.
-void test('a ready entry serves a query when a wider entry declared before it is building', async () => {
+test('a ready entry serves a query when a wider entry declared before it is building', async () => {
   const p = await library('ready-after-building', await engine(DB, { scanLimit: 500 }), 1000);
   const declare = (value: object[]) => p.patchSchema('main', 'books', [{ op: 'add', path: '/x-indexes', value }]);
   await declare([{ fields: [['year']] }]);
@@ -297,7 +297,7 @@ void test('a ready entry serves a query when a wider entry declared before it is
 // A revert drops the indexes of the tables created in its Draft after its last page; a lock on `ver` keeps the drop
 // waiting, and it is killed there. The killed drop keeps the lease of the index name until it lapses (a minute); the
 // test lapses it at once. The retry drops the indexes before the job ends.
-void test('a revert whose index drop fails drops them on the retry: no index of a table created in its Draft is left', async () => {
+test('a revert whose index drop fails drops them on the retry: no index of a table created in its Draft is left', async () => {
   const p = await library('revert-drop-killed');
   const names = (await q('select name from idx where tbl = $1', [await uidOf('books')])).map((r) => r.name as string);
   const built = async () =>
@@ -332,7 +332,7 @@ function outcomeOf(call: Promise<unknown>) {
 // A partial revert drops the indexes of the table it removes in the call, under a lease of its own; a lock on `ver` keeps
 // the drop waiting past the lease time. The test lapses the lease at once (a short `lease` renews it every quarter): the
 // call renews it, so another builder cannot take the name while the drop runs.
-void test('a partial revert renews the lease of an index name while its drop waits: another builder cannot take the name', async () => {
+test('a partial revert renews the lease of an index name while its drop waits: another builder cannot take the name', async () => {
   const p = await library('revert-part-leased', await engine(DB, { lease: 1000 }));
   const { names, built, registered } = await indexesOf('books');
   assert.ok(names.length > 0 && (await built()) === names.length, 'the link index of books was built');
@@ -363,7 +363,7 @@ void test('a partial revert renews the lease of an index name while its drop wai
 
 // Another holder takes the lease of the index name while the drop waits: the call cancels the drop and fails, and the
 // registry entry stays.
-void test('a partial revert whose index lease another holder takes cancels its drop and fails, the entry kept', async () => {
+test('a partial revert whose index lease another holder takes cancels its drop and fails, the entry kept', async () => {
   const p = await library('revert-part-lost', await engine(DB, { lease: 1000 }));
   const { names, registered } = await indexesOf('books');
   const release = await dropsHeld();
@@ -382,7 +382,7 @@ void test('a partial revert whose index lease another holder takes cancels its d
 
 // Nine calls of another project wait for its branch, the tenth connection of the engine's pool drops: the renewal finds
 // no connection within a quarter of the lease, and the call fails before any drop.
-void test('a partial revert with no connection left for its lease renewal fails before it drops an index', async () => {
+test('a partial revert with no connection left for its lease renewal fails before it drops an index', async () => {
   const root = await engine(DB, { lease: 1000 });
   const p = await library('revert-part-pool', root);
   await root.createProject('revert-part-pool-busy', { tables: { notes: obj({ text: str }) } });
@@ -413,9 +413,9 @@ void test('a partial revert with no connection left for its lease renewal fails 
 // The renewal's connection (the one that renewed after the drop began) is terminated while the drop waits: the call
 // fails with the renewal's error once the drop has settled. A pooler keeps a client whose idle backend is terminated,
 // so the test runs on a direct connection only.
-void test(
+test(
   'a partial revert whose lease renewal fails ends failed with that error after its drop',
-  { skip: DB !== SIDE && 'the engine goes through a pooler' },
+  { skip: behindPooler },
   async () => {
     const p = await library('revert-part-renewal', await engine(DB, { lease: 1000 }));
     const release = await dropsHeld();
@@ -439,7 +439,7 @@ void test(
 
 // A purge drops the indexes only its branches used as a revert does: an entry whose index was never built (a table
 // holds its name) loses only the entry, and the purge ends.
-void test('a purge of a branch whose index was never built, its name taken, removes the entry and ends', async () => {
+test('a purge of a branch whose index was never built, its name taken, removes the entry and ends', async () => {
   const p = await library('purged-taken');
   await p.commit('main');
   await p.fork('side', { branch: 'main', at: 'head' });

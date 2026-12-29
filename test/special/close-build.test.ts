@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { afterEach, test } from 'node:test';
+import { afterEach, test } from 'vitest';
 import create from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, side, SLACK, sleep, until } from '../harness/db.ts';
 import { buildWaits, holdSnapshot, library, nameOf, uidOf, yearSpec } from '../harness/indexes.ts';
@@ -18,7 +18,7 @@ const buildsEnded = async () => !(await q(`select from job where kind = 'index' 
 const stateOf = async (job: string) => (await q('select state from job where id = $1', [job]))[0].state;
 
 // docs/architecture/jobs.md: an index job neither waits for nor holds back any other job.
-void test('a build that waits for a snapshot does not hold back a migration of another project', async () => {
+test('a build that waits for a snapshot does not hold back a migration of another project', async () => {
   const root = await engine(DB, SHORT);
   const p = await library('close-build-busy', root, 0, obj({ title: str, year: num }));
   await root.createProject('close-build-other', { tables: { notes: obj({ text: str }) } });
@@ -59,7 +59,7 @@ async function closingDuringBuild(project: string) {
   }
 }
 
-void test('close() during a build that waits for a snapshot cancels it after one lease; the job keeps its tries', async () => {
+test('close() during a build that waits for a snapshot cancels it after one lease; the job keeps its tries', async () => {
   const { closing, job, release } = await closingDuringBuild('close-build-cancel');
   let closed: Promise<void> = Promise.resolve();
   try {
@@ -80,7 +80,7 @@ void test('close() during a build that waits for a snapshot cancels it after one
   assert.equal((await (await next.project('close-build-cancel')).waitJob(job)).state, 'done');
 });
 
-void test('close() with a timeout waits for a build that ends within it', async () => {
+test('close() with a timeout waits for a build that ends within it', async () => {
   const { closing, job, release } = await closingDuringBuild('close-build-wait');
   let closed: Promise<void> = Promise.resolve();
   try {
@@ -100,7 +100,7 @@ const takeWaits = async () =>
   ).length > 0;
 
 // The test locks the lease row of the index name, so the build's take of the name waits in its statement.
-void test('close() during a build whose take of its index name waits for a row lock resolves within its timeout', async () => {
+test('close() during a build whose take of its index name waits for a row lock resolves within its timeout', async () => {
   await engine(DB, { worker: false }); // the database, made and initialised
   const closing = create(DB, PLUGINS, SHORT);
   await closing.init();
@@ -125,12 +125,11 @@ void test('close() during a build whose take of its index name waits for a row l
 });
 
 // PostgreSQL does not notice a dead client while its backend waits for a lock: the build of a killed worker goes on, and
-// holds its lock on `ver`, which the next build's `drop index concurrently` of the same name waits for.
-void test(
+// holds its lock on `ver`, which the next build's `drop index concurrently` of the same name waits for. A todo: without
+// client_connection_check_interval, a takeover waits behind a dead worker's build until that build ends.
+test(
   'a build killed with its process leaves no statement running behind the worker that takes the job over',
-  {
-    todo: "without client_connection_check_interval, a takeover waits behind a dead worker's build until that build ends",
-  },
+  { todo: true },
   async () => {
     const idle = await engine(DB, { worker: false });
     const p = await library('close-build-killed', idle, 0, obj({ title: str, year: num }));

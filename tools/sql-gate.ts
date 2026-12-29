@@ -1,10 +1,13 @@
-// Usage: pnpm exec tsx tools/sql-gate.ts <package dir> <schema.sql | tables.sql>…
-// The table gate of one package with its own store/schema.sql or store/tables.sql files (at any depth): the SQL text
-// of its store/ folders (.sql files without comments, string and template literals of .ts files) names no table of
-// another owner from the given schema files, and of the core only its storage contract (CONTRACT). A word match, no
-// SQL parsing. Exit 1 on any finding.
+// Usage: pnpm exec tsx tools/sql-gate.ts                                  (`pnpm run check:sql`: every owner of tables)
+//        pnpm exec tsx tools/sql-gate.ts <package dir> <schema.sql | tables.sql>…   (one package)
+// The table gate of a package with its own store/schema.sql or store/tables.sql files (at any depth): the SQL text of its
+// store/ folders (.sql files without comments, string and template literals of .ts files) names no table of another
+// owner from the schema files, and of the core only its storage contract (CONTRACT). A word match, no SQL parsing.
+// Without arguments it gates each owner of tables, the base (src/engine), each plugin (src/plugins/*) and the audit
+// module, against the schema files of all of them. Exit 1 on any finding.
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const CONTRACT = ['project', 'branch', 'lineage', 'rev', 'ver', 'job']; // docs/architecture/owned-storage.md
@@ -25,14 +28,36 @@ function words(file: string): Set<string> {
   return wordsOf(out.join('\n'));
 }
 
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const schemaFiles = (dir: string) =>
+  readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((f) => /(^|\/)store\/(schema|tables)\.sql$/.test(f))
+    .map((f) => join(dir, f));
+
+function findings(dir: string, schemas: string[]): string[] {
+  const ownSchemas = schemaFiles(dir);
+  if (!ownSchemas.length) return [];
+  const store = readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((f) => /(^|\/)store\/.+\.(ts|sql)$/.test(f));
+  const own = ownSchemas.flatMap(tablesIn);
+  const foreign = schemas.flatMap(tablesIn).filter((t) => !own.includes(t) && !CONTRACT.includes(t));
+  return store.flatMap((f) =>
+    [...words(join(dir, f))].filter((w) => foreign.includes(w)).map((t) => `${relative(ROOT, join(dir, f))} ${t}`),
+  );
+}
+
+function everyOwner(): string[] {
+  const plugins = readdirSync(join(ROOT, 'src/plugins'), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => `src/plugins/${d.name}`);
+  const owners = ['src/engine', ...plugins, 'src/audit'].map((d) => join(ROOT, d));
+  const schemas = owners.flatMap(schemaFiles);
+  return owners.flatMap((dir) => findings(dir, schemas));
+}
+
 const [dir, ...schemas] = process.argv.slice(2);
-const store = readdirSync(dir, { recursive: true })
-  .map(String)
-  .filter((f) => /(^|\/)store\/.+\.(ts|sql)$/.test(f));
-const ownSchemas = store.filter((f) => /(^|\/)store\/(schema|tables)\.sql$/.test(f));
-if (!ownSchemas.length) process.exit(0);
-const own = ownSchemas.flatMap((f) => tablesIn(join(dir, f)));
-const foreign = schemas.flatMap(tablesIn).filter((t) => !own.includes(t) && !CONTRACT.includes(t));
-const found = store.flatMap((f) => [...words(join(dir, f))].filter((w) => foreign.includes(w)).map((t) => `${f} ${t}`));
+const found = dir ? findings(dir, schemas) : everyOwner();
 for (const f of found) console.log(`table of another owner: ${f}`);
 process.exit(found.length ? 1 : 0);

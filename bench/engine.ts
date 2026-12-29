@@ -17,9 +17,11 @@ import create, {
   type LinksApi,
 } from '@revisium/engine';
 
-// DATABASE_URL: the bench database (made if missing). SIDE_URL: the benches' own connections (reading the engine's tables,
-// pg_stat_*); default DATABASE_URL. Set it apart when DATABASE_URL goes through a pooler.
-export const DB = process.env.DATABASE_URL ?? 'postgres://postgres:engine@localhost:5480/bench';
+// DATABASE_URL: the bench database (made if missing; default `bench` on PG_URL, the server). SIDE_URL: the benches' own
+// connections (reading the engine's tables, pg_stat_*); default DATABASE_URL. Set it apart when DATABASE_URL goes
+// through a pooler.
+export const DB =
+  process.env.DATABASE_URL ?? `${process.env.PG_URL ?? 'postgres://postgres:engine@localhost:5480'}/bench`;
 export const SIDE = process.env.SIDE_URL ?? DB;
 export type Shipped = LinksApi & FilesApi;
 // The root; with AUDIT, its `audit` member.

@@ -1,11 +1,11 @@
 // Retention policies over back-dated revisions: commit times are not literals in chains, so the revisions of one
 // branch are rewritten in SQL to fixed times of 2025, and the dry run (`retained`) names what each rule keeps.
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { afterAll, test } from 'vitest';
 import { closeAll, DB, engine, q } from '../harness/db.ts';
 import { obj, str } from '../dsl/schema.ts';
 
-after(closeAll);
+afterAll(closeAll);
 
 const moments: [string, string][] = [
   ['september', '2025-09-10T10:00Z'],
@@ -18,7 +18,7 @@ const moments: [string, string][] = [
   ['head', '2025-12-08T11:00Z'],
 ];
 
-void test('policies on back-dated revisions: the newest of each period, keepWithin from the newest revision, keepFirst from the oldest; an empty policy is refused', async () => {
+test('policies on back-dated revisions: the newest of each period, keepWithin from the newest revision, keepFirst from the oldest; an empty policy is refused', async () => {
   const root = await engine(DB, { worker: false });
   await root.createProject('archive', { tables: { notes: obj({ text: str }) } });
   const archive = await root.project('archive');

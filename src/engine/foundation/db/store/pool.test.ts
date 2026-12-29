@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type pg from 'pg';
 import { clientsWithin } from './pool.ts';
 
@@ -12,7 +12,7 @@ function halfFailing() {
   return { pool: { connect } as unknown as pg.Pool, released };
 }
 
-void test('a pair checkout whose second connect fails gives the first client back and fails with that error', async () => {
+test('a pair checkout whose second connect fails gives the first client back and fails with that error', async () => {
   const { pool, released } = halfFailing();
   await assert.rejects(clientsWithin(pool, 2, 1000), /connection refused/);
   assert.equal(released.length, 1, 'the client that connected was not given back');

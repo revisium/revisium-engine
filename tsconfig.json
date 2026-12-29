@@ -9,6 +9,6 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "bench", "tools"],
+  "include": ["src", "test", "bench", "tools", "vitest.config.ts"],
   "exclude": ["test/random/failures"]
 }

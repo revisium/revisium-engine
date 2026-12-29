@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { followOps } from './paths.ts';
 
-void test('followOps: a path moves with its field and ends with its removal', () => {
+test('followOps: a path moves with its field and ends with its removal', () => {
   const ops = [
     { op: 'move', path: ['customer'], to: ['buyer'] },
     { op: 'remove', path: ['lines'] },

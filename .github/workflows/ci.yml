@@ -1,6 +1,6 @@
-# The required checks: `pnpm test` (`pnpm run check`: tsc, the module gate, the table gate, fmt:check, lint, clean,
-# codemap; the suite on Vitest; the packed-package consumer check) against PostgreSQL 17 with the settings of
-# docker-compose.yml.
+# The required checks: what `pnpm test` runs (`pnpm run check`: tsc, the module gate, the table gate, fmt:check, lint,
+# clean, codemap; the suite on Vitest, here with coverage; the packed-package consumer check) against PostgreSQL 17 with
+# the settings of docker-compose.yml. The coverage goes to SonarCloud (sonar-project.properties).
 name: ci
 
 on:
@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # SonarCloud reads the history for blame and new code
       # A service container takes no server arguments, so the server is started here with its settings.
       - name: Start PostgreSQL 17
         run: |
@@ -46,7 +48,14 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm run check
+      - run: pnpm run test:coverage
+      - run: pnpm run consumer
+      # The analysis reports; it does not decide the build.
+      - uses: SonarSource/sonarqube-scan-action@299e4b793aaa83bf2aba7c9c14bedbb485688ec4 # v7.1.0
+        continue-on-error: true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - name: Server log
         if: failure()
         run: docker logs pg

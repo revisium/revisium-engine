@@ -180,7 +180,8 @@ plugin is passed. Contract: [plugins.md](plugins.md).
 
 ```
 pnpm install --frozen-lockfile             the dependencies; Node.js 24 or later
-docker compose up -d                       PostgreSQL 17 on localhost:5480 (docker-compose.yml), the default PG_URL
+docker compose up -d                       PostgreSQL 17 on localhost:5480 (docker-compose.yml), the default PG_URL;
+                                           durability off, a test server only
 pnpm test                                  the static checks, the suite and the consumer check
 pnpm run check                             the static checks: tsc, the module gate, the table gate, fmt:check, lint,
                                            clean, codemap

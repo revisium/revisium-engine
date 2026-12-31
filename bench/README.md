@@ -2,7 +2,9 @@
 
 Not tests and not counted. They measure the engine through its public API, and print numbers. Each bench runs
 on `DATABASE_URL` (default the `bench` database of `PG_URL`, `postgres://postgres:engine@localhost:5480/bench`, made
-if missing; most benches `reset` it).
+if missing; most benches `reset` it). The server of docker-compose.yml runs with durability off (`fsync`,
+`synchronous_commit`, `full_page_writes`): for write timings that hold in production, run a bench on a server with
+the defaults.
 `SIDE_URL` is for the benches' own connections when `DATABASE_URL` goes through a pooler. Run them from the repository
 root, on the sources: `pnpm exec tsx --conditions=@revisium/source bench/<name>.ts`.
 

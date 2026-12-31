@@ -1,0 +1,20 @@
+# PostgreSQL 17 on localhost:5480, container `pg`, with the settings of docker-compose.yml. A service container takes
+# no server arguments, so the server is started here with its settings.
+name: PostgreSQL 17
+description: The test server of docker-compose.yml
+runs:
+  using: composite
+  steps:
+    - name: Start PostgreSQL 17
+      shell: bash
+      run: |
+        docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_PASSWORD=engine -e POSTGRES_DB=engine \
+          postgres:17 postgres -c shared_buffers=1GB -c max_wal_size=4GB \
+          -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        ready=
+        for _ in $(seq 1 60); do
+          if docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'select 1' >/dev/null 2>&1; then ready=1; break; fi
+          sleep 1
+        done
+        if [ -z "$ready" ]; then docker logs pg; echo 'PostgreSQL did not start in 60 s'; exit 1; fi
+        docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'show shared_buffers; show max_wal_size; show fsync'

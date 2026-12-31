@@ -15,6 +15,7 @@
 
 # coverage
 /coverage
+/.vitest
 
 # debug
 npm-debug.log

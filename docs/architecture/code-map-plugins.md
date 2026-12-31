@@ -180,13 +180,18 @@ plugin is passed. Contract: [plugins.md](plugins.md).
 
 ```
 pnpm install --frozen-lockfile             the dependencies; Node.js 24 or later
-docker compose up -d                       PostgreSQL 17 on localhost:5480 (docker-compose.yml), the default PG_URL
-pnpm test                                  the static checks, the suite and the consumer check
+docker compose up -d                       PostgreSQL 17 on localhost:5480 (docker-compose.yml), the default PG_URL;
+                                           durability off, a test server only
+pnpm test                                  the static checks, the suite and the consumer check; the random corpus
+                                           only with RANDOM_CORPUS=1
 pnpm run check                             the static checks: tsc, the module gate, the table gate, fmt:check, lint,
                                            clean, codemap
 pnpm exec vitest run                       the suite (vitest.config.ts): the unit tests in src/ and test/, 4 lanes
 pnpm exec vitest run --maxWorkers 2        the suite on 2 lanes
 pnpm run test:coverage                     the suite with coverage of src/: coverage/lcov.info, read by SonarCloud
+pnpm exec vitest run --shard=1/2           half of the suite's files, as the first CI shard runs them
+pnpm run test:random                       the random corpus (test/random/, a file per seed), not in the default run
+RANDOM_CORPUS=1 pnpm test                  everything, the random corpus included
 pnpm exec vitest run test/chains/rows.test.ts
                                            one test file (a path or a part of one)
 pnpm run build                             dist/: the compiled package and its declarations
@@ -204,3 +209,17 @@ engine holds up to 10 connections: with 4 lanes the suite peaks near 40 of the s
   (`SIDE_URL`) and the database setup stay direct, and the tests that need a direct engine connection are skipped.
 - `TIME_FACTOR`: multiplies the tests' timing bounds (2 on the 2-vCPU CI runners).
 - The consumer check (`pnpm run consumer`) runs on `DATABASE_URL`, default the `bench` database of `PG_URL`.
+
+CI (`.github/workflows/ci.yml`) runs what `pnpm test` runs as parallel jobs, each with its own PostgreSQL 17 with the
+settings of docker-compose.yml (`.github/actions/postgres`):
+
+- `checks and consumer check (Node 26)`: `pnpm run check`, then `pnpm run consumer`.
+- `suite 1/2` and `suite 2/2 (Node 26)`: the suite in two shards (`--shard`), each with coverage and the blob reporter.
+- `coverage and SonarCloud`: after both shards, `vitest run --merge-reports --coverage` merges their reports, prints
+  the suite's totals and the coverage, and writes coverage/lcov.info; SonarCloud reads it.
+- `consumer check (Node 24)`: the consumer check on the oldest supported Node.js.
+
+The random corpus runs in its own workflow, `.github/workflows/nightly.yml` (`random corpus (Node 26)`), with its own
+PostgreSQL 17 of the same settings: every night on `next` (`schedule`; GitHub starts a scheduled run on the default
+branch, so the job checks out `next`), and on any ref by hand (`workflow_dispatch`). The scheduled run is to check out
+`master` instead of `next` later. The corpus is not in the coverage SonarCloud reads.

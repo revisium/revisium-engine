@@ -1,0 +1,38 @@
+# The random corpus (test/random/seed-*.test.ts, `pnpm run test:random`), out of the per-push CI: every night on
+# `next`, and on any ref by hand (workflow_dispatch). A release commit needs a green run (AGENTS.md).
+name: nightly
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PG_URL: postgres://postgres:engine@localhost:5480
+
+jobs:
+  random:
+    name: random corpus (Node 26)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A scheduled run starts on the default branch; the corpus is for `next`.
+          ref: ${{ github.event_name == 'schedule' && 'next' || github.ref }}
+      - uses: ./.github/actions/postgres
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run test:random
+      - name: Server log
+        if: failure()
+        run: docker logs pg

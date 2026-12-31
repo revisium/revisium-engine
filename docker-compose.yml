@@ -1,8 +1,10 @@
-# The local test database: PostgreSQL 17 with the settings the suite runs with (the default PG_URL).
+# The local test database: PostgreSQL 17 with the settings the suite runs with (the default PG_URL). Durability is off
+# (fsync, synchronous_commit, full_page_writes): the data is thrown away, and each test file drops and makes its database.
 services:
   pg:
     image: postgres:17
     container_name: revisium-engine-pg
     environment: { POSTGRES_PASSWORD: engine, POSTGRES_DB: engine }
     ports: ["5480:5432"]
-    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_wal_size=4GB"]
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_wal_size=4GB",
+              "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]

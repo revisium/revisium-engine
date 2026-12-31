@@ -1,6 +1,8 @@
-# The required checks: what `pnpm test` runs (`pnpm run check`: tsc, the module gate, the table gate, fmt:check, lint,
-# clean, codemap; the suite on Vitest, here with coverage; the packed-package consumer check) against PostgreSQL 17 with
-# the settings of docker-compose.yml. The coverage goes to SonarCloud (sonar-project.properties).
+# The required checks: what `pnpm test` runs, split into parallel jobs against PostgreSQL 17 with the settings of
+# docker-compose.yml (.github/actions/postgres). `checks`: `pnpm run check` (tsc, the module gate, the table gate,
+# fmt:check, lint, clean, codemap) and the packed-package consumer check. `suite`: the suite on Vitest with coverage,
+# in two shards. `coverage`: the shards' reports merged, the suite's totals and coverage printed, the coverage sent to
+# SonarCloud (sonar-project.properties).
 name: ci
 
 on:
@@ -20,26 +22,13 @@ env:
   PG_URL: postgres://postgres:engine@localhost:5480
 
 jobs:
-  test:
-    name: pnpm test (Node 26)
+  checks:
+    name: checks and consumer check (Node 26)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # SonarCloud reads the history for blame and new code
-      # A service container takes no server arguments, so the server is started here with its settings.
-      - name: Start PostgreSQL 17
-        run: |
-          docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_PASSWORD=engine -e POSTGRES_DB=engine \
-            postgres:17 postgres -c shared_buffers=1GB -c max_wal_size=4GB
-          ready=
-          for _ in $(seq 1 60); do
-            if docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'select 1' >/dev/null 2>&1; then ready=1; break; fi
-            sleep 1
-          done
-          if [ -z "$ready" ]; then docker logs pg; echo 'PostgreSQL did not start in 60 s'; exit 1; fi
-          docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'show shared_buffers; show max_wal_size'
+      - uses: ./.github/actions/postgres
       - uses: pnpm/action-setup@v4
         with:
           version: 12.4.1
@@ -49,16 +38,69 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
-      - run: pnpm run test:coverage
       - run: pnpm run consumer
+      - name: Server log
+        if: failure()
+        run: docker logs pg
+
+  suite:
+    name: suite ${{ matrix.shard }}/2 (Node 26)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/postgres
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/2 --reporter=default --reporter=blob
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blob-${{ matrix.shard }}
+          path: .vitest/blob/*
+          include-hidden-files: true
+          retention-days: 1
+      - name: Server log
+        if: failure()
+        run: docker logs pg
+
+  coverage:
+    name: coverage and SonarCloud
+    needs: suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # SonarCloud reads the history for blame and new code
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blob-*
+          path: .vitest/blob
+          merge-multiple: true
+      - run: pnpm exec vitest run --merge-reports --coverage
       # The analysis reports; it does not decide the build.
       - uses: SonarSource/sonarqube-scan-action@299e4b793aaa83bf2aba7c9c14bedbb485688ec4 # v7.1.0
         continue-on-error: true
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - name: Server log
-        if: failure()
-        run: docker logs pg
 
   consumer:
     name: consumer check (Node 24)
@@ -66,16 +108,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Start PostgreSQL 17
-        run: |
-          docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_PASSWORD=engine -e POSTGRES_DB=engine \
-            postgres:17 postgres -c shared_buffers=1GB -c max_wal_size=4GB
-          ready=
-          for _ in $(seq 1 60); do
-            if docker exec pg psql -h 127.0.0.1 -U postgres -tAc 'select 1' >/dev/null 2>&1; then ready=1; break; fi
-            sleep 1
-          done
-          if [ -z "$ready" ]; then docker logs pg; echo 'PostgreSQL did not start in 60 s'; exit 1; fi
+      - uses: ./.github/actions/postgres
       - uses: pnpm/action-setup@v4
         with:
           version: 12.4.1

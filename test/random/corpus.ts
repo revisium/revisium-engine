@@ -1,6 +1,6 @@
-// The fixed random corpus of `pnpm test`: the seeds in seeds.json, each in a test file of its own
-// (`seed-<seed>.test.ts`), so that the seeds run in parallel lanes. A failure names its replay command; shrinking is
-// for `test/random/main.ts`.
+// The fixed random corpus (`pnpm run test:random`, the nightly workflow): the seeds in seeds.json, each in a test file
+// of its own (`seed-<seed>.test.ts`), so that the seeds run in parallel lanes. A failure names its replay command;
+// shrinking is for `test/random/main.ts`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'vitest';
 import { DB } from '../harness/db.ts';

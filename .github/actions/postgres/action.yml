@@ -8,7 +8,7 @@ runs:
     - name: Start PostgreSQL 17
       shell: bash
       run: |
-        docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_PASSWORD=engine -e POSTGRES_DB=engine \
+        docker run -d --name pg --shm-size=1g -p 5480:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=engine \
           postgres:17 postgres -c shared_buffers=1GB -c max_wal_size=4GB \
           -c fsync=off -c synchronous_commit=off -c full_page_writes=off
         ready=

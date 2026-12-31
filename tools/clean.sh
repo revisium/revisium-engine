@@ -13,7 +13,8 @@ bad+='|readability/|tests-rebuild|refactor-0\d|research'
 files=$(find src test bench -type f \( -name '*.ts' -o -name '*.sql' -o -name '*.json' -o -name '*.sh' \) \
   ! -path '*/random/failures/*')
 configs=(package.json docker-compose.yml pnpm-workspace.yaml tsconfig.json tsconfig.build.json .oxfmtrc.json .oxlintrc.json
-  .gitignore .dependency-cruiser.cjs .github/workflows/ci.yml vitest.config.ts sonar-project.properties)
+  .gitignore .dependency-cruiser.cjs .github/workflows/ci.yml .github/actions/postgres/action.yml vitest.config.ts
+  sonar-project.properties)
 tools=(tools/sql-gate.ts tools/{style,codemap}.sh tools/copy-sql.mjs)
 docs=$(find . \( -path ./node_modules -o -path ./dist -o -path ./.git \) -prune -o -name '*.md' -print)
 hits=$({ grep -nP "$bad" $files "${configs[@]}" "${tools[@]}"; grep -nP "$poc" $docs; } || true)

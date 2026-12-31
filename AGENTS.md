@@ -63,7 +63,8 @@ Where things are documented:
 - The suite runs on Vitest (`vitest.config.ts`): tests import `test`, `afterEach` and `afterAll` from `vitest`, and
   assert with `node:assert`. A skipped test names its condition (`{ skip: behindPooler }`).
 - Run the full suite (`pnpm test`: `pnpm run check`, the suite and the consumer check) against a PostgreSQL 17
-  container before a merge; see the Run section of `docs/architecture/code-map-plugins.md`.
+  container before a merge; see the Run section of `docs/architecture/code-map-plugins.md`. CI runs the same as
+  parallel jobs: the checks with the consumer check, the suite in two shards, and the merged coverage for SonarCloud.
 - A test on a database of its own closes its engines and side pools when it ends (`afterEach`), not when its file
   ends: an engine holds up to 10 connections. With 4 lanes the suite peaks near 40 connections of the server's 100.
 

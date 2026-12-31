@@ -65,9 +65,13 @@ Where things are documented:
 - Run the full suite (`pnpm test`: `pnpm run check`, the suite and the consumer check) against a PostgreSQL 17
   container before a merge; see the Run section of `docs/architecture/code-map-plugins.md`. CI runs the same as
   parallel jobs: the checks with the consumer check, the suite in two shards, and the merged coverage for SonarCloud.
+- The random corpus (`test/random/seed-*.test.ts`) is out of the default run and the per-push CI: `pnpm run
+  test:random` runs it, and the nightly workflow (`.github/workflows/nightly.yml`) runs it every night on `next`.
 - A test on a database of its own closes its engines and side pools when it ends (`afterEach`), not when its file
   ends: an engine holds up to 10 connections. With 4 lanes the suite peaks near 40 connections of the server's 100.
 
 ## Commits and releases
 - Plain commit messages. No agent attribution, no `Co-Authored-By` for an agent, no "Generated with".
 - Releases go through the release train only.
+- The random corpus must pass on the release commit before publishing: run the nightly workflow on that commit by
+  workflow_dispatch, or have last night's run green on it.

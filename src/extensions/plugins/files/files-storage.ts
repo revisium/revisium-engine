@@ -1,80 +1,45 @@
 import { readFileSync } from 'node:fs';
-import { EngineError } from '../../../engine/foundation/types/index.ts';
-import type { Job, Point, Q, Storage } from '../../contract.ts';
-import { forgetFreedKeys, freedAmong, freedKeys } from './store/freed.ts';
-import {
-  heldKeys,
-  insertHolds,
-  promoteHolds,
-  releaseJobHolds,
-  releaseProjectHolds,
-  usageOf,
-  type Usage,
-} from './store/holds.ts';
-
-export type FilesAdmin = {
-  freed(): Promise<string[]>;
-  forgetFreed(keys: string[]): Promise<void>;
-  usage(projects?: string[]): Promise<Usage[]>;
-};
-
-type Holds = ReturnType<typeof openHolds>;
+import type { Job, Outside, Point, Q, Storage } from '../../contract.ts';
+import { FileHolds } from './file-holds.ts';
+import { FilesAdminApi, type FilesAdmin } from './files-admin.ts';
+import { promoteHolds, releaseJobHolds, releaseProjectHolds } from './store/holds.ts';
 
 const PACKAGE_JOBS = ['import', 'apply'];
 
-export const FILES: Storage<Holds, FilesAdmin> = {
-  name: 'files',
-  format: 1,
-  ddl: readFileSync(new URL('./store/schema.sql', import.meta.url), 'utf8'),
-  open: openHolds,
+export class FilesStorage implements Storage<FileHolds, FilesAdmin> {
+  readonly name = 'files';
 
-  async switched(q, job) {
+  readonly format = 1;
+
+  readonly ddl = readFileSync(new URL('./store/schema.sql', import.meta.url), 'utf8');
+
+  open(q: Q, point?: Point): FileHolds {
+    return new FileHolds(q, point);
+  }
+
+  async switched(q: Q, job: Job): Promise<void> {
     if (isPackageJob(job)) {
       await promoteHolds(q, job.id);
     }
-  },
+  }
 
-  async cleaned(q, job) {
+  async cleaned(q: Q, job: Job): Promise<void> {
     if (isPackageJob(job)) {
       await releaseJobHolds(q, job.id);
     }
-  },
+  }
 
-  async purged(q, gone) {
+  async purged(q: Q, gone: { project?: number }): Promise<void> {
     if (gone.project !== undefined) {
       await releaseProjectHolds(q, gone.project);
     }
-  },
+  }
 
-  admin: (base) => ({
-    freed: () => base.query((own) => own(FILES).freed()),
-    forgetFreed: (keys) => base.call((own) => own(FILES).forget(keys)),
-    usage: (projects) => base.query((own) => own(FILES).usage(projects)),
-  }),
-};
+  admin(base: Outside): FilesAdmin {
+    return new FilesAdminApi(base, this);
+  }
+}
 
 function isPackageJob(job: Job): boolean {
   return PACKAGE_JOBS.includes(job.kind);
-}
-
-function openHolds(q: Q, p?: Point) {
-  return {
-    held: (keys: string[], job?: string) => heldKeys(q, p, keys, job),
-    hold: (held: { key: string; info: unknown }[], job?: string) => holdKeys(q, p, held, job),
-    freed: () => freedKeys(q),
-    forget: (keys: string[]) => forgetFreedKeys(q, keys),
-    usage: (names?: string[]) => usageOf(q, names),
-  };
-}
-
-// A freed key's bytes may be half deleted: it takes no new hold until the host forgets it.
-async function holdKeys(q: Q, p: Point | undefined, held: { key: string; info: unknown }[], job?: string) {
-  const freed = await freedAmong(
-    q,
-    held.map((h) => h.key),
-  );
-  if (freed.length) {
-    throw new EngineError('exists', `files being deleted by the host: ${freed.join(', ')}`);
-  }
-  await insertHolds(q, p, held, job);
 }

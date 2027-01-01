@@ -50,8 +50,8 @@ Where things are documented:
 - Lint limits: in `.oxlintrc.json` an override holds `max-lines` 200, `max-lines-per-function` 40, `max-params` 4,
   `complexity` 10 and `max-depth` 3 (blank lines and comments not counted); `*.test.ts` files have no function-length
   limit. The override holds all of `src/` (`src/**/*.ts`); no folder leaves it. The row methods
-  of a handle (`src/engine/api/handles/methods/rows.ts`) take up to 5 parameters: the public API's positional
-  arguments.
+  of a handle (`src/engine/api/handles/methods/rows.ts`) take up to 5 parameters and the files plugin's `upload`
+  (`src/extensions/plugins/files/files-api.ts`) up to 6: the public API's positional arguments.
 - No line budgets. Simplify, never compress code to fit.
 - SQL: no `.query` outside a `store/` folder (oxlint `no-restricted-properties`; the plugin API's own `query` is taken
   from its argument, always named `base`, which the rule allows), and an owner's SQL names only its own tables and the storage contract's (the table gate,

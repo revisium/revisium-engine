@@ -43,22 +43,27 @@ src/extensions/plugins/formulas/
                        select too), differ.ts (the rows a moved row reads that differ between the sides)
 src/extensions/plugins/files/
                        x-file ([files.md](files.md)); entry index.ts (re-exports only)
-  plugin.ts            `filesPlugin(version)` and `files`: prepare (a write or an import), beforeCommit, assets, api, storage
-  file-versions.ts     builtin:File versions 1 to 3, each version's blank members; File, Info
-  values.ts            the file values of a row at every x-file path; an asset (export's files.ndjson entry) per file
-  writes.ts            a write: a file keeps a stored version's members (uploaded wins), else the project's hold, else
-                       it is pending
-  restore.ts           an import: a file held alike (id, hash, size) is shared and held by the job, else pending
-  upload.ts            `upload`: the file marked uploaded through the row write, its refusals, its hold
-  commit.ts            beforeCommit: the refusal `upload_pending` naming the rows
-  api.ts               FilesApi: `upload`, `usage` on each handle
-  storage.ts           the owned storage `files` and FilesAdmin (root only): the store a hook opens (`own(FILES)`:
-                       holds, freed keys, usage; a freed key takes no hold), staged holds promoted at a package job's
+  files-plugin.ts      FilesPlugin, `filesPlugin(version)` and `files`: prepare (the rows with kept files on a write, with
+                       restored files on an import), beforeCommit, assets, api, storage
+  file-version.ts      FileVersion: one version of builtin:File, its document and its members; a file value, a new
+                       pending file
+  file-documents.ts    the documents of builtin:File, versions 1 to 3, and each version's blank members
+  file-value.ts        FileValue: one file in a row, its states (pending, uploaded, held), its url; Info, FileData
+  known-files.ts       KnownFiles: the files a row's stored versions or the project's holds know, uploaded wins; the
+                       files no stored version shows
+  file-upload.ts       FileUpload: one `upload`, the file marked uploaded through the row write, its refusals, its hold
+  row-files.ts         the file values of a row at every x-file path; an asset (export's files.ndjson entry) per file
+  pending-uploads.ts   beforeCommit: the paths of pending files, the refusal `upload_pending` naming the rows
+  table-named.ts       a table of the point by name (not_found)
+  files-api.ts         FilesApi and FilesProjectApi: `upload`, `usage` on each handle
+  files-admin.ts       FilesAdmin and FilesAdminApi (root only): `freed`, `forgetFreed`, `usage`
+  files-storage.ts     FilesStorage, the owned storage `files`: its tables, staged holds promoted at a package job's
                        switch, released at its cleanup, a purged project's released
-  tables.ts            a table of the point by name (not_found)
+  file-holds.ts        FileHolds, the store a hook opens (`own(storage)`): holds, freed keys, usage; a freed key takes
+                       no hold
   store/               holds.ts (file-key holds by project, staged by a job, locked in key order; their release into
                        `freed`; usage), freed.ts (freed keys and forgetting them), schema.sql (its tables)
-  values.test.ts       unit tests of values.ts
+  row-files.test.ts    unit tests of row-files.ts
 src/extensions/plugins/system/
                        x-sys (API.md §14): shown on read, never stored; entry index.ts (re-exports only)
   plugin.ts            the plugin: strips the fields in prepare, checks a saved schema in after, shows them in project

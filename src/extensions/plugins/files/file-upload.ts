@@ -1,65 +1,108 @@
 import { EngineError, type Written } from '../../../engine/foundation/types/index.ts';
-import type { Ctx, Plugin } from '../../contract.ts';
-import { KEYWORD, ownMembers, type File, type Info } from './file-versions.ts';
-import { FILES } from './storage.ts';
-import { tableOf } from './tables.ts';
-import { mapFiles } from './values.ts';
+import type { Ctx, Storage, Table } from '../../contract.ts';
+import { KEYWORD } from './file-documents.ts';
+import type { FileHolds } from './file-holds.ts';
+import type { FileData, FileValue, Info } from './file-value.ts';
+import type { FileVersion } from './file-version.ts';
+import { filesOf, mapFiles } from './row-files.ts';
+import { tableNamed } from './table-named.ts';
 
-export type Write = Parameters<NonNullable<Plugin['api']>>[0]['write'];
+export type UploadRequest = { table: string; id: string; fileId: string; info: Info; expect?: string };
 
-export type Upload = { branch: string; table: string; id: string; fileId: string; info: Info; expect?: string };
+type StoredRow = { uid: string; data: unknown };
 
-// With `expect` the write is exclusive: the row's version is checked first, as for a put.
-export function uploadFile(write: Write, blank: Info, upload: Upload) {
-  return write(upload.branch, (ctx) => markUploaded(ctx, upload, blank), upload.expect !== undefined);
-}
+type UploadedRow = { row: StoredRow; data: unknown; file: FileValue };
 
-async function markUploaded(ctx: Ctx, upload: Upload, blank: Info): Promise<Written> {
-  const { table, id, fileId } = upload;
-  const t = await tableOf(ctx, table);
-  const [row] = await ctx.store.byId(t.uid, [id]);
-  if (upload.expect !== undefined && (row && (await ctx.versions(table, [row.uid]))[0]) !== upload.expect) {
-    throw new EngineError('conflict', `changed since read: ${id}`, [{ table, id }]);
+export class FileUpload {
+  constructor(
+    private readonly ctx: Ctx,
+    private readonly version: FileVersion,
+    private readonly request: UploadRequest,
+    private readonly storage: Storage<FileHolds>,
+  ) {}
+
+  async run(): Promise<Written> {
+    const table = await tableNamed(this.ctx, this.request.table);
+    const [row] = await this.ctx.store.byId(table.uid, [this.request.id]);
+
+    await this.refuseChangedRow(row);
+
+    const uploaded = this.rowWithUploadedFile(table, row);
+
+    await this.holdUploaded(uploaded.file);
+    await this.writeRow(uploaded);
+
+    return { version: await this.versionOf(uploaded.row) };
   }
-  let file: File | undefined;
-  const data =
-    row &&
-    mapFiles(t.nodes, row.data, (f) => {
-      if (f.fileId !== fileId) {
-        return f;
-      }
-      file = uploaded(f, upload, blank);
+
+  private async refuseChangedRow(row: StoredRow | undefined): Promise<void> {
+    const { table, id, expect } = this.request;
+
+    if (expect === undefined) {
+      return;
+    }
+
+    if (!row || (await this.versionOf(row)) !== expect) {
+      throw new EngineError('conflict', `changed since read: ${id}`, [{ table, id }]);
+    }
+  }
+
+  private rowWithUploadedFile(table: Table, row: StoredRow | undefined): UploadedRow {
+    if (!row) {
+      throw this.noSuchFile(table);
+    }
+
+    const data = mapFiles(table.nodes, row.data, (file) => this.uploadedIfNamed(file));
+    const uploaded = filesOf(table.nodes, data)
+      .filter((file) => this.isNamed(file))
+      .at(-1);
+
+    if (!uploaded) {
+      throw this.noSuchFile(table);
+    }
+
+    return { row, data, file: this.version.value(uploaded) };
+  }
+
+  private uploadedIfNamed(file: FileData): FileData {
+    if (!this.isNamed(file)) {
       return file;
-    });
-  if (!file) {
-    throw new EngineError('not_found', `no file ${fileId} in ${table}/${id}`);
-  }
-  await holdUploaded(ctx, fileId, ownMembers(blank, file));
-  await ctx.write(table, [{ uid: row.uid, id, data }], KEYWORD);
-  const [written] = await ctx.versions(table, [row.uid]);
-  return { version: written };
-}
+    }
 
-function uploaded(f: File, upload: Upload, blank: Info): File {
-  const { fileId, info } = upload;
-  const described = f.status === 'pending' && f.hash ? ownMembers(blank, f) : {};
-  if (described.hash && differsFrom(f, info)) {
-    throw new EngineError('exists', `file ${fileId}: its hash or size is not the one described`);
+    return this.version.value(file).uploaded(this.request.info).data;
   }
-  const members = ownMembers(blank, { ...blank, hash: `sha1:${fileId}`, ...described, ...info });
-  return { ...f, status: 'uploaded', url: `/files/${fileId}`, ...members };
-}
 
-function differsFrom(f: File, info: Info): boolean {
-  return (!!info.hash && info.hash !== f.hash) || (info.size !== undefined && info.size !== f.size);
-}
-
-// A held key names its bytes for good (old revisions name the file by id): no project uploads it again with another
-// hash or size.
-async function holdUploaded(ctx: Ctx, fileId: string, kept: Info): Promise<void> {
-  const holds = await ctx.own(FILES).held([fileId]);
-  if (holds.some((h) => h.info?.hash !== kept.hash || h.info?.size !== kept.size)) {
-    throw new EngineError('exists', `file ${fileId} is held with another hash or size: write a new file`);
+  private isNamed(file: FileData): boolean {
+    return file.fileId === this.request.fileId;
   }
-  await ctx.own(FILES).hold([{ key: fileId, info: kept }]);
+
+  private noSuchFile(table: Table): EngineError {
+    const { fileId, id } = this.request;
+
+    return new EngineError('not_found', `no file ${fileId} in ${table.name}/${id}`);
+  }
+
+  private async holdUploaded(file: FileValue): Promise<void> {
+    const holds = this.ctx.own(this.storage);
+    const { fileId } = this.request;
+    const held = await holds.held([fileId]);
+
+    if (held.some((hold) => !file.sameBytesAs(hold.info ?? {}))) {
+      throw new EngineError('exists', `file ${fileId} is held with another hash or size: write a new file`);
+    }
+
+    await holds.hold([{ key: fileId, info: this.version.members(file.data) }]);
+  }
+
+  private async writeRow(uploaded: UploadedRow): Promise<void> {
+    const { table, id } = this.request;
+
+    await this.ctx.write(table, [{ uid: uploaded.row.uid, id, data: uploaded.data }], KEYWORD);
+  }
+
+  private async versionOf(row: StoredRow): Promise<string> {
+    const [version] = await this.ctx.versions(this.request.table, [row.uid]);
+
+    return version;
+  }
 }

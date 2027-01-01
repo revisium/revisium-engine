@@ -11,35 +11,39 @@ Users of the shipped owners start with [files.md](files.md) and [audit.md](audit
 
 ## Example: the files plugin's storage
 
-The files plugin owns tables named `files_…`. Its storage, as `src/extensions/plugins/files/storage.ts` declares it,
-shortened:
+The files plugin owns tables named `files_…`. Its storage, as `src/extensions/plugins/files/files-storage.ts` declares
+it, shortened:
 
 ```ts
-export const FILES: Storage<Holds, FilesAdmin> = {
-  name: 'files',
-  format: 1,
-  ddl: readFileSync(new URL('./store/schema.sql', import.meta.url), 'utf8'),
-  open: openHolds,
-  async switched(q, job) {
+export class FilesStorage implements Storage<FileHolds, FilesAdmin> {
+  readonly name = 'files';
+  readonly format = 1;
+  readonly ddl = readFileSync(new URL('./store/schema.sql', import.meta.url), 'utf8');
+
+  open(q: Q, point?: Point): FileHolds {
+    return new FileHolds(q, point);
+  }
+
+  async switched(q: Q, job: Job): Promise<void> {
     if (isPackageJob(job)) {
       await promoteHolds(q, job.id);
     }
-  },
-  async purged(q, gone) {
+  }
+
+  async purged(q: Q, gone: { project?: number }): Promise<void> {
     if (gone.project !== undefined) {
       await releaseProjectHolds(q, gone.project);
     }
-  },
-  admin: ({ query, call }) => ({
-    freed: () => query((own) => own(FILES).freed()),
-    forgetFreed: (keys) => call((own) => own(FILES).forget(keys)),
-    usage: (projects) => query((own) => own(FILES).usage(projects)),
-  }),
-};
+  }
+
+  admin(base: Outside): FilesAdmin {
+    return new FilesAdminApi(base, this);
+  }
+}
 ```
 
-`init` runs `ddl` and stamps `files` at format 1. A hook reaches the store with `ctx.own(FILES)`; the root handle
-gets `freed`, `forgetFreed` and `usage`.
+`init` runs `ddl` and stamps `files` at format 1. A hook reaches the store with `ctx.own(this.storage)`; the root
+handle gets `freed`, `forgetFreed` and `usage`, the methods of `FilesAdminApi`.
 
 ## The storage contract
 

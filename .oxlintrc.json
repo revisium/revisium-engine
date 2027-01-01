@@ -38,6 +38,10 @@
       "rules": { "max-params": ["error", { "max": 5 }] }
     },
     {
+      "files": ["src/extensions/plugins/files/files-api.ts"],
+      "rules": { "max-params": ["error", { "max": 6 }] }
+    },
+    {
       "files": ["src/**/*.ts"],
       "rules": {
         "no-restricted-properties": [

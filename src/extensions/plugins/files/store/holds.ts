@@ -5,6 +5,8 @@ export type Hold = { key: string; mine: boolean; info: any };
 
 export type Usage = { project: string; files: number; bytes: number };
 
+export type NewHold = { key: string; info: unknown };
+
 // One advisory lock per key in key order (class 21: a hold, a release), so holders never wait on each other in a cycle.
 async function lockKeys(q: Q, keys: string[]): Promise<void> {
   await q.query(sql`
@@ -27,12 +29,7 @@ export async function heldKeys(q: Q, p: Point | undefined, keys: string[], job?:
   return rows;
 }
 
-export async function insertHolds(
-  q: Q,
-  p: Point | undefined,
-  held: { key: string; info: unknown }[],
-  job?: string,
-): Promise<void> {
+export async function insertHolds(q: Q, p: Point | undefined, held: NewHold[], job?: string): Promise<void> {
   await q.query(sql`
     insert into files_held
     select distinct on (x.key) x.key, ${projectAt(p)}, ${job ?? null}, x.info

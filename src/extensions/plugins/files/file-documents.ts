@@ -1,15 +1,6 @@
+import type { Info } from './file-value.ts';
+
 export const KEYWORD = 'x-file';
-
-export type Info = {
-  size?: number;
-  mimeType?: string;
-  hash?: string;
-  fileName?: string;
-  width?: number;
-  height?: number;
-};
-
-export type File = { fileId: string; status: 'pending' | 'uploaded'; url: string } & Info;
 
 const member = (id: string) => ({ type: 'string', 'x-id': id });
 
@@ -55,8 +46,6 @@ export const DOCUMENTS = [FILE_1, FILE_2, FILE_3];
 
 const BLANK_2: Info = { size: 0, mimeType: '', hash: '' };
 
-export const BLANKS: Info[] = [{}, BLANK_2, { ...BLANK_2, fileName: '', width: 0, height: 0 }];
+const BLANK_3: Info = { ...BLANK_2, fileName: '', width: 0, height: 0 };
 
-export function ownMembers(blank: Info, x: Info): Info {
-  return Object.fromEntries(Object.entries(x).filter(([k]) => k in blank));
-}
+export const BLANK_MEMBERS: Info[] = [{}, BLANK_2, BLANK_3];

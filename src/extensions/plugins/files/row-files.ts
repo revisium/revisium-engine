@@ -1,40 +1,60 @@
 import type { Path } from '../../../engine/foundation/types/index.ts';
-import { fields, map, pointer, type Node } from '../../contract.ts';
-import { KEYWORD, type File } from './file-versions.ts';
+import { fields, map, pointer, type Asset, type Node } from '../../contract.ts';
+import { KEYWORD } from './file-documents.ts';
+import type { FileData } from './file-value.ts';
 
-export function mapFiles(nodes: Node[], data: unknown, fn: (f: File, at: Path) => File): unknown {
-  return fields(nodes, KEYWORD).reduce(
-    (d, f) => map(d, f.keys, (x, at) => (x && typeof x === 'object' ? fn(x, at) : x)),
-    data,
-  );
+export type Row = { id: string; data: unknown };
+
+type EachFile = (file: FileData, at: Path) => FileData;
+
+export function mapFiles(nodes: Node[], data: unknown, fn: EachFile): unknown {
+  let mapped = data;
+
+  for (const field of fields(nodes, KEYWORD)) {
+    mapped = map(mapped, field.keys, (value, at) => mapFile(value, at, fn));
+  }
+
+  return mapped;
 }
 
-export function filesOf(nodes: Node[], data: unknown): File[] {
-  const out: File[] = [];
-  mapFiles(nodes, data, (f) => {
-    out.push(f);
-    return f;
+export function filesOf(nodes: Node[], data: unknown): FileData[] {
+  const files: FileData[] = [];
+
+  mapFiles(nodes, data, (file) => {
+    files.push(file);
+    return file;
   });
-  return out;
+
+  return files;
 }
 
-export function assetsOf(nodes: Node[], data: unknown): { key: string; [k: string]: unknown }[] {
-  const out: { key: string; [k: string]: unknown }[] = [];
-  mapFiles(nodes, data, (f, at) => {
-    out.push(assetOf(f, at));
-    return f;
+export function assetsOf(nodes: Node[], data: unknown): Asset[] {
+  const assets: Asset[] = [];
+
+  mapFiles(nodes, data, (file, at) => {
+    assets.push(assetOf(file, at));
+    return file;
   });
-  return out;
+
+  return assets;
 }
 
-function assetOf(f: File, at: Path) {
+function mapFile(value: unknown, at: Path, fn: EachFile): unknown {
+  if (value && typeof value === 'object') {
+    return fn(value as FileData, at);
+  }
+
+  return value;
+}
+
+function assetOf(file: FileData, at: Path): Asset {
   return {
-    key: f.fileId,
-    fileId: f.fileId,
-    digest: f.hash ?? '',
-    size: f.size ?? 0,
-    mimeType: f.mimeType ?? '',
-    url: f.url,
+    key: file.fileId,
+    fileId: file.fileId,
+    digest: file.hash ?? '',
+    size: file.size ?? 0,
+    mimeType: file.mimeType ?? '',
+    url: file.url,
     at: pointer(at),
   };
 }

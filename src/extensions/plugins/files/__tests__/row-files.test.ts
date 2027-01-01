@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { nodes } from '../../../contract.ts';
-import { assetsOf, filesOf } from '../values.ts';
+import { assetsOf, filesOf } from '../row-files.ts';
 
 const file = { 'x-file': true, type: 'object' };
 const tree = nodes({

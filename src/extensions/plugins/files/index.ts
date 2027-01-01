@@ -1,3 +1,3 @@
-export { files, filesPlugin } from './plugin.ts';
-export type { FilesApi } from './api.ts';
-export type { FilesAdmin } from './storage.ts';
+export { files, filesPlugin } from './files-plugin.ts';
+export type { FilesAdmin } from './files-admin.ts';
+export type { FilesApi } from './files-api.ts';

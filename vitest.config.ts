@@ -1,5 +1,5 @@
-// The suite of `pnpm test`: the unit tests beside the code (src/) and the suite (test/), each file in a process of its
-// own. The workers are the lanes (`--maxWorkers`, 4 by default: an engine holds up to 10 connections of the server's
+// The suite of `pnpm test`: the unit tests of the modules (src/**/__tests__/) and the suite (test/), each file in a
+// process of its own. The workers are the lanes (`--maxWorkers`, 4 by default: an engine holds up to 10 connections of the server's
 // 100); a suite file runs on its worker's lane database, made afresh (test/harness/lane.ts). Tests and benches import
 // the package by its name and get the sources through the `@revisium/source` export condition: no build needed.
 // The random corpus (test/random/seed-*.test.ts) runs only with RANDOM_CORPUS=1, as the project `random`: in
@@ -23,12 +23,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/**/*.test-d.ts'],
+      exclude: ['src/**/__tests__/**'],
       reporter: ['text-summary', 'lcov'],
       reportsDirectory: 'coverage',
     },
     projects: [
-      { extends: true, test: { name: 'unit', include: ['src/**/*.test.ts'] } },
+      { extends: true, test: { name: 'unit', include: ['src/**/__tests__/**/*.test.ts'] } },
       {
         extends: true,
         test: {

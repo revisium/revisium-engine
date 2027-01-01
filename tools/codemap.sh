@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 all=$(find . \( -path ./node_modules -o -path ./dist -o -path ./.git \) -prune -o -type f \( -name '*.ts' -o -name '*.sql' \) -print |
   sed -E 's#^\.##') # every file, as /src/engine/…, /tools/…
-src=$(grep -E '^/src/(engine|plugins|audit)/|^/src/index\.ts$' <<<"$all")
+src=$(grep -E '^/src/(engine|extensions)/|^/src/index\.ts$' <<<"$all")
 names=$(grep -ohE '[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)*\.(ts|sql)\b' docs/architecture/code-map*.md |
   sed -E 's#^(\.\./|\./)+##' | sort -u)
 hits=$(awk -v names="$names" -v src="$src" '

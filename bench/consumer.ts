@@ -258,11 +258,11 @@ const SHIPPED = [
   'dist/engine/versioning/calls/store/tables.sql',
   'dist/engine/versioning/versions/store/tables.sql',
   'dist/engine/versioning/branches/store/tables.sql',
-  'dist/plugins/authoring.js',
-  'dist/plugins/formulas/formulas.js',
-  'dist/plugins/files/store/schema.sql', // the files plugin's DDL, read at run time
-  'dist/schema/index.js',
-  'dist/audit/store/schema.sql',
+  'dist/extensions/contract.js',
+  'dist/extensions/plugins/formulas/index.js',
+  'dist/extensions/plugins/files/store/schema.sql', // the files plugin's DDL, read at run time
+  'dist/schema-builder/index.js',
+  'dist/extensions/audit/store/schema.sql',
 ];
 
 function pack(): string {
@@ -408,11 +408,11 @@ function importsOnly() {
 // A deep import fails: the package exports only its root.
 function deepRefused() {
   for (const path of [
-    'plugins',
-    'schema',
-    'audit',
+    'extensions',
+    'schema-builder',
+    'extensions/audit',
     'index.ts',
-    'plugins/authoring.ts',
+    'extensions/contract.ts',
     'dist/index.js',
     'src/index.ts',
   ]) {

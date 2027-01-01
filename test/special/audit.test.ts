@@ -21,7 +21,7 @@ import create, {
   type Level,
   type LogFilter,
 } from '@revisium/engine';
-import type { Q, Storage } from '../../src/plugins/authoring.ts';
+import type { Q, Storage } from '../../src/extensions/contract.ts';
 import { closeAll, DB, engine, PLUGINS, q, side, until } from '../harness/db.ts';
 import { auditInvariants, recorder } from '../harness/recorder.ts';
 import { num, obj, str } from '../dsl/schema.ts';

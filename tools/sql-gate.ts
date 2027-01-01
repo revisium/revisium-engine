@@ -3,8 +3,8 @@
 // The table gate of a package with its own store/schema.sql or store/tables.sql files (at any depth): the SQL text of its
 // store/ folders (.sql files without comments, string and template literals of .ts files) names no table of another
 // owner from the schema files, and of the core only its storage contract (CONTRACT). A word match, no SQL parsing.
-// Without arguments it gates each owner of tables, the base (src/engine), each plugin (src/plugins/*) and the audit
-// module, against the schema files of all of them. Exit 1 on any finding.
+// Without arguments it gates each owner of tables, the base (src/engine), each plugin (src/extensions/plugins/*) and the
+// audit module (src/extensions/audit), against the schema files of all of them. Exit 1 on any finding.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,10 +49,10 @@ function findings(dir: string, schemas: string[]): string[] {
 }
 
 function everyOwner(): string[] {
-  const plugins = readdirSync(join(ROOT, 'src/plugins'), { withFileTypes: true })
+  const plugins = readdirSync(join(ROOT, 'src/extensions/plugins'), { withFileTypes: true })
     .filter((d) => d.isDirectory())
-    .map((d) => `src/plugins/${d.name}`);
-  const owners = ['src/engine', ...plugins, 'src/audit'].map((d) => join(ROOT, d));
+    .map((d) => `src/extensions/plugins/${d.name}`);
+  const owners = ['src/engine', ...plugins, 'src/extensions/audit'].map((d) => join(ROOT, d));
   const schemas = owners.flatMap(schemaFiles);
   return owners.flatMap((dir) => findings(dir, schemas));
 }

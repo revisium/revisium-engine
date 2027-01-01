@@ -146,7 +146,7 @@ revisions, oldest first.
 - Soft delete, restore and purge of branches and projects: [projects.md](architecture/projects.md#lifecycle-of-a-project).
   A soft-deleted branch still holds its fork point; a purge releases it.
 - Removing a revision frees row versions, never file bytes: a project holds its files until it is purged
-  ([files.md](architecture/files.md#holds)).
+  ([the files plugin](../src/extensions/plugins/files/README.md#rules)).
 - Request ids are kept until `forgetRequests(before)`; schedule it, for example to keep 30 days
   ([projects.md](architecture/projects.md#request-ids-and-replay)).
 

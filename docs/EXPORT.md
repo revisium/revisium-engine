@@ -5,7 +5,7 @@ empty project; `apply` delivers it to a project that already has content. Both e
 the result is reviewed and committed like any edit.
 
 Back to [How the engine works](ARCHITECTURE.md). Methods and refusals:
-[API reference §15](API.md#15-export-import-apply). Files in a package: [files.md](architecture/files.md).
+[API reference §15](API.md#15-export-import-apply). Files in a package: [the files plugin](../src/extensions/plugins/files/README.md#rules).
 
 ## Example: a copy, then a release
 
@@ -113,7 +113,7 @@ A line of `files.ndjson`:
 - **A file this installation already holds** (same `fileId`, checksum and size) is `uploaded` in the copy, which then
   holds it too. **Any other file** arrives `pending`, with its description kept and `url: ""`: the host fetches it
   (from `urls` or `blobs/`) and calls `upload` with the described checksum and size. Until then the file is pending, and a commit
-  publishes it pending. Holds and freed keys: [files.md](architecture/files.md#holds).
+  publishes it pending. Holds and freed keys: [the files plugin](../src/extensions/plugins/files/README.md#rules).
 - A fetched file is an edit of its row, so that row's `updatedAt` becomes the time of the upload.
 
 ## What a package holds

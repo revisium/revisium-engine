@@ -151,9 +151,15 @@ const DROPPED = [
 const DROPPED_TS = DROPPED.map(
   (n) => `// @ts-expect-error not exported\nimport type { ${n} as _${n} } from '@revisium/engine';\n`,
 ).join('');
-// The examples of the pages on the audit module and on files, and the guide pages' that use the root's own methods: each as a
+// The examples of the page on the audit module and of the files plugin's README, and the guide pages' that use the root's own methods: each as a
 // module of its own, its import from the package's name; a guide example gets the guide's opening names.
-const PAGES = ['architecture/audit.md', 'architecture/files.md', 'GUIDE.md', 'GUIDE-schemas.md', 'GUIDE-versions.md'];
+const PAGES = [
+  'docs/architecture/audit.md',
+  'src/extensions/plugins/files/README.md',
+  'docs/GUIDE.md',
+  'docs/GUIDE-schemas.md',
+  'docs/GUIDE-versions.md',
+];
 const OPENING = `import { create, links, tableRefs, fieldRefs, formulas, files, system, type At } from '@revisium/engine';
 declare const url: string, rev: string;
 const plugins = [links, tableRefs, fieldRefs, formulas, files, system] as const;
@@ -170,8 +176,8 @@ function blocksOf(page: string, from?: string, to?: string): string[] {
 function examples(): string[] {
   const out: string[] = [];
   for (const page of PAGES) {
-    const blocks = blocksOf(`docs/${page}`);
-    const guide = page.startsWith('GUIDE');
+    const blocks = blocksOf(page);
+    const guide = page.startsWith('docs/GUIDE');
     for (const code of guide ? blocks.filter((b) => /\.audit\.|\.freed\(/.test(b)) : blocks) {
       const file = `example${out.length}.ts`;
       writeFileSync(join(APP, file), guide ? OPENING + (/const engine\b/.test(code) ? '' : OPENED) + code : code);

@@ -1260,22 +1260,14 @@ Plugin `files` (a demo). A file field is a use of the shipped definition `builti
     "cover": { "$ref": "builtin:File", "description": "Front cover" } } }
 ```
 
-It holds `{ fileId, status, url, size, mimeType, hash, fileName, width, height }`. `width` and `height` are `0` for a
-file that is not an image. There is no `extension`: it is the end of `fileName`.
-- A write keeps every member but `fileId` of a file the row itself already had (same `fileId`; another row's file does
-  not count). Any other file becomes `status: "pending"`, `url: ""`, `size: 0`, `mimeType: ""`, `hash: ""`,
-  `fileName: ""`, `width: 0`, `height: 0`; a missing `fileId` gets one. Nothing else the client sends is kept.
-- `upload(branch, table, id, fileId, info?, { expect? })` marks it `uploaded` in the Draft (`expect`: the row's
-  version, `conflict` when it changed since, as for a put), url `/files/<fileId>`. Its other members come from
-  `info = { size?, mimeType?, hash?, fileName?, width?, height? }`, else `0`, `""`, `sha1:<fileId>`, `""`, `0`, `0`.
-  `not_found` if the row has no such file. `exists` if the hash or size differs from an imported file's description,
-  or from what any project, this one included, holds under that `fileId`, or when the key is freed and not yet
-  forgotten (§16). An uploaded
-  file's bytes never change: to replace a file, write a new file value (a new `fileId`) and upload that. An upload of
-  a held key with the same hash and size goes through and still updates `mimeType`, `fileName`, `width` and `height`.
-- A pending file is a normal state: `commit` (full or partial) publishes it pending, and a later upload and commit
-  publish it uploaded.
-- Holds: §16.
+It holds `{ fileId, status, url, size, mimeType, hash, fileName, width, height }`; the client sets only `fileId`.
+
+### `upload(branch, table, id, fileId, info?, { expect? }) → { version }`
+`info = { size?, mimeType?, hash?, fileName?, width?, height? }`: what the host reports of the bytes. Refusals:
+`not_found`, `conflict`, `exists`. Holds, freed keys and usage: §16.
+
+What a write keeps, what `upload` sets, its refusals, holds and freed keys:
+[the files plugin](../src/extensions/plugins/files/README.md#rules).
 
 ---
 
@@ -1435,15 +1427,9 @@ one. `{}` or anything else: `unsupported`.
 ### Requests and files
 - `forgetRequests(before)` (an ISO time) forgets this project's request ids stored before it; returns `{ forgotten }`. A retry
   with one runs as a new call.
-- A project holds every file it ever uploaded until it is purged (soft delete keeps the holds). Every hold of one key,
-  in this project or another, has the same hash and size. Root: `freed()` lists file
-  keys no project holds any more; the host deletes their bytes, then calls `forgetFreed(keys)`; until then an upload of
-  such a key is `exists`. A row's file that its project holds keeps its receipt (status, size, type, checksum) after the
-  versions that showed it were squashed.
-- With the files plugin: `usage() → { files, bytes }` on a project handle, the files it holds (each key once, the size
-  its upload was told; a pending file counts nothing); on the root, `usage(projects?) → { project, files, bytes }[]`, one
-  entry per project (by name; all when none are named). `freed` and `forgetFreed` exist on the root only, and only with
-  the files plugin.
+- With the files plugin, on a project handle: `usage() → { files, bytes }`, the keys it holds. On the root only:
+  `freed() → string[]`, `forgetFreed(keys) → void`, `usage(projects?) → { project, files, bytes }[]`. What a hold is,
+  when a key is freed and what usage counts: [the files plugin](../src/extensions/plugins/files/README.md#rules).
 
 ---
 

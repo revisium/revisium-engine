@@ -42,7 +42,7 @@ src/extensions/plugins/formulas/
   partial/             check.ts (a partial commit or revert: rows whose stored values no longer match, the rows to
                        select too), differ.ts (the rows a moved row reads that differ between the sides)
 src/extensions/plugins/files/
-                       x-file ([files.md](files.md)); entry index.ts (re-exports only); its tree: its README.md
+                       x-file; entry index.ts (re-exports only); its specification and tree: [README.md](../../src/extensions/plugins/files/README.md)
   files-plugin.ts      the plugin `files`: prepare (kept files on a write, restored files on an import), assets, api
   files-storage.ts     FilesStorage, the owned storage `files`: staged holds promoted at a job's switch, released at its
                        cleanup, a purged project's released; the root's methods

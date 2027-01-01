@@ -220,7 +220,7 @@ Both are guarded like every method: the host's hook is asked first, and a reques
 |---|---|---|---|
 | `links`, `tableRefs`, `fieldRefs` | `x-link`, `x-table`, `x-field` | kinds `Link`, `LinkPair`, `TableRef`, `FieldRef` | `edge` and `api` only; the base's references do the work ([links.md](links.md)) |
 | `formulas` | `x-formula` | kind `Formula` | `prepare`, `after`, `checkPartial`, `reads` ([formulas.md](formulas.md)) |
-| `files` (demo) | `x-file` | document `File` | `prepare`, `assets`, `api`, owned storage ([files.md](files.md)) |
+| `files` (demo) | `x-file` | document `File` | `prepare`, `assets`, `api`, owned storage ([README](../../src/extensions/plugins/files/README.md)) |
 | `system` | `x-sys` | documents `createdAt`, `updatedAt`, `id`, `version` | `prepare` strips them, `project` shows them, `after` refuses them in array items |
 
 The keyword `x-sys` is also read by the base: validation, queries, sorts and index keys treat it as a row column.

@@ -61,7 +61,7 @@ await engine.restoreProject('legacy');
 - Declared indexes are physical per table, so a table one project has gives another project no index.
 - Shared by every project: the revision number sequence, the job queue and workers, the format stamps. The files
   plugin shares file keys across projects (two projects can hold one key only with the same hash and size:
-  [files.md](files.md#holds)). The audit journal is per project; only the root reads another project's, by number.
+  [the files plugin](../../src/extensions/plugins/files/README.md#rules)). The audit journal is per project; only the root reads another project's, by number.
 - The root handle is also the handle of `default`. Only the root has `createProject`, `project`, `projects`, the
   project lifecycle, `revision(rev)` across projects, and the root methods of plugins and the audit module.
 

@@ -7,7 +7,7 @@ recorder, the contract the audit module implements.
 
 Back to [Plugins](plugins.md), the contract this extends. Code: `src/engine/runtime/plugin-host/storage.ts` (the
 storage type), `plugin-host/recorder.ts` (the recorder), `plugin-host/owners/` (what the engine does with owners), `call-context/facts.ts` (the facts a recorder takes).
-Users of the shipped owners start with [files.md](files.md) and [audit.md](audit.md).
+Users of the shipped owners start with [the files plugin](../../src/extensions/plugins/files/README.md) and [audit.md](audit.md).
 
 ## Example: the files plugin's storage
 
@@ -15,35 +15,33 @@ The files plugin owns tables named `files_…`. Its storage, as `src/extensions/
 it, shortened:
 
 ```ts
-export class FilesStorage implements Storage<FileHolds, FilesAdmin> {
+export class FilesStorage implements Storage<FilesStore, FilesAdmin> {
   readonly name = 'files';
   readonly format = 1;
   readonly ddl = readFileSync(new URL('./store/schema.sql', import.meta.url), 'utf8');
 
-  open(q: Q, point?: Point): FileHolds {
-    return new FileHolds(q, point);
+  open(q: Q, point?: Point): FilesStore {
+    return new FilesStore(q, point);
   }
 
-  async switched(q: Q, job: Job): Promise<void> {
-    if (isPackageJob(job)) {
-      await promoteHolds(q, job.id);
-    }
+  switched(q: Q, job: Job): Promise<void> {
+    return new HeldKeys(q).promote(job.id);
   }
 
   async purged(q: Q, gone: { project?: number }): Promise<void> {
     if (gone.project !== undefined) {
-      await releaseProjectHolds(q, gone.project);
+      await new HeldKeys(q).releaseProject(gone.project);
     }
   }
 
   admin(base: Outside): FilesAdmin {
-    return new FilesAdminApi(base, this);
+    return new RootFiles(base, this);
   }
 }
 ```
 
 `init` runs `ddl` and stamps `files` at format 1. A hook reaches the store with `ctx.own(this.storage)`; the root
-handle gets `freed`, `forgetFreed` and `usage`, the methods of `FilesAdminApi`.
+handle gets `freed`, `forgetFreed` and `usage`, the methods of `RootFiles`.
 
 ## The storage contract
 

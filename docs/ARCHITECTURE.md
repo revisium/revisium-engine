@@ -85,7 +85,7 @@ project "shop"                         one name space: branches, tables, definit
    (`job_pending`): [writes](architecture/writes.md).
 4. Row ids written in link fields become row identities: [links](architecture/links.md).
 5. `prepare`: plugins compute formulas and mark new files pending: [formulas](architecture/formulas.md),
-   [files](architecture/files.md).
+   [files](../src/extensions/plugins/files/README.md).
 6. The row is validated against the table's JSON Schema (`invalid_data`): [schemas](architecture/schemas.md).
 7. `before`: the hooks take their locks. The version is stored at the Draft number, replacing this Draft's earlier
    version of the row: [storage](architecture/storage.md#draft-over-head). If a job runs on the branch, a trigger on
@@ -155,7 +155,8 @@ Each page relies only on the pages before it.
 11. **[Plugins](architecture/plugins.md).** A plugin owns a schema keyword and ships built-ins; the base calls its
     hooks around every row write, in the same transaction. The internal contract, not a public API in 1.0; tables a
     plugin or the audit module owns: [owned storage](architecture/owned-storage.md).
-12. **[Files](architecture/files.md).** Pending files and uploads, holds, freed keys, usage, and file versions.
+12. **[Files](../src/extensions/plugins/files/README.md).** Pending files and uploads, holds and receipts, freed keys,
+    usage: the files plugin's specification, in its folder.
 13. **[Audit](architecture/audit.md).** An optional module that records who did what in tables of its own, in the
     transaction of each call, at a chosen level.
 14. **[Projects and isolation](architecture/projects.md).** A project's names, ids and revisions are never seen from

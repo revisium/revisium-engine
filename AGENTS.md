@@ -13,14 +13,16 @@
 Where things are documented:
 - `docs/ARCHITECTURE.md`: how the engine works, with links to one page per part in `docs/architecture/`, in this order
   (each page relies only on earlier ones): storage, revisions, schemas, writes, links, formulas, queries, jobs,
-  migrations, merge, plugins, files, audit, projects. One home per rule: other pages link it.
+  migrations, merge, plugins, audit, projects. One home per rule: other pages link it.
 - `docs/GUIDE.md`, `docs/GUIDE-schemas.md`, `docs/GUIDE-versions.md`: tasks with code. `docs/OVERVIEW.md`: what the
   engine is. `docs/OPERATIONS.md`: running it.
 - `docs/architecture/code-map.md`, `code-map-rules.md`, `code-map-plugins.md`: the code map. Every source file is named
   there; `tools/check-codemap.sh` checks it.
 - `README.md` in each large folder of `src/` and `test/`: what the folder is for, one line per child folder (and per
-  notable root file), a link to the docs that hold its rules; no rule of its own. `tools/check-codemap.sh` checks that
-  it names each child folder (but `__tests__/` and `store/`) and no folder that does not exist.
+  notable root file), a link to the docs that hold its rules; no rule of its own. A shipped plugin's README is the
+  exception: it is that plugin's specification (`src/extensions/plugins/files/README.md`: purpose, rules, data,
+  guarantees, limits, its module tree), in the part page's shape, and the docs link it. `tools/check-codemap.sh`
+  checks that a README names each child folder (but `__tests__/` and `store/`) and no folder that does not exist.
 - `docs/EXPORT.md` (packages), `docs/RETENTION.md` (retention): two parts listed in the entry page.
   `docs/architecture/plugins.md` and `owned-storage.md`: the plugin contract, internal (not a public API in 1.0).
 
@@ -32,7 +34,7 @@ Where things are documented:
 - Guarantees: three to seven things that always hold, worded as the tests' invariants word them.
 - A rule that refuses names its refusal code, as `job_pending`.
 - 100–250 lines a page; split a page that grows past that.
-- Exempt from the page shape: the guide pages, the README, OVERVIEW, OPERATIONS, ARCHITECTURE and the code maps.
+- Exempt from the page shape: the guide pages, the README (a plugin's README aside), OVERVIEW, OPERATIONS, ARCHITECTURE and the code maps.
   The API reference (`docs/API.md`) is exempt from the page shape and the page size.
 - No marketing words, no filler, no emoji. Every example compiles against the current types.
 

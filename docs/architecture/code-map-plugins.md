@@ -59,7 +59,7 @@ src/extensions/plugins/files/
   store/               files-store.ts (what `own(storage)` gives), held-keys.ts (HeldKeys: holds by project, staged by
                        a job, locked in key order, released into `freed`, usage), freed-keys.ts (FreedKeys), schema.sql
   __tests__/           receipt.test.ts, file-value.test.ts, file-fields.test.ts, earlier-files.test.ts,
-                       taken-key.test.ts, file-assets.test.ts: unit tests of those files
+                       taken-key.test.ts, file-assets.test.ts, files-storage.test.ts: unit tests of those files
 src/extensions/plugins/system/
                        x-sys (API.md §14): shown on read, never stored; entry index.ts (re-exports only)
   plugin.ts            the plugin: strips the fields in prepare, checks a saved schema in after, shows them in project

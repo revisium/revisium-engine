@@ -35,6 +35,7 @@ export type {
   Outside,
   Found,
 } from '../engine/runtime/plugin-host/index.ts';
+export { methodsOf } from '../engine/runtime/plugin-host/index.ts';
 export { CATALOG } from '../engine/versioning/versions/index.ts';
 export type { Point, Put, Q } from '../engine/foundation/db/index.ts';
 // The audit contract (a recorder of facts: the audit module, a test's own).

@@ -91,6 +91,23 @@ test('upgrade: a retry of a completed upgrade, or an upgrade with nothing left, 
   assert.deepEqual(await p.with({ request: 'upgrade-2' }).upgrade('main'), { done: true }, 'nothing left');
 });
 
+// Regression: a handle took every function on the plugin's class prototypes, its private helpers included.
+test('the files plugin adds the methods it names and nothing else: upload and usage; freed, forgetFreed and usage on the root', async () => {
+  const root = await engine(`${DB}_handle_methods`, { worker: false });
+  await root.createProject('handles');
+  const p = await root.project('handles');
+  const members = (handle: object, names: string[]) => names.filter((name) => name in handle);
+
+  assert.deepEqual(members(p, ['upload', 'usage', 'uploadIn', 'base', 'storage']), ['upload', 'usage']);
+  assert.deepEqual(members(root, ['freed', 'forgetFreed', 'usage', 'base', 'storage']), [
+    'freed',
+    'forgetFreed',
+    'usage',
+  ]);
+  assert.deepEqual(await p.usage(), { files: 0, bytes: 0 }, 'bound to its instance');
+  assert.deepEqual(await root.freed(), []);
+});
+
 // A purged project's old handle: a write under a request id is not_found, as without one.
 test("a write under a request id through a purged project's handle is not_found", async () => {
   const root = await engine(`${DB}_purged_request`);

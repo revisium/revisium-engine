@@ -9,7 +9,7 @@ export class Receipt {
     readonly fileId: string,
     reported: FileInfo,
   ) {
-    this.members = { ...BLANK_MEMBERS, hash: `sha1:${fileId}`, ...membersIn(reported) };
+    this.members = withImageSize({ ...BLANK_MEMBERS, hash: `sha1:${fileId}`, ...membersIn(reported) });
   }
 
   sameBytes(other: FileInfo): boolean {
@@ -19,4 +19,12 @@ export class Receipt {
 
 function membersIn(info: FileInfo): FileInfo {
   return Object.fromEntries(Object.entries(info).filter(([name]) => MEMBER_NAMES.includes(name)));
+}
+
+function withImageSize(members: FileMembers): FileMembers {
+  if (members.mimeType.startsWith('image/')) {
+    return members;
+  }
+
+  return { ...members, width: 0, height: 0 };
 }

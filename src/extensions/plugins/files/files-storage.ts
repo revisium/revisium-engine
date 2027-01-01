@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Job, Outside, Point, Q, Storage } from '../../contract.ts';
+import { methodsOf, type Job, type Outside, type Point, type Q, type Storage } from '../../contract.ts';
 import { RootFiles, type FilesAdmin } from './root-files.ts';
 import { FilesStore } from './store/files-store.ts';
 import { HeldKeys } from './store/held-keys.ts';
@@ -15,12 +15,16 @@ export class FilesStorage implements Storage<FilesStore, FilesAdmin> {
     return new FilesStore(q, point);
   }
 
-  switched(q: Q, job: Job): Promise<void> {
-    return new HeldKeys(q).promote(job.id);
+  async switched(q: Q, job: Job): Promise<void> {
+    if (stagesHolds(job)) {
+      await new HeldKeys(q).promote(job.id);
+    }
   }
 
-  cleaned(q: Q, job: Job): Promise<void> {
-    return new HeldKeys(q).releaseJob(job.id);
+  async cleaned(q: Q, job: Job): Promise<void> {
+    if (stagesHolds(job)) {
+      await new HeldKeys(q).releaseJob(job.id);
+    }
   }
 
   async purged(q: Q, gone: { project?: number }): Promise<void> {
@@ -30,6 +34,11 @@ export class FilesStorage implements Storage<FilesStore, FilesAdmin> {
   }
 
   admin(base: Outside): FilesAdmin {
-    return new RootFiles(base, this);
+    return methodsOf(new RootFiles(base, this), ['freed', 'forgetFreed', 'usage']);
   }
+}
+
+// Only a package's rows stage holds; another job's switch or cleanup has none to scan for.
+function stagesHolds(job: Job): boolean {
+  return job.kind === 'import' || job.kind === 'apply';
 }

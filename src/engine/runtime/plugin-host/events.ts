@@ -12,6 +12,7 @@ export type RowsEvent = {
   rows: Put[];
   by?: string;
   restore?: boolean;
+  partial?: boolean;
   before?: Before;
 };
 

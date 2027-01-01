@@ -36,7 +36,7 @@ async function holdSharedFiles(ctx: Ctx, storage: Storage<FilesStore>, files: Fi
 
 function restoredFile(file: FileData, held: Hold[]): FileData {
   if (isShared(file, held)) {
-    return file;
+    return FileValue.uploaded(new Receipt(file.fileId, file)).data;
   }
 
   return new FileValue(file).describedPending().data;

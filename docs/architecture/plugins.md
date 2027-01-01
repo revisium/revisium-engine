@@ -133,9 +133,9 @@ A migration's rows go through the row hooks only when a plugin with `prepare` ha
 `preview` runs the migrate order and rolls back. More dependants of a write than [Limits](../API.md#limits) allows in the call make a recompute job.
 
 **Events** (`e.kind`):
-- `rows` `{ table, schema, nodes, rows: { id, uid?, data, note? }[], by?, restore?, before? }`. Data is in stored form: a
-  reference holds the row's uid. `by` is the keyword of the plugin whose own write this is; `restore` marks a package's
-  rows. A plugin may set a row's `note`, stored and versioned with the row. `prepare` may replace `e.rows` (the rows of
+- `rows` `{ table, schema, nodes, rows: { id, uid?, data, note? }[], by?, restore?, partial?, before? }`. Data is in
+  stored form: a reference holds the row's uid. `by` is the keyword of the plugin whose own write this is; `restore`
+  marks a package's rows; `partial` the rows a partial commit or revert builds from the fields of its two sides. A plugin may set a row's `note`, stored and versioned with the row. `prepare` may replace `e.rows` (the rows of
   a write, of a migration, the merged rows of a partial commit or revert); a replaced row keeps the properties
   `prepare` does not edit, `uid` and `note` among them. On an `import` or `apply`, `ctx.p` is the job's generation,
   so `before` holds each row as the Draft held it before the change.
@@ -209,8 +209,8 @@ A plugin adds methods to handles in two ways:
   storage. Export the methods' type and type the plugin by it (`Plugin<LinksApi>`): `create` is typed by its plugins.
 - `storage.admin(base)` returns methods for the **root handle only**, such as the files plugin's `freed`,
   `forgetFreed` and `usage(projects?)`: [owned-storage.md](owned-storage.md#rules).
-- Either returns an object of functions or a class instance. Of an instance the handle takes its methods, bound to it,
-  and not its fields.
+- Either returns an object of functions; the handle takes its own members. A class instance goes through
+  `methodsOf(instance, names)` (in the contract): the named methods, bound to it, and nothing else of it.
 
 Both are guarded like every method: the host's hook is asked first, and a request id replays a `call`.
 

@@ -1,27 +1,20 @@
-// A handle is built with Object.assign, which copies own properties only: a class instance's methods sit on its
-// prototype, and its fields are not the handle's.
-export function methodsOf<T extends object>(instance: T): T {
-  if (isPlain(instance)) {
-    return instance;
+// A handle is built with Object.assign over what `api` and `admin` return. A plugin that implements them with a class
+// names the methods a handle takes: they are bound to the instance, and nothing else of it (a field, a helper) reaches
+// the handle.
+export function methodsOf<T extends object, K extends keyof T>(instance: T, names: readonly K[]): Pick<T, K> {
+  const methods: Partial<Pick<T, K>> = {};
+
+  for (const name of names) {
+    methods[name] = bound(instance, instance[name]);
   }
 
-  const methods: Record<string, unknown> = {};
-
-  for (let proto = Object.getPrototypeOf(instance); proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
-    for (const name of Object.getOwnPropertyNames(proto)) {
-      const { value } = Object.getOwnPropertyDescriptor(proto, name)!;
-
-      if (name !== 'constructor' && !(name in methods) && typeof value === 'function') {
-        methods[name] = value.bind(instance);
-      }
-    }
-  }
-
-  return methods as T;
+  return methods as Pick<T, K>;
 }
 
-function isPlain(value: object): boolean {
-  const proto = Object.getPrototypeOf(value);
+function bound<T extends object, V>(instance: T, member: V): V {
+  if (typeof member === 'function') {
+    return member.bind(instance) as V;
+  }
 
-  return proto === null || proto === Object.prototype;
+  return member;
 }

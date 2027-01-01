@@ -70,9 +70,10 @@ allowed. The stored value is `{ fileId, status, url, size, mimeType, hash, fileN
   is pending.
 
 **Upload**, `upload(branch, table, id, fileId, info?, { expect? })`:
-- It marks each file of the Draft row with that `fileId` uploaded, sets its url and takes its members from the
-  receipt: what `info` reports over the file's description (an imported file's), and for a member neither has `0`, `""`,
-  or for `hash` the text `sha1:<fileId>`.
+- It marks each file of the Draft row with that `fileId` uploaded, sets its url and takes its members from what
+  `info` reports over that place's description (an imported file's), and for a member neither has `0`, `""`, or for
+  `hash` the text `sha1:<fileId>`. A file whose `mimeType` is not `image/…` has `width` and `height` `0`. The hold
+  keeps the last place's members: its receipt.
 - It is a row write through the engine's write path: it is validated, moves the row's `updatedAt`, and with `expect`
   is exclusive and `conflict` when the row is gone or its version differs.
 - `not_found` when the table or the row is missing or the row holds no file with that `fileId`.
@@ -84,7 +85,8 @@ allowed. The stored value is `{ fileId, status, url, size, mimeType, hash, fileN
   file, write a new file value (a new `fileId`) and upload that.
 
 **Commit.** A pending file is a normal state: a commit, full or partial, publishes it pending. A later upload and
-commit publish it uploaded.
+commit publish it uploaded. A partial commit or revert takes each field's file from its side as it is: committing
+another field of the row publishes the file as Head holds it, whatever the Draft uploaded since.
 
 **Holds and receipts.** A hold says that a project holds a file key; it keeps the receipt, what the host reported at
 the upload.
@@ -107,8 +109,9 @@ project by name, every project when none are named, soft-deleted ones included. 
 **Packages** ([EXPORT.md](../../../../docs/EXPORT.md#how-files-travel)).
 - An export lists each file a row holds in `files.ndjson`: its id, checksum, size, type, url, and the row and path
   that hold it.
-- On import, a file is shared when this installation holds its key with the same hash and size: it keeps its value,
-  and the new project holds the key too (staged, as above). Any other file arrives pending with its description kept
+- On import, a file is shared when this installation holds its key with the same hash and size: it is uploaded, with
+  its url and the package's members, and the new project holds the key too (staged, as above). A file the package has
+  pending with a description is shared alike. Any other file arrives pending with its description kept
   and `url: ""`; the host fetches the bytes and calls `upload`, which must report the described hash and size.
 
 **The File document.** `builtin:File` is a built-in document with one version. A new project is seeded with it. Its
@@ -177,5 +180,5 @@ store/                 SQL only
   held-keys.ts         HeldKeys: holds by project, staged by a job, locked in key order; release to freed; usage
   freed-keys.ts        FreedKeys: list, has, forget
   schema.sql           files_held and files_freed
-__tests__/             unit tests of file/, rows/, upload/ and packages/, by folder
+__tests__/             unit tests of file/, rows/, upload/, packages/ and of files-storage.ts
 ```

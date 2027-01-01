@@ -54,8 +54,7 @@ export class FileUpload {
     }
 
     const receipt = last.receiptOfUpload(this.request.info);
-    const uploaded = FileValue.uploaded(receipt).data;
-    const data = fields.replace(row.data, (file) => this.uploadedIfNamed(file, uploaded));
+    const data = fields.replace(row.data, (file) => this.uploadedIfNamed(file));
     const described = named.flatMap((file) => file.description() ?? []);
 
     return { row, data, receipt, described };
@@ -72,12 +71,13 @@ export class FileUpload {
       .map((file) => new FileValue(file));
   }
 
-  private uploadedIfNamed(file: FileData, uploaded: FileData): FileData {
+  // Each place of the file keeps its own description under what the host reports.
+  private uploadedIfNamed(file: FileData): FileData {
     if (!this.isNamed(file)) {
       return file;
     }
 
-    return uploaded;
+    return FileValue.uploaded(new FileValue(file).receiptOfUpload(this.request.info)).data;
   }
 
   private isNamed(file: FileData): boolean {

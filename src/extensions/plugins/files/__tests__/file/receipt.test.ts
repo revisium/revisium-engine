@@ -33,3 +33,10 @@ test('the same bytes are the same hash and size; the other members do not matter
   assert.equal(receipt.sameBytes({ hash: photo.hash, size: 1 }), false);
   assert.equal(receipt.sameBytes({ hash: 'sha256:other', size: photo.size }), false);
 });
+
+test('a file that is not an image has width and height 0, whatever the host reports', () => {
+  const pdf = new Receipt('f-2', { mimeType: 'application/pdf', width: 10, height: 5 });
+
+  assert.deepEqual([pdf.members.width, pdf.members.height], [0, 0]);
+  assert.deepEqual([new Receipt('f-1', photo).members.width, new Receipt('f-1', photo).members.height], [640, 480]);
+});

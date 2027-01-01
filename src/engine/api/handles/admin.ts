@@ -12,7 +12,7 @@ import {
 } from '../../versioning/branches/index.ts';
 import { afterCommit, projectRetention } from '../../operations/retention/index.ts';
 import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../../data/tables/index.ts';
-import { methodsOf, type Ctx } from '../../runtime/plugin-host/index.ts';
+import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import type { Core } from '../compose/compose.ts';
 import { DEFAULT, scoped } from './project.ts';
 
@@ -47,7 +47,7 @@ export function admin(core: Core) {
       return scoped(core, { project: p.id }, name);
     },
     ...projectRetention(db, work),
-    ...Object.assign({}, ...core.storages.map((s) => methodsOf(s.admin?.(core.outside(DEFAULT)) ?? {}))),
+    ...Object.assign({}, ...core.storages.map((s) => s.admin?.(core.outside(DEFAULT)))),
   };
 }
 

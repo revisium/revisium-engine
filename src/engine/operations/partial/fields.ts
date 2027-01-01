@@ -35,7 +35,7 @@ async function rowFromFields(engine: Uses, run: Run, x: Change, g: Grafting) {
   const { e, valid } = await engine.path.prepareRows(
     engine.ctxOf(run.c, run.draft),
     { name: table, t, rows: [{ id: x.id!, uid: x.uid, data }] },
-    { bad: [] },
+    { bad: [], event: { partial: true } },
   );
   if (!valid.length) {
     throw new EngineError(

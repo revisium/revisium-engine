@@ -28,6 +28,7 @@ import {
   head,
   blankFile,
 } from '../dsl/actions.ts';
+import { test } from 'vitest';
 import { chain } from '../dsl/run.ts';
 import { arr, obj, str } from '../dsl/schema.ts';
 
@@ -167,10 +168,11 @@ chain('files: a new row naming a file another row uploaded holds it pending; its
 ]);
 
 // An upload names the file and sizes an image from what the host reports; a file that is not an image has width and
-// height 0. What the client sends beside `fileId` is not kept, for a new file or a known one (a known file was the
+// height 0, whatever the host reports. What the client sends beside `fileId` is not kept, for a new file or a known one (a known file was the
 // client's value with the stored members over it, so a key outside the document stayed and the write was refused).
 const harbourInfo = { size: 7, mimeType: 'image/png', hash: 'sha256:harbour', fileName: 'harbour.png', width: 640 };
 const notesInfo = { size: 3, mimeType: 'application/pdf', hash: 'sha256:notes', fileName: 'notes.pdf' };
+const notesSize = { width: 10, height: 5 };
 chain(
   'files: an upload fills the members from what the host reports; what the client sends beside fileId is not kept',
   [
@@ -191,7 +193,7 @@ chain(
       photo: uploaded('harbour-photo', { ...harbourInfo, height: 480 }),
     }),
     put('photos', 'notes', { title: 'Notes', photo: { fileId: 'notes-pdf' } }),
-    upload('photos', 'notes', 'notes-pdf', notesInfo),
+    upload('photos', 'notes', 'notes-pdf', { ...notesInfo, ...notesSize }),
     see(draft(), 'photos', 'notes', {
       title: 'Notes',
       photo: uploaded('notes-pdf', { ...notesInfo, width: 0, height: 0 }),
@@ -303,3 +305,83 @@ chain('files: in one putMany, a row and a new row whose id and file id join to t
   see(draft(), 'posts', 'cards', { title: 'Cards!', cover: uploaded('deck/ace') }),
   see(draft(), 'posts', 'cards/deck', { title: 'Deck', cover: pending('ace') }),
 ]);
+
+// Regression: a partial commit's row is prepared as a write, so the title alone published the cover the Draft uploaded
+// since. Each field keeps the file its side holds: Head the pending cover, the Draft the uploaded one.
+chain('files: a partial commit of another field publishes the file as Head holds it, not as the Draft uploaded it', [
+  table('posts', obj({ title: str, cover: file })),
+  put('posts', 'launch', { title: 'Launch', cover: { fileId: 'launch-cover' } }),
+  commit(),
+  upload('posts', 'launch', 'launch-cover'),
+  put('posts', 'launch', { title: 'Launch!', cover: { fileId: 'launch-cover' } }),
+  commit({ select: [{ table: 'posts', id: 'launch', path: ['title'] }] }),
+  see(head(), 'posts', 'launch', { title: 'Launch!', cover: pending('launch-cover') }),
+  see(draft(), 'posts', 'launch', { title: 'Launch!', cover: uploaded('launch-cover') }),
+  commit(),
+  see(head(), 'posts', 'launch', { title: 'Launch!', cover: uploaded('launch-cover') }),
+]);
+
+// Regression: a committed file can be pending with the description of its bytes (an import the host has not fetched
+// yet). Exported again and imported where those bytes are held, it is shared: uploaded, with its url.
+const lanternPhoto = `lantern-photo-${process.pid}-${Date.now()}`;
+const lanternFile = { size: 4, mimeType: 'image/jpeg', hash: 'sha256:lantern' };
+chain('files: a pending file with a description, imported where its bytes are held, arrives uploaded', [
+  project('lantern-origin'),
+  table('photos', photos),
+  put('photos', 'lantern', { title: 'Lantern', photo: { fileId: lanternPhoto } }),
+  upload('photos', 'lantern', lanternPhoto, lanternFile),
+  commit({ label: 'lantern-ready' }),
+  exportTo(rev('lantern-ready'), 'lantern-package'),
+  deleteProject('lantern-origin'),
+  purgeProject('lantern-origin'),
+  forgetFreed([lanternPhoto]),
+  project('lantern-mirror'),
+  importFrom('lantern-package'),
+  commit({ label: 'lantern-mirrored' }),
+  see(rev('lantern-mirrored'), 'photos', 'lantern', { title: 'Lantern', photo: pending(lanternPhoto, lanternFile) }),
+  exportTo(rev('lantern-mirrored'), 'lantern-mirror-package'),
+  project('lantern-holder'),
+  importFrom('lantern-package'),
+  upload('photos', 'lantern', lanternPhoto, lanternFile),
+  project('lantern-copy'),
+  importFrom('lantern-mirror-package'),
+  see(draft(), 'photos', 'lantern', { title: 'Lantern', photo: uploaded(lanternPhoto, lanternFile) }),
+]);
+
+// Regression: an upload gave every place of the file the last place's description. Each keeps its own under what the
+// host reports, in either order of the fields.
+const pairPhoto = `pair-photo-${process.pid}-${Date.now()}`;
+const pairBytes = { size: 5, mimeType: 'image/jpeg', hash: 'sha256:pair' };
+const described = (fileName: string) => ({ ...uploaded(pairPhoto, pairBytes), fileName });
+const pairs = obj({ title: str, front: file, back: file });
+chain('files: an upload of a file at two places keeps the description of each place', [
+  project('pair-origin'),
+  table('photos', pairs),
+  put('photos', 'ab', { title: 'AB', front: { fileId: 'front' }, back: { fileId: 'back' } }),
+  put('photos', 'ba', { title: 'BA', front: { fileId: 'front' }, back: { fileId: 'back' } }),
+  commit({ label: 'pair-ready' }),
+  exportTo(rev('pair-ready'), 'pair-plain'),
+  corrupt('pair-plain', 'pair-one', {
+    table: 'photos',
+    id: 'ab',
+    data: { title: 'AB', front: described('first.jpg'), back: described('second.jpg') },
+  }),
+  corrupt('pair-one', 'pair-package', {
+    table: 'photos',
+    id: 'ba',
+    data: { title: 'BA', front: described('second.jpg'), back: described('first.jpg') },
+  }),
+  project('pair-copy'),
+  importFrom('pair-package'),
+  upload('photos', 'ab', pairPhoto, { size: 5, hash: 'sha256:pair' }),
+  upload('photos', 'ba', pairPhoto, { size: 5, hash: 'sha256:pair' }),
+  see(draft(), 'photos', 'ab', { title: 'AB', front: described('first.jpg'), back: described('second.jpg') }),
+  see(draft(), 'photos', 'ba', { title: 'BA', front: described('second.jpg'), back: described('first.jpg') }),
+]);
+
+// Known gaps, the same on next (the files plugin's card).
+test.todo('files: an upload in a third project is exists while an import stages a hold of that key with other bytes');
+test.todo("files: a migration that adds a file field to filled rows treats its own staged rows as the file's history");
+test.todo("files: a copy of a row writes the older row's receipt into the project's hold of that key");
+test.todo('files: an import switching while a sibling branch uploads the same key keeps one hold, no unique violation');
+test.todo('files: an imported file described with an empty hash keeps its size: an upload of another size is exists');

@@ -3,10 +3,16 @@ import { test } from 'vitest';
 import { methodsOf } from '../methods.ts';
 
 class Greeter {
+  readonly wave = (): string => `*waves at ${this.name}*`;
+
   constructor(private readonly name: string) {}
 
   greet(): string {
-    return `hello, ${this.name}`;
+    return this.helloTo(this.name);
+  }
+
+  private helloTo(name: string): string {
+    return `hello, ${name}`;
   }
 }
 
@@ -16,16 +22,17 @@ class LoudGreeter extends Greeter {
   }
 }
 
-test("a class instance's methods reach a handle built with Object.assign, bound to it, and its fields do not", () => {
-  const handle = Object.assign({}, methodsOf(new LoudGreeter('shop')));
+test('a handle built with Object.assign takes the named methods, bound: inherited ones and own function fields', () => {
+  const handle = Object.assign({}, methodsOf(new LoudGreeter('shop'), ['greet', 'shout', 'wave']));
 
-  assert.deepEqual(Object.keys(handle).sort(), ['greet', 'shout']);
-  assert.equal(handle.greet(), 'hello, shop');
+  assert.deepEqual(Object.keys(handle).sort(), ['greet', 'shout', 'wave']);
   assert.equal(handle.shout(), 'HELLO, SHOP');
+  assert.equal(handle.wave(), '*waves at shop*');
 });
 
-test('a plain object passes through unchanged', () => {
-  const plain = { greet: () => 'hello' };
+test('a helper or a field it does not name does not reach the handle', () => {
+  const handle: object = methodsOf(new Greeter('shop'), ['greet']);
 
-  assert.equal(methodsOf(plain), plain);
+  assert.equal('helloTo' in handle, false);
+  assert.equal('name' in handle, false);
 });

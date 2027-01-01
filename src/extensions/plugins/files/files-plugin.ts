@@ -1,4 +1,13 @@
-import type { Asset, Ctx, Event, Node, Plugin, PluginBase, RowsEvent } from '../../contract.ts';
+import {
+  methodsOf,
+  type Asset,
+  type Ctx,
+  type Event,
+  type Node,
+  type Plugin,
+  type PluginBase,
+  type RowsEvent,
+} from '../../contract.ts';
 import { FILE_DOCUMENT, KEYWORD } from './file/file-document.ts';
 import { FilesStorage } from './files-storage.ts';
 import { fileAssets } from './packages/file-assets.ts';
@@ -33,12 +42,13 @@ class FilesPlugin implements Plugin<FilesApi, FilesAdmin> {
   }
 
   api(base: PluginBase): FilesApi {
-    return new ProjectFiles(base, this.storage);
+    return methodsOf(new ProjectFiles(base, this.storage), ['upload', 'usage']);
   }
 
-  // An upload's own write carries its files as it marked them.
+  // An upload's own write carries its files as it marked them; a row of a partial commit or revert holds each
+  // field's file as its side has it.
   private writesFiles(e: Event): e is RowsEvent {
-    return e.kind === 'rows' && e.by !== KEYWORD && new FileFields(e.nodes).any;
+    return e.kind === 'rows' && e.by !== KEYWORD && !e.partial && new FileFields(e.nodes).any;
   }
 }
 

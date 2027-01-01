@@ -59,8 +59,12 @@ async function removedHeld(ctx: Ctx, gone: Sql, es: Edge[], rows: Found[]) {
     }
     return false;
   };
+  const collect = repair(seen);
   for (const r of rows) {
-    es.reduce(repair(seen), r.data);
+    let data = r.data;
+    for (const e of es) {
+      data = collect(data, e);
+    }
   }
   const all = [...values];
   const removed: string[] = [];

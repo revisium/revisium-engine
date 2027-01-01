@@ -30,7 +30,9 @@ export async function locked(q: Q, p: Point): Promise<void> {
 }
 
 // The transaction changed no Draft it locked: it only queued a job, whose switch moves the version.
-export const untouched = () => void calls.getStore()?.locked.splice(0);
+export const untouched = () => {
+  calls.getStore()?.locked.splice(0);
+};
 
 // Before the commit of a write transaction: each Draft it locked, touched once.
 export async function touchLockedDrafts(q: Q): Promise<void> {

@@ -8,7 +8,7 @@ export const SYS = 'x-sys';
 export const COLUMN: Record<string, string> = { createdAt: 'created', updatedAt: 'updated', id: 'id' };
 
 // Besides `x-` keywords, all a mixed parent of a system field (stored without it) may carry.
-const MIXED = [
+const MIXED = new Set([
   'type',
   'properties',
   'required',
@@ -18,7 +18,7 @@ const MIXED = [
   '$defs',
   '$schema',
   '$id',
-];
+]);
 
 // A node's own schema keeps its refs; its children are read from the tree `ns`.
 export function projected(ns: Node[], n?: Node): boolean {
@@ -57,7 +57,7 @@ function leaveOutProjected(n: any, ns: Node[], nodeOf: Map<unknown, Node>): void
     if (!projected(ns, nodeOf.get(p))) {
       continue;
     }
-    const odd = Object.keys(n).find((x) => !x.startsWith('x-') && !MIXED.includes(x));
+    const odd = Object.keys(n).find((x) => !x.startsWith('x-') && !MIXED.has(x));
     if (odd) {
       refuseSystemField(`${odd} on an object holding ${k}`);
     }

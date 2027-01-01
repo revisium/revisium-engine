@@ -25,7 +25,7 @@ export function builtInsCurrent(schemas: Schemas): Plugin {
 }
 
 const outdated = (schemas: Schemas, n: Node) =>
-  n.ptr === '' && n.owner! in schemas.shipped && version(n.schema) !== version(schemas.shipped[n.owner!]);
+  n.ptr === '' && (n.owner as string) in schemas.shipped && version(n.schema) !== version(schemas.shipped[n.owner!]);
 
 // Inside a job the job registers the indexes of the schema it writes.
 export function indexesHook(edges: Edges): Plugin {

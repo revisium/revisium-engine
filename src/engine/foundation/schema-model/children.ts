@@ -1,7 +1,10 @@
 import { plain, pointer } from '../row-data/index.ts';
 import type { Kid } from './types.ts';
 
-const NODE_POINTER = /^(\/(properties|\$defs)\/[^/]+|\/(items|additionalProperties)|\/oneOf\/(\d+|-))*$/;
+const NAMED_CHILD = String.raw`/(?:properties|\$defs)/[^/]+`;
+const ONLY_CHILD = '/(?:items|additionalProperties)';
+const UNION_ARM = String.raw`/oneOf/(?:\d+|-)`;
+const NODE_POINTER = new RegExp(`^(?:${NAMED_CHILD}|${ONLY_CHILD}|${UNION_ARM})*$`);
 
 export const atNode = (ptr: string) => NODE_POINTER.test(ptr);
 

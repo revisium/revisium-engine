@@ -2,7 +2,7 @@ import type { PathStep, ScalarKind, ValueType } from '@revisium/formula';
 import type { Path } from '../../../../engine/foundation/types/index.ts';
 import { SYS, type Node } from '../../../contract.ts';
 import { pathOf } from '../model/places.ts';
-import { tableOf, type World } from '../model/world.ts';
+import { tableOf, type World } from '../model/tables-at-point.ts';
 
 // The mark of a type whose data is outside the row: a link to a row of `to`, or the rows of `back` whose link `link` is it.
 export type Mark = { to: string } | { back: string; link: string; sort?: string };

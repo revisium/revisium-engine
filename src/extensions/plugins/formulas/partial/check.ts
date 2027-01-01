@@ -4,7 +4,7 @@ import { EngineError, type Select } from '../../../../engine/foundation/types/in
 import { FIRST_N, type Ctx, type Moved, type Table } from '../../../contract.ts';
 import { compile } from '../compile/compile.ts';
 import { graph } from '../compile/graph.ts';
-import { tableOf, worldOf, type World } from '../model/world.ts';
+import { tableOf, worldOf, type World } from '../model/tables-at-point.ts';
 import { computed } from '../rows/compute.ts';
 import { evaluated } from '../rows/evaluate.ts';
 import { differing } from './differ.ts';

@@ -1,7 +1,7 @@
 import type { Leg } from '@revisium/formula';
 import { SYS, type Ctx, type ReadEdge } from '../../../contract.ts';
 import { nodeAt, pathOf } from '../model/places.ts';
-import { tableOf, worldOf, type World } from '../model/world.ts';
+import { tableOf, worldOf, type World } from '../model/tables-at-point.ts';
 import { graph } from './graph.ts';
 import type { Mark } from './types.ts';
 

@@ -1,9 +1,9 @@
 // Background job costs at scale. migration: a migration of N items (cast + add) with 8 writers putting single rows
 // meanwhile: writer wait (p50, p99, max) before and during the job, job time, longest transaction. fanout: a change of
 // one customer with M dependant orders (formula through a link): time until the call returns, and until the orders are fresh.
-// Usage: tsx bench/async.ts migration [N=1000000] | fanout [M=100000]. Not counted.
+// Usage: tsx bench/jobs.ts migration [N=1000000] | fanout [M=100000]. Not counted.
 import pg from 'pg';
-import { DB, PUT_MAX, SIDE, make } from './engine.ts';
+import { DB, PUT_MAX, SIDE, make } from './shared.ts';
 import type { Engine } from '@revisium/engine';
 
 const [what = 'migration', size] = process.argv.slice(2);

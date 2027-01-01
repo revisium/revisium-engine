@@ -3,8 +3,8 @@ import { adminApi, type AuditAdmin } from './admin.ts';
 import { projectApi, type AuditApi } from './api.ts';
 import { fallbackKeep } from './keep.ts';
 import { ADMIN, EDITS, LEVELS, settableLevel, type Level } from './levels.ts';
-import { editsOf, eventsOf } from './records.ts';
-import { auditStorage } from './storage.ts';
+import { editsOf, eventsOf } from './recording/facts-to-records.ts';
+import { auditStorage } from './store/owned-storage.ts';
 import type { Keep } from './store/cut.ts';
 import { keepRecords } from './store/journal.ts';
 

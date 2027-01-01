@@ -69,9 +69,9 @@ port 6543, Neon's pooled endpoint), as well as directly:
   build until that build ends.
 
 Checked: the test suite passes through PgBouncer 1.26 in transaction mode, except two tests skipped there:
-- "a build whose lease renewal fails …" (`test/special/index-leases.test.ts`): it fails the renewal by terminating its
+- "a build whose lease renewal fails …" (`test/scenarios/index-leases.test.ts`): it fails the renewal by terminating its
   idle backend, which a pooler hides from the client;
-- "a partial revert whose lease renewal fails …" (`test/special/indexes.test.ts`): it fails the renewal the same way.
+- "a partial revert whose lease renewal fails …" (`test/scenarios/indexes.test.ts`): it fails the renewal the same way.
 
 Pool size: one connection per concurrent call, plus four for the worker, two for each of its lanes (jobs, index
 builds): one for a job's claim, its step, a failure and the work after the step's commit, and one for its lease

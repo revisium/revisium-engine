@@ -3,7 +3,7 @@ import { fields } from '../../../contract.ts';
 import { bad } from '../model/errors.ts';
 import { KEYWORD } from '../model/kind.ts';
 import { overlap, stepsAt, stepsOf } from '../model/places.ts';
-import type { World } from '../model/world.ts';
+import type { World } from '../model/tables-at-point.ts';
 import { compile, type Compiled } from './compile.ts';
 import type { Mark } from './types.ts';
 

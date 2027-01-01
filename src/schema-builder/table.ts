@@ -1,4 +1,4 @@
-import type { Def } from './def.ts';
+import type { Def } from './definition.ts';
 import { indexedIn, keysOf, objectNode } from './shape.ts';
 import type { Json } from './types.ts';
 import type { Obj, Shape } from './use.ts';

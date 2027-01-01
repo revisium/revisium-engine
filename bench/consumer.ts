@@ -9,7 +9,7 @@ import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DB, ensureDatabase } from './engine.ts';
+import { DB, ensureDatabase } from './shared.ts';
 
 const ENGINE = fileURLToPath(new URL('../', import.meta.url));
 const BIN = fileURLToPath(new URL('../node_modules/.bin/', import.meta.url)); // the repository's tsc and tsx

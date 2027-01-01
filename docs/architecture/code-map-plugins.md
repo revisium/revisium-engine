@@ -23,8 +23,8 @@ src/extensions/plugins/formulas/
                        checkPartial
   model/               what every stage shares: kind.ts (the keyword, the kind builtin:Formula, the formula nodes by
                        identity), places.ts (keys as the library's steps and places and back, the base's path form, a
-                       node at a place, a field within another by steps), world.ts (the tables at a point, their links), language.ts
-                       (an expression parsed, what it reads), errors.ts (invalid_data, unsupported)
+                       node at a place, a field within another by steps), tables-at-point.ts (the tables at a point, their
+                       links), language.ts (an expression parsed, what it reads), errors.ts (invalid_data, unsupported)
   compile/             a schema's formulas as the library's row document: types.ts (a table schema as ValueType,
                        links and referrers marked `outside`), fields.ts (a formula field's refusals and fallback),
                        compile.ts (the row document per schema tree and tables, its refusals), graph.ts (cycles by
@@ -33,8 +33,8 @@ src/extensions/plugins/formulas/
                        unit test of the graph cache bound
   rows/                computing rows: compute.ts (each row's values, fallbacks and note, in slices when a table reads
                        backwards), evaluate.ts (rounds until nothing is lacking), fetch.ts (the linked rows and the
-                       referrers lacking, one read per kind), outside.ts (what the library is given: a fetched row, the
-                       referrers in creation order or by a field, the cap), order.ts (the order of values: none first,
+                       referrers lacking, one read per kind), library-input.ts (what the library is given: a fetched row,
+                       the referrers in creation order or by a field, the cap), order.ts (the order of values: none first,
                        texts by code point)
   saves/               a schema save: follow.ts (moved fields renamed in unchanged expressions), identity.ts (what each
                        read reaches, by x-id), rename-table.ts (a renamed table in `@referrers(…)`), after.ts (the checks
@@ -44,7 +44,7 @@ src/extensions/plugins/formulas/
 src/extensions/plugins/files/
                        x-file ([files.md](files.md)); entry index.ts (re-exports only)
   plugin.ts            `filesPlugin(version)` and `files`: prepare (a write or an import), beforeCommit, assets, api, storage
-  releases.ts          builtin:File versions 1 to 3, each version's blank members; File, Info
+  file-versions.ts     builtin:File versions 1 to 3, each version's blank members; File, Info
   values.ts            the file values of a row at every x-file path; an asset (export's files.ndjson entry) per file
   writes.ts            a write: a file keeps a stored version's members (uploaded wins), else the project's hold, else
                        it is pending
@@ -65,7 +65,7 @@ src/extensions/plugins/system/
   builtins.ts          builtin:createdAt|updatedAt|id|version, the documents it ships
   fields.ts            the system fields of a node tree and the depth each is projected from; none inside array items
   rows.ts              a write's data without them; a read's data with the row version's facts (its columns, `version`)
-  schema.ts            a saved schema's refusals: inside array items, a field turned into or from a system field
+  schema-checks.ts     a saved schema's refusals: inside array items, a field turned into or from a system field
   rows.test.ts         unit tests of rows.ts
 src/schema-builder/  the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids;
                        entry index.ts (re-exports only)
@@ -74,8 +74,8 @@ src/schema-builder/  the schema builder: s.string()... -> the JSON Schema docume
   use.ts               class Use: a node and what its value is (optional, computed, indexed paths); `use` of a kind;
                        the row types Any, Shape, Obj
   field.ts             class Field: the chainers of a plain node (default, nullable, min, max, pattern, formula, param)
-  def.ts               class Def: a definition, its `$ref` use and arguments; the slots it declares
-  root.ts              the root keywords a table and an edit share (`x-indexes` in normal form, `$defs`); class Table
+  definition.ts        class Def: a definition, its `$ref` use and arguments; the slots it declares
+  table.ts             the root keywords a table and an edit share (`x-indexes` in normal form, `$defs`); class Table
   editor.ts            class Editor and `edit`: move, add, remove, change of a stored document by path
   shape.ts             an object node of a shape, its indexed paths, the text form of a path
   types.ts             Json, Keys, Scalar
@@ -88,20 +88,22 @@ src/extensions/audit/
                        (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase;
                        entry index.ts (re-exports only)
   recorder.ts          `audit({ level, keep })`: the level held, what it takes, `record` (a call's records, the hourly cut)
-  records.ts           a call's events (its own by the op table, one per job phase and squash) and its edits
-  ops.ts               the op table: the level each op is recorded from and the detail its event keeps
   levels.ts            the levels and a settable one
   keep.ts              the windows a host may set, the fallback, one step of the cut
   api.ts               AuditApi and its types: log, blame, history, editors, digests on a project handle
   admin.ts             AuditAdmin: the root's member, log of any project, level, erase, windows, cut
-  storage.ts           the owned storage `audit`: its tables and the cut job
-  open.ts              the store a hook opens (`own(storage)`): the reads, writers, editors, log, digests, erase, windows
-  store/               journal.ts (the records a call keeps, its actor), log.ts (log and digests by project), edits.ts
+  recording/           recorded-ops.ts (the op table: the level each op is recorded from and the detail its event
+                       keeps), facts-to-records.ts (a call's events, its own by the op table, one per job phase and
+                       squash, and its edits)
+  store/               owned-storage.ts (the owned storage `audit`: its tables and the cut job), open-store.ts (the
+                       store a hook opens, `own(storage)`: the reads, writers, editors, log, digests, erase, windows),
+                       journal.ts (the records a call keeps, its actor), log.ts (log and digests by project), edits.ts
                        (the writer join, editors), cut.ts (the cut, the windows stored), actors.ts (erase),
                        fragments.ts (an actor as `by`, an ISO time, a table's name), reads.ts (the core tables it
                        reads: dated rows, a row's versions), schema.sql (its tables, storage `audit`)
-  records.test.ts      unit tests of records.ts
-test/                the suite: DSL chains against a model, invariants, random chains, special proofs
+  facts-to-records.test.ts
+                       unit tests of facts-to-records.ts
+test/                the suite: DSL chains against a model, invariants, random chains, scenarios
 ```
 
 ## Schema builder
@@ -190,7 +192,7 @@ docker compose up -d                       PostgreSQL 17 on localhost:5480 (dock
 pnpm test                                  the static checks, the suite and the consumer check; the random corpus
                                            only with RANDOM_CORPUS=1
 pnpm run check                             the static checks: tsc, the module gate, the table gate, fmt:check, lint,
-                                           clean, codemap
+                                           check:names, check:codemap
 pnpm exec vitest run                       the suite (vitest.config.ts): the unit tests in src/ and test/, 4 lanes
 pnpm exec vitest run --maxWorkers 2        the suite on 2 lanes
 pnpm run test:coverage                     the suite with coverage of src/: coverage/lcov.info, read by SonarCloud
@@ -206,8 +208,8 @@ pnpm run bench:scale -- <mode> [N]         the scale bench; the other benches: b
 ```
 
 A lane is a Vitest worker. Each test file of `test/` runs on its lane's database, `<TEST_DB_PREFIX>_l<n>` (default
-`test`), made afresh before the file (`test/harness/lane.ts`); the run drops the lanes' databases when it ends. An
-engine holds up to 10 connections: with 4 lanes the suite peaks near 40 of the server's 100. The environment:
+`test`), made afresh before the file (`test/harness/lane-database.ts`); the run drops the lanes' databases when it
+ends. An engine holds up to 10 connections: with 4 lanes the suite peaks near 40 of the server's 100. The environment:
 
 - `PG_URL`: the server, without a database (default `postgres://postgres:engine@localhost:5480`, docker-compose.yml).
 - `POOLER_URL`: optional. The engine connects through it (PgBouncer, transaction mode); the tests' own side connections

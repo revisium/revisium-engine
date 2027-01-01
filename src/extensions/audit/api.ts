@@ -1,7 +1,7 @@
 import { EngineError, type At, type Page, type Paging } from '../../engine/foundation/types/index.ts';
 import { LIMIT, pageOf, type Ctx, type Plugin } from '../contract.ts';
 import { LEVELS, type Level } from './levels.ts';
-import type { AuditStorage } from './storage.ts';
+import type { AuditStorage } from './store/owned-storage.ts';
 import type { Blame, Editors } from './store/edits.ts';
 import type { By } from './store/fragments.ts';
 import type { Filter } from './store/log.ts';

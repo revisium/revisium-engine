@@ -4,7 +4,7 @@
 // "putMany N rows" is the total of N rows sent in calls of 2,000 (putMany's cap) one after another; it was one call
 // of N rows before the cap.
 // Usage: tsx bench/formulas.ts [N=10000]. Not counted.
-import { make, putAll } from './engine.ts';
+import { make, putAll } from './shared.ts';
 
 const N = Number(process.argv[2] ?? 10000);
 const RUNS = 7;

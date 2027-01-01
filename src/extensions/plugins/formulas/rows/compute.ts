@@ -4,7 +4,7 @@ import { compile, type Compiled, type Schema } from '../compile/compile.ts';
 import { bad } from '../model/errors.ts';
 import { KEYWORD } from '../model/kind.ts';
 import { placeOf } from '../model/places.ts';
-import { worldOf } from '../model/world.ts';
+import { worldOf } from '../model/tables-at-point.ts';
 import { evaluated, type Row } from './evaluate.ts';
 
 type Noted<R> = R & { note?: unknown };

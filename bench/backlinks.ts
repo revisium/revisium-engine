@@ -3,7 +3,7 @@
 // The seed is loaded in putMany calls of 2,000 (putMany's cap; 10,000 before it):
 // `seedMs` is not comparable across the cap.
 import { EngineError, type Backlink, type Engine } from '@revisium/engine';
-import { PUT_MAX, make } from './engine.ts';
+import { PUT_MAX, make } from './shared.ts';
 
 const size = Number(process.argv[2] ?? 1_000_000);
 const link = { $ref: 'builtin:Link', 'x-with': { to: 't' } };

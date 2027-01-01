@@ -1,7 +1,7 @@
-import { Def, declaringSlots, withArgs } from './def.ts';
+import { Def, declaringSlots, withArgs } from './definition.ts';
 import { edit } from './editor.ts';
 import { Field, field } from './field.ts';
-import { Table } from './root.ts';
+import { Table } from './table.ts';
 import { indexedIn, indexedUnder, objectNode } from './shape.ts';
 import type { Scalar } from './types.ts';
 import { Use, use, type Any, type Obj, type Shape } from './use.ts';

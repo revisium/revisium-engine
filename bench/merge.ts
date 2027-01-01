@@ -2,7 +2,7 @@
 // both sides, other fields) and commits; merge into main's Draft, timed, then reverted. Usage: tsx bench/merge.ts [N]
 // The seed is loaded in putMany calls of 2,000 (putMany's cap; 10,000 before it):
 // its time is not comparable across the cap.
-import { PUT_MAX, endedMismatches, make } from './engine.ts';
+import { PUT_MAX, endedMismatches, make } from './shared.ts';
 
 const size = Number(process.argv[2] ?? 1_000_000);
 const SCHEMA = {

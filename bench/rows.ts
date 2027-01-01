@@ -1,6 +1,6 @@
 // Row API numbers (recorded, no limits): patch vs put with expect (median of S), patchMany 500 at once vs 501 by
 // job, 8 concurrent patchers of one branch vs one, count of N matches by an index, copy. Usage: tsx bench/rows.ts [N=10000]
-import { PUT_MAX, make } from './engine.ts';
+import { PUT_MAX, make } from './shared.ts';
 
 const N = Number(process.argv[2] ?? 10000);
 const v = make();

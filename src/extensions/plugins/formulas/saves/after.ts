@@ -5,7 +5,7 @@ import { compile } from '../compile/compile.ts';
 import { graph } from '../compile/graph.ts';
 import { bad } from '../model/errors.ts';
 import { byId, formulasOf } from '../model/kind.ts';
-import { worldOf } from '../model/world.ts';
+import { worldOf } from '../model/tables-at-point.ts';
 import { followed } from './follow.ts';
 import { identity } from './identity.ts';
 import { renameReadTable } from './rename-table.ts';

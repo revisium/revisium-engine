@@ -2,7 +2,7 @@ import { EngineError, type Page } from '../../engine/foundation/types/index.ts';
 import { readLog, type AuditApi, type AuditEvent, type Base, type LogFilter } from './api.ts';
 import { cutOnce, settableKeep } from './keep.ts';
 import { LEVELS, settableLevel, type Level } from './levels.ts';
-import type { AuditStorage } from './storage.ts';
+import type { AuditStorage } from './store/owned-storage.ts';
 import type { Keep } from './store/cut.ts';
 
 export type AuditAdmin = Omit<AuditApi, 'log'> & {

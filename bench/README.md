@@ -37,12 +37,12 @@ pnpm run bench:scale -- migrate 100000   # add, rename, compare, revert, cast on
 | `formulas.ts` | putMany into formula vs plain fields; a migration that adds a formula |
 | `queries.ts` | Indexed filter and sort at an old revision; search; which index each plan uses |
 | `merge.ts` | Merge of K changed rows from a fork |
-| `cross.ts` | Recompute cost by number of dependants (formulas through links, backlink aggregates) |
+| `recompute.ts` | Recompute cost by number of dependants (formulas through links, backlink aggregates) |
 | `history.ts` | Row and table history over 1,000 versions of one row |
-| `async.ts` | `h2`: writers during a big migration job. `h3`: a change with M dependants |
-| `puts.ts`, `put-work.ts` | Single-put cost on a catalog of 20+ tables (wall time, statement time, statement count; `BREAKDOWN`, `OPS`) |
+| `jobs.ts` | `h2`: writers during a big migration job. `h3`: a change with M dependants |
+| `puts.ts`, `put-single.ts` | Single-put cost on a catalog of 20+ tables (wall time, statement time, statement count; `BREAKDOWN`, `OPS`) |
 | `apply.ts` | Export and import of N rows; apply of a 1 % release (`io`, `y1`, `y2`, `y3`), with job steps and peak memory |
 | `retention.ts` | Retention sweep, squash runs, a writer during a run, commit with a policy, purge (`SCALE` shrinks it) |
 | `rows.ts` | patch vs put, patchMany 500 inline vs 501 by job, concurrent patchers, count, copy |
 
-`engine.ts` is the shared helper: `make`, the database helpers, and the `ended` invariant probe.
+`shared.ts` is the shared helper: `make`, the database helpers, and the `ended` invariant probe.

@@ -2,11 +2,11 @@
 // Per put: wall time, work time (the sum of the times from send to result of its statements, COMMIT excluded, measured by
 // a wrapper around the pg driver) and the number of statements. 50 warm-up puts, then S measured. PROJECTS=n: n other
 // projects first (an engine that has them).
-// Then pages of 100 (`list`, `query`) the same way. Prints one JSON line. Usage: tsx bench/put-work.ts [S=300].
+// Then pages of 100 (`list`, `query`) the same way. Prints one JSON line. Usage: tsx bench/put-single.ts [S=300].
 // BREAKDOWN=1: one put's statements explained one by one instead. OPS=1: commit, createTable, createProject with a
 // seed, merge (reported figures, wall time). Not counted.
 import pg from 'pg';
-import { SIDE, make } from './engine.ts';
+import { SIDE, make } from './shared.ts';
 
 const S = Number(process.argv[2] ?? 300),
   WARM = 50,

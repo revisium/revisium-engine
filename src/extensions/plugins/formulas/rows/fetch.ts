@@ -1,7 +1,7 @@
 import type { Ctx } from '../../../contract.ts';
 import type { Mark } from '../compile/types.ts';
-import { tableOf, type World } from '../model/world.ts';
-import { CAP, backKey } from './outside.ts';
+import { tableOf, type World } from '../model/tables-at-point.ts';
+import { CAP, backKey } from './library-input.ts';
 
 export type Cache = Map<string, any>; // fetched rows: uid -> row (undefined: none), [table, link, uid] -> referrers
 export type Lack = Mark & { uid?: string };

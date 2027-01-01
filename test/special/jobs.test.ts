@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'vitest';
 import create, { type Engine, type JobInfo, type Op, type Plugin } from '@revisium/engine';
-import type { Q, Storage } from '../../src/plugins/authoring.ts';
+import type { Q, Storage } from '../../src/extensions/plugins/authoring.ts';
 import { closeAll, DB, engine, PLUGINS, q, side, until } from '../harness/db.ts';
 import { blankFile } from '../dsl/actions.ts';
 import { formula, link, num, obj, str } from '../dsl/schema.ts';

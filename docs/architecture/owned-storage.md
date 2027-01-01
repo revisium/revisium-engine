@@ -11,7 +11,8 @@ Users of the shipped owners start with [files.md](files.md) and [audit.md](audit
 
 ## Example: the files plugin's storage
 
-The files plugin owns tables named `files_…`. Its storage, as `src/plugins/files/storage.ts` declares it, shortened:
+The files plugin owns tables named `files_…`. Its storage, as `src/extensions/plugins/files/storage.ts` declares it,
+shortened:
 
 ```ts
 export const FILES: Storage<Holds, FilesAdmin> = {

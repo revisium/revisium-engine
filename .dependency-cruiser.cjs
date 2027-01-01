@@ -31,13 +31,13 @@ const retention = '^src/engine/operations/retention/';
 const drafts = '^src/engine/operations/drafts/';
 const packages = '^src/engine/operations/packages/';
 const api = '^src/engine/api/';
-const authoring = '^src/plugins/authoring\\.ts$';
-const pluginLinks = '^src/plugins/links/';
-const pluginFormulas = '^src/plugins/formulas/';
-const pluginFiles = '^src/plugins/files/';
-const pluginSystem = '^src/plugins/system/';
-const schemaBuilder = '^src/schema/';
-const audit = '^src/audit/';
+const authoring = '^src/extensions/plugins/authoring\\.ts$';
+const pluginLinks = '^src/extensions/plugins/links/';
+const pluginFormulas = '^src/extensions/plugins/formulas/';
+const pluginFiles = '^src/extensions/plugins/files/';
+const pluginSystem = '^src/extensions/plugins/system/';
+const schemaBuilder = '^src/schema-builder/';
+const audit = '^src/extensions/audit/';
 const rootFile = '^src/index\\.ts$';
 
 const outside = [authoring, pluginLinks, pluginFormulas, pluginFiles, pluginSystem, schemaBuilder, audit, rootFile];
@@ -94,10 +94,11 @@ const onlyThroughTheEntry = withEntry.length
     ]
   : [];
 // The same outside the base, for the folders of a plugin, the builder and audit that have an entry.
-const outsideWithEntry = globSync(['src/plugins/*/index.ts', 'src/schema/index.ts', 'src/audit/index.ts'], {
-  cwd: __dirname,
-}).map((f) => f.slice('src/'.length, -'/index.ts'.length));
-const outsideFolder = '^src/(plugins/[^/]+|schema|audit)/';
+const outsideWithEntry = globSync(
+  ['src/extensions/plugins/*/index.ts', 'src/schema-builder/index.ts', 'src/extensions/audit/index.ts'],
+  { cwd: __dirname },
+).map((f) => f.slice('src/'.length, -'/index.ts'.length));
+const outsideFolder = '^src/(extensions/plugins/[^/]+|schema-builder|extensions/audit)/';
 const pastOutsideEntry = `^src/(${outsideWithEntry.join('|')})/(?!index\\.ts$)`;
 const outsideThroughTheEntry = outsideWithEntry.length
   ? [

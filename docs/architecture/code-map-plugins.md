@@ -9,12 +9,15 @@ Code map pages: [the base](code-map.md), [how the base works](code-map-rules.md)
 
 ```
 src/index.ts         the package's one entry point: re-exports only (see Package)
-src/plugins/links/    x-link, x-table, x-field ([links.md](links.md)); entry index.ts (re-exports only)
+src/extensions/      around the base: the plugins and the audit module, both built on plugins/authoring.ts
+src/extensions/plugins/links/
+                       x-link, x-table, x-field ([links.md](links.md)); entry index.ts (re-exports only)
   plugin.ts            the plugins `links`, `tableRefs`, `fieldRefs`: a keyword, its edge, its kinds
   kinds.ts             the kinds builtin:Link, LinkPair, TableRef, FieldRef: their arguments and the node each writes
   api.ts               LinksApi: backlinks, backlinkCounts, linksFrom, references over the base's references, paged
   kinds.test.ts        unit tests of kinds.ts
-src/plugins/formulas/ x-formula ([formulas.md](formulas.md)) over @revisium/formula; entry formulas.ts (re-exports only)
+src/extensions/plugins/formulas/
+                       x-formula ([formulas.md](formulas.md)) over @revisium/formula; entry formulas.ts (re-exports only)
   plugin.ts            the plugin `formulas`: prepare (rows computed, unchanged expressions followed), reads, after,
                        checkPartial
   model/               what every stage shares: kind.ts (the keyword, the kind builtin:Formula, the formula nodes by
@@ -37,7 +40,8 @@ src/plugins/formulas/ x-formula ([formulas.md](formulas.md)) over @revisium/form
                        after a save: cycles, compile, a removed field in use, an unchanged expression bound anew)
   partial/             check.ts (a partial commit or revert: rows whose stored values no longer match, the rows to
                        select too), differ.ts (the rows a moved row reads that differ between the sides)
-src/plugins/files/    x-file ([files.md](files.md)); entry index.ts (re-exports only)
+src/extensions/plugins/files/
+                       x-file ([files.md](files.md)); entry index.ts (re-exports only)
   plugin.ts            `filesPlugin(version)` and `files`: prepare (a write or an import), beforeCommit, assets, api, storage
   releases.ts          builtin:File versions 1 to 3, each version's blank members; File, Info
   values.ts            the file values of a row at every x-file path; an asset (export's files.ndjson entry) per file
@@ -54,14 +58,15 @@ src/plugins/files/    x-file ([files.md](files.md)); entry index.ts (re-exports 
   store/               holds.ts (file-key holds by project, staged by a job, locked in key order; their release into
                        `freed`; usage), freed.ts (freed keys and forgetting them), schema.sql (its tables)
   values.test.ts       unit tests of values.ts
-src/plugins/system/   x-sys (API.md §14): shown on read, never stored; entry index.ts (re-exports only)
+src/extensions/plugins/system/
+                       x-sys (API.md §14): shown on read, never stored; entry index.ts (re-exports only)
   plugin.ts            the plugin: strips the fields in prepare, checks a saved schema in after, shows them in project
   builtins.ts          builtin:createdAt|updatedAt|id|version, the documents it ships
   fields.ts            the system fields of a node tree and the depth each is projected from; none inside array items
   rows.ts              a write's data without them; a read's data with the row version's facts (its columns, `version`)
   schema.ts            a saved schema's refusals: inside array items, a field turned into or from a system field
   rows.test.ts         unit tests of rows.ts
-src/schema/          the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids;
+src/schema-builder/  the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids;
                        entry index.ts (re-exports only)
   builder.ts           `s`: the scalar, object, array, dictionary and union fields, the kinds' uses, def, local, table,
                        edit; File (File@3 as read)
@@ -77,7 +82,8 @@ src/schema/          the schema builder: s.string()... -> the JSON Schema docume
   builder.test.ts      unit tests of the builder and the editor against hand-written documents
   builder-types.test-d.ts
                        the row types (`s.Infer`), checked by tsc only (not a Vitest test file)
-src/audit/           the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
+src/extensions/audit/
+                       the audit module (`audit`, from the package root): a recorder of the facts the base notes; levels, the journal
                        (events, edits), the writer join (blame, history, editors), windows and the cut with digests, erase;
                        entry index.ts (re-exports only)
   recorder.ts          `audit({ level, keep })`: the level held, what it takes, `record` (a call's records, the hourly cut)
@@ -94,14 +100,14 @@ src/audit/           the audit module (`audit`, from the package root): a record
                        fragments.ts (an actor as `by`, an ISO time, a table's name), reads.ts (the core tables it
                        reads: dated rows, a row's versions), schema.sql (its tables, storage `audit`)
   records.test.ts      unit tests of records.ts
-src/plugins/authoring.ts
+src/extensions/plugins/authoring.ts
                        the contract the shipped plugins and the audit module import (re-exports of the base)
 test/                the suite: DSL chains against a model, invariants, random chains, special proofs
 ```
 
 ## Schema builder
 
-`src/schema/` is outside the base: scripts write schemas with chaining, and the result is always the plain document the
+`src/schema-builder/` is outside the base: scripts write schemas with chaining, and the result is always the plain document the
 engine stores. The engine never imports it, and it has no runtime dependencies.
 
 ```ts
@@ -154,7 +160,7 @@ fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/index.ts` only re-exports:
 - `create` (also the default export), the public types of `src/engine/foundation/types/` by name, `EngineError`;
 - the plugins `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `filesPlugin`, `system`, their `LinksApi`,
   `FilesApi`, `FilesAdmin`;
-- `Plugin` and `Recorder`, opaque types (their members are not public in 1.0); the rest of `src/plugins/authoring.ts`
+- `Plugin` and `Recorder`, opaque types (their members are not public in 1.0); the rest of `src/extensions/plugins/authoring.ts`
   (the helpers, the hook and store types, the recorder's facts) stays inside;
 - the schema builder `s`, its types as `SchemaTable`, `SchemaField`, `SchemaDef`, `SchemaUse`, `SchemaEditor`, and the
   audit module (`audit`, its types; its `Revision` as `AuditRevision`).

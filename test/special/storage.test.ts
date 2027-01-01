@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'vitest';
 import pg from 'pg';
 import create, { EngineError, type Engine, type Hook, type Op, type Plugin } from '@revisium/engine';
-import type { Q, Storage } from '../../src/plugins/authoring.ts';
+import type { Q, Storage } from '../../src/extensions/plugins/authoring.ts';
 import { closeAll, DB, engine, PLUGINS, q, SIDE, sleep, until } from '../harness/db.ts';
 import { num, obj, str } from '../dsl/schema.ts';
 

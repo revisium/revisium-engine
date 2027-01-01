@@ -39,7 +39,16 @@
     },
     {
       "files": ["src/**/*.ts"],
-      "rules": { "no-restricted-properties": ["error", { "property": "query", "message": "SQL runs only in a store/ folder" }] }
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "query",
+            "allowObjects": ["base"],
+            "message": "SQL runs only in a store/ folder; the plugin API's query is base.query"
+          }
+        ]
+      }
     },
     {
       "files": ["src/**/store/**/*.ts"],

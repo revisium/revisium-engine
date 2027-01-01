@@ -2,7 +2,7 @@
 // audit module import it; it is internal: the package root exports only `Plugin` and `Recorder`, as opaque types.
 export { EMPTY, followOps, get, map, plain, pointer, set } from '../engine/foundation/row-data/index.ts';
 export { EngineError, FIRST_N, LIMIT, pageOf } from '../engine/foundation/types/index.ts';
-export type { Expect, Path, Select, Written } from '../engine/foundation/types/index.ts';
+export type { Expect, Path, Written } from '../engine/foundation/types/index.ts';
 export {
   fields,
   nodes,
@@ -17,9 +17,6 @@ export type {
   PluginCtx as Ctx,
   Event,
   RowsEvent,
-  RowEvent,
-  TableEvent,
-  SchemaEvent,
   Kind,
   Moved,
   Plugin,

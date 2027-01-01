@@ -2,8 +2,6 @@ import type { Put } from '../../../contract.ts';
 import { FileValue } from '../file/file-value.ts';
 import type { FileFields } from './file-fields.ts';
 
-export type LostFile = { rowId: string; file: FileValue };
-
 export class EarlierFiles {
   private readonly byRow = new Map<string, Map<string, FileValue>>();
 
@@ -24,7 +22,15 @@ export class EarlierFiles {
     return this.byRow.get(rowId)?.get(fileId);
   }
 
-  add(rowId: string, file: FileValue): void {
+  isStored(rowId: string): boolean {
+    return this.storedRows.has(rowId);
+  }
+
+  lostKeys(rows: Put[]): string[] {
+    return rows.filter((row) => this.isStored(row.id)).flatMap((row) => this.lostInRow(row));
+  }
+
+  private add(rowId: string, file: FileValue): void {
     const files = this.filesOfRow(rowId);
     const known = files.get(file.data.fileId);
 
@@ -35,14 +41,10 @@ export class EarlierFiles {
     files.set(file.data.fileId, file);
   }
 
-  lostIn(rows: Put[]): LostFile[] {
-    return rows.filter((row) => this.storedRows.has(row.id)).flatMap((row) => this.lostInRow(row));
-  }
-
-  private lostInRow(row: Put): LostFile[] {
+  private lostInRow(row: Put): string[] {
     const unknown = this.fields.list(row.data).filter((data) => !this.of(row.id, data.fileId));
 
-    return unknown.map((data) => ({ rowId: row.id, file: new FileValue(data) }));
+    return unknown.map((data) => data.fileId);
   }
 
   private addFilesOf(row: Put): void {

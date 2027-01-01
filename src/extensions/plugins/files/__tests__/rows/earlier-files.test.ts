@@ -20,15 +20,13 @@ test('of the stored versions of a row, an uploaded file wins over a pending one'
   assert.equal(earlier.of('desk', 'f-1'), undefined, 'another row does not count');
 });
 
-test('lost: a file of a stored row that no stored version shows; a new row loses nothing', () => {
+test('lost: the key of a file of a stored row that no stored version shows; a new row loses nothing', () => {
   const earlier = new EarlierFiles(fields, [{ id: 'lamp', data: { cover: uploaded } }]);
   const written = [
     { id: 'lamp', data: { cover: FileValue.pending('f-2').data } },
     { id: 'desk', data: { cover: FileValue.pending('f-3').data } },
   ];
 
-  assert.deepEqual(
-    earlier.lostIn(written).map((lost) => [lost.rowId, lost.file.data.fileId]),
-    [['lamp', 'f-2']],
-  );
+  assert.deepEqual(earlier.lostKeys(written), ['f-2']);
+  assert.deepEqual([earlier.isStored('lamp'), earlier.isStored('desk')], [true, false]);
 });

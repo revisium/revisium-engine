@@ -43,17 +43,15 @@ src/extensions/plugins/formulas/
                        select too), differ.ts (the rows a moved row reads that differ between the sides)
 src/extensions/plugins/files/
                        x-file ([files.md](files.md)); entry index.ts (re-exports only)
-  files-plugin.ts      FilesPlugin, `filesPlugin(version)` and `files`: prepare (the rows with kept files on a write, with
-                       restored files on an import), beforeCommit, assets, api, storage
-  file-version.ts      FileVersion: one version of builtin:File, its document and its members; a file value, a new
-                       pending file
-  file-documents.ts    the documents of builtin:File, versions 1 to 3, and each version's blank members
+  files-plugin.ts      FilesPlugin and `files`: prepare (the rows with kept files on a write, with restored files on an
+                       import), assets, api, storage
+  file-version.ts      FileVersion: builtin:File, its document and its members; a file value, a new pending file
+  file-documents.ts    the document of builtin:File and its blank members
   file-value.ts        FileValue: one file in a row, its states (pending, uploaded, held), its url; Info, FileData
   known-files.ts       KnownFiles: the files a row's stored versions or the project's holds know, uploaded wins; the
                        files no stored version shows
   file-upload.ts       FileUpload: one `upload`, the file marked uploaded through the row write, its refusals, its hold
   row-files.ts         the file values of a row at every x-file path; an asset (export's files.ndjson entry) per file
-  pending-uploads.ts   beforeCommit: the paths of pending files, the refusal `upload_pending` naming the rows
   table-named.ts       a table of the point by name (not_found)
   files-api.ts         FilesApi and FilesProjectApi: `upload`, `usage` on each handle
   files-admin.ts       FilesAdmin and FilesAdminApi (root only): `freed`, `forgetFreed`, `usage`
@@ -75,7 +73,7 @@ src/extensions/plugins/system/
 src/schema-builder/  the schema builder: s.string()... -> the JSON Schema document; s.Infer; s.edit keeps x-ids;
                        entry index.ts (re-exports only)
   builder.ts           `s`: the scalar, object, array, dictionary and union fields, the kinds' uses, def, local, table,
-                       edit; File (File@3 as read)
+                       edit; File (the file value as read)
   use.ts               class Use: a node and what its value is (optional, computed, indexed paths); `use` of a kind;
                        the row types Any, Shape, Obj
   field.ts             class Field: the chainers of a plain node (default, nullable, min, max, pattern, formula, param)
@@ -164,7 +162,7 @@ await project.setSchema('main', 'products', s.edit(read, (t) => t.move('name', '
 `dist/index.js` with its declarations, and a deep import (`@revisium/engine/plugins`, any file)
 fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/index.ts` only re-exports:
 - `create` (also the default export), the public types of `src/engine/foundation/types/` by name, `EngineError`;
-- the plugins `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `filesPlugin`, `system`, their `LinksApi`,
+- the plugins `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `system`, their `LinksApi`,
   `FilesApi`, `FilesAdmin`;
 - `Plugin` and `Recorder`, opaque types (their members are not public in 1.0); the rest of `src/extensions/contract.ts`
   (the helpers, the hook and store types, the recorder's facts) stays inside;
@@ -183,8 +181,7 @@ sources, with no build, through the export condition `@revisium/source` (`custom
 
 `create(url, [links, formulas, files])`. The base registers `keyword` with ajv. For each Draft change it calls `prepare`
 (change rows or schema before validation) → `before` (locks) → write → `after` (verify or follow up) in the same
-transaction. It calls `beforeCommit` before a commit (`init` runs a storage owner's `ddl` when it has no stamp:
-[owned-storage.md](owned-storage.md)), and merges `api` (`backlinks`,
+transaction. `init` runs a storage owner's `ddl` when it has no stamp ([owned-storage.md](owned-storage.md)); the base merges `api` (`backlinks`,
 `upload`) into the engine. `create` is typed by its plugins, so those methods are in the handle's type only when the
 plugin is passed. Contract: [plugins.md](plugins.md).
 

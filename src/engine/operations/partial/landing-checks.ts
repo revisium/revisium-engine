@@ -44,20 +44,11 @@ async function refuseUnresolved(engine: Uses, run: Run, result: Point): Promise<
   }
 }
 
-// Plugins check the new state against the changes it got (a revert reverses each change); a commit also runs
-// `beforeCommit`.
+// Plugins check the new state against the changes it got (a revert reverses each change).
 async function checkPlugins(engine: Uses, run: Run, taken: Taken, result: Point): Promise<void> {
   const moved = await movedTo(run, taken, result);
   for (const p of engine.hooks) {
     await p.checkPartial?.(engine.ctxOf(run.c, result), moved, engine.ctxOf(run.c, run.commit ? run.draft : run.head));
-  }
-
-  if (!run.commit) {
-    return;
-  }
-
-  for (const p of engine.plugins) {
-    await p.beforeCommit?.(engine.ctxOf(run.c, result));
   }
 }
 

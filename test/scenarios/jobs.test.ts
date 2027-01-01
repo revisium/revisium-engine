@@ -8,7 +8,7 @@ import { afterEach, test } from 'vitest';
 import create, { type Engine, type JobInfo, type Op, type Plugin } from '@revisium/engine';
 import type { Q, Storage } from '../../src/extensions/contract.ts';
 import { closeAll, DB, engine, PLUGINS, q, side, until } from '../harness/db.ts';
-import { blankFile } from '../dsl/actions.ts';
+import { ratings } from '../harness/releases.ts';
 import { formula, link, num, obj, str } from '../dsl/schema.ts';
 
 const draft = { branch: 'main', at: 'draft' } as const;
@@ -139,35 +139,15 @@ test('a switched job reads running sweep; a cancel then returns it and it finish
   ]);
 });
 
-// A built-in `Rating` at a release's version: v2 adds `votes`.
-const rating = (version: number): Plugin => ({
-  keyword: 'x-rating',
-  builtins: {
-    'builtin:Rating': {
-      'x-definition': { version },
-      'x-id': 'rating',
-      type: 'object',
-      additionalProperties: false,
-      required: version > 1 ? ['stars', 'votes'] : ['stars'],
-      properties: {
-        stars: { type: 'integer', default: 0, 'x-id': 'rating.stars' },
-        ...(version > 1 && { votes: { type: 'integer', default: 0, 'x-id': 'rating.votes' } }),
-      },
-    },
-  },
-});
-
 test('upgrade of two changed built-ins is one job: both at the new versions, one operation; kinds stay as they are', async () => {
-  const { files, filesPlugin } = await import('@revisium/engine');
   const url = `${DB}_jobs_upgrade`;
   await engine(url, { worker: false });
-  const older = create(url, [...PLUGINS.map((x) => (x === files ? filesPlugin(1) : x)), rating(1)], { worker: false });
+  const older = create(url, [...PLUGINS, ratings(1)], { worker: false });
   await older.init();
   await older.createProject('studio');
   const studio = await older.project('studio');
-  const cover = { fileId: 'cover-1', status: 'pending', url: '' };
   const book = {
-    cover: { $ref: 'builtin:File' },
+    badge: { $ref: 'builtin:Badge' },
     rating: { $ref: 'builtin:Rating' },
     by: link('authors'),
     n: formula('1'),
@@ -175,9 +155,9 @@ test('upgrade of two changed built-ins is one job: both at the new versions, one
   await studio.createTable('main', 'authors', obj({ name: str })); // kinds (unified refs 2): never saved, not upgraded
   await studio.put('main', 'authors', 'leo', { name: 'Leo' });
   await studio.createTable('main', 'covers', obj(book));
-  await studio.put('main', 'covers', 'war-and-peace', { cover, rating: { stars: 5 }, by: 'leo', n: 0 });
+  await studio.put('main', 'covers', 'war-and-peace', { badge: { level: 2 }, rating: { stars: 5 }, by: 'leo', n: 0 });
   await older.close();
-  const root = create(url, [...PLUGINS, rating(2)]);
+  const root = create(url, [...PLUGINS, ratings(2)]);
   opened.push(root);
   const now = await root.project('studio');
   const upgraded = await now.upgrade('main');
@@ -187,20 +167,20 @@ test('upgrade of two changed built-ins is one job: both at the new versions, one
     finished.map((j) => j.job),
     [upgraded.job],
   );
-  const versions = (await now.definitions(draft)).filter((d) => ['builtin:File', 'builtin:Rating'].includes(d.name));
+  const versions = (await now.definitions(draft)).filter((d) => ['builtin:Badge', 'builtin:Rating'].includes(d.name));
   assert.deepEqual(
     versions.map((d) => (d.schema as any)['x-definition'].version),
-    [3, 2],
+    [2, 2],
   );
   assert.deepEqual((await now.get(draft, 'covers', 'war-and-peace'))?.data, {
-    cover: { ...cover, ...blankFile },
+    badge: { level: 2, points: 0 },
     rating: { stars: 5, votes: 0 },
     by: 'leo',
     n: 1,
   });
   assert.deepEqual(await now.upgrade('main'), { done: true }, 'nothing changed: no job');
   const steps = async (table: string) => (await now.history(draft, table)).items[0].log?.map((l) => l.g);
-  assert.deepEqual(await steps('covers'), ['builtin:File@3 builtin:Rating@2'], 'the step is named by the built-ins');
+  assert.deepEqual(await steps('covers'), ['builtin:Rating@2 builtin:Badge@2'], 'the step is named by the built-ins');
 });
 
 // A step kind is never failed. Here every step of a squash fails (a trigger refuses its save, which resets the tries):

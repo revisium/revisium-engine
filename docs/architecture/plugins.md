@@ -85,7 +85,6 @@ interface Plugin<A extends object = object> {
   before?(ctx, e: Event): Promise<void>;            // before the write: take locks
   after?(ctx, e: Event): Promise<void>;             // after the write, fresh snapshot: verify or follow up
   checkPartial?(ctx, moved: Moved[], other): Promise<void>;   // after a partial commit or revert
-  beforeCommit?(ctx): Promise<void>;                // before a commit is made
   assets?(nodes, data): { key, url?, ... }[];       // resources outside the engine a row holds (export lists them)
   project?(nodes, rows): rows;                      // rows as read, from the row's own columns (pure)
   api?(base): A;                                    // public methods on every handle of an engine created with it
@@ -120,8 +119,8 @@ indexes, then the plugins in the order given to `create`.
 | createTable | `prepare(schema)` → resolve refs → compile → `before` → write → `after` |
 | migrate, upgrade (jobs) | at the start, each changed schema through `prepare(schema)` → compile → `before` → write → `after`; then rows in steps, each its own transaction, through the row order at the job's generation |
 | bulk, recompute (jobs) | rows in steps through the row order at the job's generation; a bulk step's removals all staged, then verified |
-| commit | lock the branch exclusively → `beforeCommit` (`ctx.p` = the Draft) → revision |
-| commit with `select` | versions moved → merged field rows through `prepare(rows)` and validation → `checkPartial` → `beforeCommit` (`ctx.p` = the new revision) |
+| commit | lock the branch exclusively → revision |
+| commit with `select` | versions moved → merged field rows through `prepare(rows)` and validation → `checkPartial` |
 | revert with `select` | versions moved back → merged field rows through `prepare(rows)` and validation → `checkPartial` |
 | merge | catalog, then rows per table through `prepare(rows)` → validate → `before` → write; removals; then every `after` |
 | a read | `project`, after references show ids |
@@ -154,7 +153,7 @@ nodes handed to hooks are cached and read-only.
 |---|---|
 | `p` | the point: the locked Draft for writes; inside a job, the job's generation |
 | `tables()` | the tables visible at `p`: `{ name, uid, schema, raw, nodes, version }` |
-| `store` | typed reads at `p`: `byId`, `byUid`, `byValue`, `referring`, `absent`, `names`, `lastNames`, `counts`, `referrers`, `removedReferrers`, `removedAmong`, `everHeld`, `writtenMatching` |
+| `store` | typed reads at `p`: `byId`, `byUid`, `byValue`, `referring`, `absent`, `names`, `lastNames`, `counts`, `referrers`, `removedReferrers`, `removedAmong`, `everHeld` |
 | `versions(table, uids)` | the version tokens these rows show, as a row write returns them |
 | `write(table, rows, by?)` | rows through the whole write path, nested in the running change |
 | `setSchema(name, edit)` | a table's or definition's schema edited: a new catalog version, no data migration |
@@ -181,7 +180,6 @@ reads by value. A value that is no uid is never a row's uid.
 | `removedReferrers(gone, of)` | for removed rows (`gone`: a statement of their uids, joined, never listed), in one statement: `rows`, the rows holding one of them in an `of.repairing` field with `of.repaired` (uids), each counted once; `subjects`, the rows holding them in an `of.restricting` field, as a removal in the call names them (the first `of.cap + 1` removed rows held, in id order); when they refuse (a subject, or more than `of.cap` rows), `first`, the first removed row's id; else `holders`, each row to repair (table, id, uid; at most `of.cap`), in the order a removal in the call writes them |
 | `removedAmong(gone, uids)` | of `uids`, those of removed rows (`gone`, as above) |
 | `everHeld(tbl, ids)` | id and data of every stored version of these rows on any branch; not another job's generation |
-| `writtenMatching(tbl, jsonpaths)` | ids of rows written at `p` whose data matches one of the jsonpaths, in id order |
 
 ## What a hook may and may not do
 
@@ -222,7 +220,7 @@ Both are guarded like every method: the host's hook is asked first, and a reques
 |---|---|---|---|
 | `links`, `tableRefs`, `fieldRefs` | `x-link`, `x-table`, `x-field` | kinds `Link`, `LinkPair`, `TableRef`, `FieldRef` | `edge` and `api` only; the base's references do the work ([links.md](links.md)) |
 | `formulas` | `x-formula` | kind `Formula` | `prepare`, `after`, `checkPartial`, `reads` ([formulas.md](formulas.md)) |
-| `files` (demo) | `x-file` | document `File` | `prepare`, `beforeCommit`, `assets`, `api`, owned storage ([files.md](files.md)) |
+| `files` (demo) | `x-file` | document `File` | `prepare`, `assets`, `api`, owned storage ([files.md](files.md)) |
 | `system` | `x-sys` | documents `createdAt`, `updatedAt`, `id`, `version` | `prepare` strips them, `project` shows them, `after` refuses them in array items |
 
 The keyword `x-sys` is also read by the base: validation, queries, sorts and index keys treat it as a row column.

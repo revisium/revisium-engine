@@ -1,16 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { BLANK_MEMBERS, DOCUMENTS } from './file-documents.ts';
+import { BLANK_MEMBERS, DOCUMENT } from './file-documents.ts';
 import { FileValue, type FileData, type FileMembers, type Info } from './file-value.ts';
 
 export class FileVersion implements FileMembers {
-  readonly document: object;
+  readonly document: object = DOCUMENT;
 
-  private readonly blank: Info;
-
-  constructor(version: number) {
-    this.document = DOCUMENTS[version - 1];
-    this.blank = BLANK_MEMBERS[version - 1];
-  }
+  private readonly blank: Info = BLANK_MEMBERS;
 
   members(info: Info): Info {
     return Object.fromEntries(Object.entries(info).filter(([key]) => key in this.blank));

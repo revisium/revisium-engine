@@ -34,5 +34,4 @@ export type Reads = {
   // Of `uids`, those of removed rows (`gone`).
   removedAmong(gone: Sql, uids: string[]): Promise<string[]>;
   everHeld(tbl: string, ids: string[]): Promise<{ id: string; data: any }[]>;
-  writtenMatching(tbl: string, jsonpaths: string[]): Promise<string[]>;
 };

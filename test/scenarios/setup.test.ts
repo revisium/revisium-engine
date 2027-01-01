@@ -5,6 +5,7 @@ import { afterAll, test } from 'vitest';
 import create from '@revisium/engine';
 import { closeAll, DB, engine, PLUGINS, q, side, sleep, until } from '../harness/db.ts';
 import { obj, str } from '../dsl/schema.ts';
+import { ratings } from '../harness/releases.ts';
 
 afterAll(closeAll);
 const draft = { branch: 'main', at: 'draft' } as const;
@@ -52,10 +53,10 @@ test('a terminated backend fails the call that used it; the idle ones are replac
 
 // Regression and feature tests (counted apart): upgrade under a request id, to the end of the file.
 test('upgrade: upgrade under a request id adds the missing built-ins and migrates an older one in one call', async () => {
-  const { files, filesPlugin, system } = await import('@revisium/engine');
+  const { system } = await import('@revisium/engine');
   const url = `${DB}_upgrade`;
-  const now = await engine(url); // makes the database
-  const older = create(url, [...PLUGINS.filter((x) => x !== system && x !== files), filesPlugin(1)], { worker: false });
+  const now = await engine(url, { release: 2 }); // makes the database
+  const older = create(url, [...PLUGINS.filter((x) => x !== system), ratings(1)], { worker: false });
   await older.init();
   await older.createProject('studio');
   await older.close();
@@ -65,24 +66,21 @@ test('upgrade: upgrade under a request id adds the missing built-ins and migrate
   const saved = (d: string) => d.startsWith('builtin:') && !defs[d]['x-definition'].kind; // kinds are listed, never saved
   const builtins = Object.keys(defs).filter(saved);
   assert.deepEqual(builtins.sort(), [
+    'builtin:Badge',
     'builtin:File',
+    'builtin:Rating',
     'builtin:createdAt',
     'builtin:id',
     'builtin:updatedAt',
     'builtin:version',
   ]);
-  assert.ok('fileName' in defs['builtin:File'].properties, 'File@3');
+  assert.ok('votes' in defs['builtin:Rating'].properties, 'Rating@2');
 });
 
 test('upgrade: a retry of a completed upgrade, or an upgrade with nothing left, is done with no job', async () => {
-  const { files, filesPlugin } = await import('@revisium/engine');
   const url = `${DB}_upgrade_retry`;
-  const now = await engine(url);
-  const older = create(
-    url,
-    PLUGINS.map((x) => (x === files ? filesPlugin(1) : x)),
-    { worker: false },
-  );
+  const now = await engine(url, { release: 2 });
+  const older = create(url, [...PLUGINS, ratings(1)], { worker: false });
   await older.init();
   await older.createProject('studio');
   await older.close();

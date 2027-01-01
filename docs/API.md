@@ -167,7 +167,6 @@ apply, the first wins: [refusal precedence](#api-rules), rule 16.
 | `scan_refused` | a query or search on a big table that no ready index serves; a `find` over more than `scanLimit` versions |
 | `incomplete_selection` | a partial commit/revert/merge would break a state; `subjects` = what to select too |
 | `merge_conflict` | changed on both sides; `subjects` = the conflicts (the first ones, as every refusal) |
-| `upload_pending` | a commit would publish a file not uploaded yet; `subjects` = those rows |
 | `job_pending` | the branch has an unfinished job this call must not cross |
 | `stale` | a recompute the Draft owes failed; `subjects` = the stale tables |
 | `cancelled` | the job waited for was cancelled |
@@ -195,8 +194,8 @@ Exported by `@revisium/engine` as `create` (also its default export); the packag
 
 The engine keeps no session state: it works directly and through any pooler, transaction-mode ones included.
 
-Plugins: `@revisium/engine` exports `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `filesPlugin(version)`,
-`system`, and the types of their public methods, `LinksApi`, `FilesApi` and `FilesAdmin` (`files` is a
+Plugins: `@revisium/engine` exports `links`, `tableRefs`, `fieldRefs`, `formulas`, `files`, `system`, and
+the types of their public methods, `LinksApi`, `FilesApi` and `FilesAdmin` (`files` is a
 `Plugin<FilesApi, FilesAdmin>`), and of the audit module's, `AuditApi` and `AuditAdmin`. A plugin is passed to `create`
 as it is; its type `Plugin` is opaque: its members are not part of the public contract in 1.0 (no plugins of one's own).
 `create` is typed by its plugins and its `audit` option: it returns `Engine<A, R>`. `A` holds the methods of every
@@ -270,7 +269,6 @@ module. `dry: true`: the same commit rolled back: the same refusals and result, 
 - `invalid_data`: a message over its [limit](#limits). Nothing is committed.
 - `no_changes`: the Draft, or the selection, equals Head. No revision is made.
 - `job_pending`: the branch has an unfinished job. `stale`: a failed recompute left tables stale (§10).
-- `upload_pending`: a published version holds a pending file (§13).
 - Selection refusals: below.
 
 ### `revert(branch, { select?, wait? }) → Operation`
@@ -1262,25 +1260,21 @@ Plugin `files` (a demo). A file field is a use of the shipped definition `builti
     "cover": { "$ref": "builtin:File", "description": "Front cover" } } }
 ```
 
-It holds `{ fileId, status, url }` (File version 1, `filesPlugin(1)`), `{ fileId, status, url, size, mimeType, hash }`
-(version 2, `filesPlugin(2)`) or `{ fileId, status, url, size, mimeType, hash, fileName, width, height }` (version 3,
-the current release). `width` and `height` are `0` for a file that is not an image. There is no `extension`: it is the
-end of `fileName`.
+It holds `{ fileId, status, url, size, mimeType, hash, fileName, width, height }`. `width` and `height` are `0` for a
+file that is not an image. There is no `extension`: it is the end of `fileName`.
 - A write keeps every member but `fileId` of a file the row itself already had (same `fileId`; another row's file does
-  not count). Any other file becomes `status: "pending"`, `url: ""` (version 2 also `size: 0`, `mimeType: ""`,
-  `hash: ""`; version 3 also `fileName: ""`, `width: 0`, `height: 0`); a missing `fileId` gets one.
+  not count). Any other file becomes `status: "pending"`, `url: ""`, `size: 0`, `mimeType: ""`, `hash: ""`,
+  `fileName: ""`, `width: 0`, `height: 0`; a missing `fileId` gets one. Nothing else the client sends is kept.
 - `upload(branch, table, id, fileId, info?, { expect? })` marks it `uploaded` in the Draft (`expect`: the row's
   version, `conflict` when it changed since, as for a put), url `/files/<fileId>`. Its other members come from
-  `info = { size?, mimeType?, hash?, fileName?, width?, height? }`, else `0`, `""`, `sha1:<fileId>`, `""`, `0`, `0`;
-  `info` members the version lacks are ignored (version 1 takes none, version 2 the first three). `not_found` if the row
-  has no such file. `exists` if the hash or size differs from an imported file's description, or from what any project,
-  this one included, holds under that `fileId`, or when the key is freed and not yet forgotten (§16). An uploaded
+  `info = { size?, mimeType?, hash?, fileName?, width?, height? }`, else `0`, `""`, `sha1:<fileId>`, `""`, `0`, `0`.
+  `not_found` if the row has no such file. `exists` if the hash or size differs from an imported file's description,
+  or from what any project, this one included, holds under that `fileId`, or when the key is freed and not yet
+  forgotten (§16). An uploaded
   file's bytes never change: to replace a file, write a new file value (a new `fileId`) and upload that. An upload of
   a held key with the same hash and size goes through and still updates `mimeType`, `fileName`, `width` and `height`.
-- `commit` (full or partial) is `upload_pending`, naming the rows, while a version it would publish holds a pending file.
-- After `upgrade` a file keeps the members it had and gets the new ones blank: from version 1 `size: 0`, `mimeType: ""`,
-  `hash: ""`, and to version 3 `fileName: ""`, `width: 0`, `height: 0` (version 1 goes to 3 in one `upgrade`). Until
-  then a write of a row of a table using the older `File` is `upgrade_required`, so is a merge across versions.
+- A pending file is a normal state: `commit` (full or partial) publishes it pending, and a later upload and commit
+  publish it uploaded.
 - Holds: §16.
 
 ---

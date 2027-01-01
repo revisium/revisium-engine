@@ -383,7 +383,6 @@ const VALUES = [
   'default',
   'fieldRefs',
   'files',
-  'filesPlugin',
   'formulas',
   'links',
   's',

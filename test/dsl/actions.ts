@@ -112,7 +112,7 @@ export const squash: Fn<[o?: W & { policy?: object; before?: string }]> = act('s
 export const deleteProject: Fn<[name: string]> = act('deleteProject');
 export const restoreProject: Fn<[name: string]> = act('restoreProject');
 export const purgeProject: Fn<[name: string, o?: W]> = act('purgeProject');
-export const release: Fn<[version: 1 | 2 | 3]> = act('release'); // the chain goes on with last year's engine or this year's
+export const release: Fn<[version: 1 | 2]> = act('release'); // the chain goes on with last year's engine or this year's (harness/releases.ts)
 export const open: Fn<[name: string]> = act('open'); // the chain continues in an existing project (a handle taken now)
 export const forgetFreed: Fn<[keys: string[]]> = act('forgetFreed');
 export const upload: Fn<[table: string, id: string, fileId: string, info?: object, o?: W]> = act('upload');
@@ -267,7 +267,7 @@ for (const k of ['revision', 'times', 'diffSummary']) {
   UNMODELLED.add(k);
 }
 
-// The members of a File@3 that its upload fills (blank before it, also after an upgrade).
+// The members of a file that its upload fills (blank before it).
 export const blankFile = { size: 0, mimeType: '', hash: '', fileName: '', width: 0, height: 0 };
 
 // Audit (literal only, compared in the adapter): the writer of a row at a point (an actor's id, 'unknown',

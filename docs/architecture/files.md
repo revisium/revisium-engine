@@ -1,8 +1,8 @@
 # Files
 
 A file field holds a file's description, not its bytes: the host stores the bytes, and the files plugin keeps track of
-which files are uploaded and which projects hold them. A new file is `pending` until the host calls `upload`, and a
-commit that would publish a pending file is refused. The plugin is a demo of the plugin contract: it never sees bytes.
+which files are uploaded and which projects hold them. A new file is `pending` until the host calls `upload`; pending is
+a normal state, which a commit publishes as it is. The plugin is a demo of the plugin contract: it never sees bytes.
 
 Back to [How the engine works](../ARCHITECTURE.md). The contract it is built on: [plugins.md](plugins.md). Methods and
 refusals: [API reference §13](../API.md#13-files) and [§16](../API.md#requests-and-files).
@@ -25,7 +25,7 @@ await shop.createTable('main', 'products', {
 await shop.put('main', 'products', 'lamp', { title: 'Lamp', cover: { fileId: 'f-1' } });
 await shop.get(draft, 'products', 'lamp');
 // cover: { fileId: 'f-1', status: 'pending', url: '', size: 0, mimeType: '', hash: '', fileName: '', width: 0, height: 0 }
-await shop.commit('main'); // refused: upload_pending, subjects [{ table: 'products', id: 'lamp' }]
+await shop.commit('main'); // Head shows the cover pending
 
 await shop.upload('main', 'products', 'lamp', 'f-1',
   { size: 48211, mimeType: 'image/png', hash: 'sha256:ab12', fileName: 'lamp.png', width: 640, height: 480 });
@@ -56,14 +56,15 @@ beside `$ref` only `title` and `description` are allowed. The stored value is an
 | `url` | the plugin: `""` while pending, `/files/<fileId>` once uploaded |
 | `size`, `mimeType`, `hash`, `fileName`, `width`, `height` | `upload`, from what the host reports |
 
-Every member but `fileId` belongs to the plugin. A value the client sends for one of them is not kept.
+Every member but `fileId` belongs to the plugin. A value the client sends for one of them, or for any other name, is
+not kept.
 
 ## Pending and upload
 
 - **A write.** Before validation, the plugin looks at every file of each row. A file that a stored version of the same
   row (same table and row id, on any branch) already had keeps that version's members; an uploaded version wins over a
-  pending one. Any other file becomes `pending` with blank members. A file another row uploaded does not count: in a new
-  row it is pending.
+  pending one; the file is that version's value, nothing of what the client sent. Any other file becomes `pending` with
+  blank members. A file another row uploaded does not count: in a new row it is pending.
 - **`upload(branch, table, id, fileId, info?, { expect? })`** marks the file `uploaded` in the Draft row and sets its
   url. Its members come from `info`; a member `info` lacks gets `0`, `""`, or for `hash` the text `sha1:<fileId>`. It
   is a row write through the engine's write path, so it is validated, can carry `expect`, and moves the row's
@@ -74,9 +75,8 @@ Every member but `fileId` belongs to the plugin. A value the client sends for on
 - **No replaced bytes.** Old revisions name a file by its id, so an uploaded file's bytes never change. An upload of a
   held key again, in the same row or another, goes through only with the same hash and size; other bytes are
   `exists`, as a taken file key. To replace a file, write a new file value (a new `fileId`) and upload that.
-- **Commit.** A commit, full or partial, is refused with `upload_pending` while a version it would publish holds a
-  pending file. `subjects` names the rows (the first ones, [Limits](../API.md#limits)). The rest of the Draft does not matter: a partial commit of an
-  uploaded row goes through while another row is pending.
+- **Commit.** A commit, full or partial, publishes a pending file as it is: pending is a normal state. A later upload
+  and commit publish it uploaded.
 
 ## Holds
 
@@ -120,27 +120,15 @@ stays `uploaded`, and the new project holds it too. Any other file arrives `pend
 `url: ""`; the host fetches the bytes and calls `upload`, which must report the described hash and size. Details:
 [EXPORT.md](../EXPORT.md#how-files-travel).
 
-## File versions
+## The File document
 
-`builtin:File` is a built-in document with a version. The data it stores changed shape twice:
-
-| Version | Members | Plugin |
-|---|---|---|
-| 1 | `fileId`, `status`, `url` | `filesPlugin(1)` |
-| 2 | + `size`, `mimeType`, `hash` | `filesPlugin(2)` |
-| 3 | + `fileName`, `width`, `height` (`0` for a file that is not an image) | `files`, which is `filesPlugin(3)` |
-
-- A new project is seeded with the version of the plugin the engine runs. The member nodes carry fixed `x-id`s, so an
-  upgrade derives its schema steps from them.
-- An engine with a newer plugin refuses a row write into a table that uses an older `File` with `upgrade_required`, a
-  merge's rows included, until `upgrade(branch)`. That migration keeps each file's members and adds the new ones blank.
-  Version 1 goes to 3 in one upgrade.
-- `filesPlugin(1)` and `filesPlugin(2)` exist to run a database written by an older release.
+`builtin:File` is a built-in document with one version. A new project is seeded with it. Its member nodes carry fixed
+`x-id`s, so a later version could derive its upgrade from them ([schemas](schemas.md#definitions-and-built-ins)).
 
 ## Guarantees
 
 - A file is pending until uploaded: no write the client sends makes it `uploaded`.
-- A commit, whole or selected, waits for the files it shows: no committed revision holds a pending file.
+- A commit, whole or selected, publishes a pending file as pending; an upload never changes a committed revision.
 - Receipts are kept: a project's uploaded file keeps its status and members after a squash removed every version that
   showed it.
 - Branch delete, restore and purge keep a project's holds; a project purge ends them.

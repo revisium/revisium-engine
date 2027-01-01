@@ -381,7 +381,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/plugin-reads/reads.ts `reads`: the typed reads at a point (ctx.store), composed of rows.ts (by id, by uid, by
                        value, referring), names.ts (absent, names, lastNames, UUID), referrers.ts (counts, the
                        referrers page), removed.ts (the referrers of removed rows, one statement), history.ts
-                       (everHeld, writtenMatching); holds.ts: a field holds a value, as its index matches
+                       (everHeld); holds.ts: a field holds a value, as its index matches
     rows/              row writes: the one write path, the rows a client writes, a patch, many rows, the bulk job
                        kinds; entry index.ts (re-exports only)
       types.ts         Uses (the parts a row write takes), Tables (a table by name, as a pass needs it), `LIST`
@@ -530,8 +530,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       take-selection.ts what a selection takes: whole versions, fields, tables, what goes along, the versions read
       refusals.ts      what the base knows a selection needs before a write (`incomplete_selection`)
       fields.ts        rows built from selected fields, prepared and validated
-      landing-checks.ts the checks where the change lands: ids held twice, unresolved `$ref`, `checkPartial`,
-                       `beforeCommit`
+      landing-checks.ts the checks where the change lands: ids held twice, unresolved `$ref`, `checkPartial`
       change-sets.ts   change sets: `branch.sets` (name -> items by uid) while the Draft lives
       store/partial.ts partial commit and revert: the versions written at D, the next free revision number,
                        publish/unpublish

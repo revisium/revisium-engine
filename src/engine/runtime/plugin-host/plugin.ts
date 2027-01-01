@@ -44,7 +44,6 @@ export interface Plugin<A extends object = object, R extends object = object> ex
   before?(ctx: PluginCtx, e: Event): Promise<void>;
   after?(ctx: PluginCtx, e: Event): Promise<void>;
   checkPartial?(ctx: PluginCtx, moved: Moved[], other: PluginCtx): Promise<void>;
-  beforeCommit?(ctx: PluginCtx): Promise<void>;
   assets?(nodes: Node[], data: unknown): Asset[];
   project?<R extends Shown>(nodes: Node[], rows: R[]): R[];
   api?(base: PluginBase): A;

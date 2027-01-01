@@ -107,7 +107,7 @@ type `Plugin` is opaque, its members are not part of the public contract.
 |---|---|---|
 | links (`links`, `tableRefs`, `fieldRefs`) | kinds `builtin:Link`, `builtin:LinkPair`, `builtin:TableRef`, `builtin:FieldRef` | references to rows, tables and fields that follow renames; removal policies; backlinks |
 | formulas | kind `builtin:Formula` | stored computed fields, within a row, inside arrays and across rows through links |
-| files | `builtin:File` | file descriptors, upload state, commit blocked until uploaded (a demo of the contract) |
+| files | `builtin:File` | file descriptors, upload state, which projects hold which files (a demo of the contract) |
 | system | `builtin:createdAt`, ... | read-only fields shown from the row's facts, never stored |
 
 A plugin's public methods (`backlinks`, `upload`, ...) are on the handles of an engine created with it, and in their

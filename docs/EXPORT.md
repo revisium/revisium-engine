@@ -112,8 +112,8 @@ A line of `files.ndjson`:
   the manifest nor the digest.
 - **A file this installation already holds** (same `fileId`, checksum and size) is `uploaded` in the copy, which then
   holds it too. **Any other file** arrives `pending`, with its description kept and `url: ""`: the host fetches it
-  (from `urls` or `blobs/`) and calls `upload` with the described checksum and size. Until then a commit is
-  `upload_pending`. Holds and freed keys: [files.md](architecture/files.md#holds).
+  (from `urls` or `blobs/`) and calls `upload` with the described checksum and size. Until then the file is pending, and a commit
+  publishes it pending. Holds and freed keys: [files.md](architecture/files.md#holds).
 - A fetched file is an edit of its row, so that row's `updatedAt` becomes the time of the upload.
 
 ## What a package holds

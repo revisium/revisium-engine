@@ -222,7 +222,7 @@ values.
 await shop.put('main', 'products', 'p1', { /* ... */ cover: { fileId: 'f-123' } });   // status 'pending'
 await shop.upload('main', 'products', 'p1', 'f-123',
   { size: 48211, mimeType: 'image/png', hash: 'sha256:ab12', fileName: 'cover.png', width: 640, height: 480 });
-await shop.commit('main');                // refused with upload_pending while any published file is pending
+await shop.commit('main');                // a file not uploaded yet is published pending
 ```
 
 **System fields** (`builtin:createdAt`, `updatedAt`, `id`, `version`) are shown on read from the row's facts, never

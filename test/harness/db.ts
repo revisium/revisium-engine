@@ -8,13 +8,13 @@ import create, {
   tableRefs,
   formulas,
   files,
-  filesPlugin,
   system,
   type FilesAdmin,
   type FilesApi,
   type LinksApi,
   type Recorder,
 } from '@revisium/engine';
+import { ratings, type Release } from './releases.ts';
 
 export const DB = process.env.DATABASE_URL ?? 'postgres://postgres:engine@localhost:5480/t1_test';
 export const SIDE = process.env.SIDE_URL ?? DB;
@@ -28,8 +28,14 @@ export async function until(what: string, fn: () => Promise<unknown>, ms = 60_00
   for (const end = Date.now() + ms * SLACK; Date.now() < end; await sleep(10)) if (await fn()) return;
   throw new Error(`timed out waiting: ${what}`);
 }
-// files: 1 or 2 opens the database with an older release (File@1, File@2).
-export type EngineOptions = { worker?: boolean; lease?: number; scanLimit?: number; files?: 1 | 2; audit?: Recorder };
+// release: the engine also runs the test plugin `ratings` of that release (harness/releases.ts).
+export type EngineOptions = {
+  worker?: boolean;
+  lease?: number;
+  scanLimit?: number;
+  release?: Release;
+  audit?: Recorder;
+};
 
 const engines = new Map<string, Promise<Eng>>();
 const sides = new Map<string, pg.Pool>();
@@ -53,7 +59,7 @@ export function engine(url = DB, o: EngineOptions = {}): Promise<Eng> {
       key,
       (async () => {
         await ensureDatabase(url);
-        const plugins = o.files ? PLUGINS.map((x) => (x === files ? filesPlugin(o.files) : x)) : PLUGINS;
+        const plugins = o.release ? [...PLUGINS, ratings(o.release)] : PLUGINS;
         const e: Eng = create(url, plugins, o);
         await e.init();
         return e;

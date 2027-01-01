@@ -112,7 +112,7 @@ branches.
   Draft's own versions on top. A Head read uses `head`; the Draft's versions lie above it.
 - A commit inserts the `rev` row, sets `head` to the Draft number and gives the branch a new Draft number. It copies and
   moves no version. Its total cost can still grow with the Draft: the check that the Draft differs from Head examines
-  every changed candidate when the edits cancel out, and the plugins' `beforeCommit` hooks run first.
+  every changed candidate when the edits cancel out.
 - A full revert sets the Draft number to one below its own, so all the Draft's versions are invisible at once. A
   `revert` job then deletes them.
 - A job builds its result at a generation G above the Draft number D, invisible to Draft readers. Writes made at D

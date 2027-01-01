@@ -156,7 +156,7 @@ export async function engineStep(s: Side, x: Act): Promise<unknown> {
       return { name };
     },
     release: async (version) => {
-      s.e = await engine(DB, version < 3 ? { files: version, worker: false } : {});
+      s.e = await engine(DB, version === 1 ? { release: 1, worker: false } : { release: 2 });
       s.p = await s.e.project(s.current);
       return {};
     },

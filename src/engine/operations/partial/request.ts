@@ -13,7 +13,6 @@ import type { Item } from './selection.ts';
 
 // The parts a partial commit or revert uses; `afterCommit`: what a commit's statement also queues.
 export type Uses = {
-  plugins: Plugin[];
   hooks: Plugin[];
   schemas: Schemas;
   edges: Edges;

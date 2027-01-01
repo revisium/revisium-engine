@@ -17,7 +17,6 @@ export type ErrorCode =
   | 'scan_refused'
   | 'incomplete_selection'
   | 'merge_conflict'
-  | 'upload_pending'
   | 'job_pending'
   | 'stale'
   | 'cancelled'

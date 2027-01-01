@@ -18,7 +18,7 @@ flowchart TD
   features --> store
   jobs["jobs: worker, generations, replay, switch, sweep"] --> store
   store["store: the engine's SQL"] --> pg[("PostgreSQL, schema revisium")]
-  features <-->|"hooks: prepare, before, after, beforeCommit, checkPartial"| plugins["plugins: links, formulas, files, system"]
+  features <-->|"hooks: prepare, before, after, checkPartial"| plugins["plugins: links, formulas, files, system"]
   store -.->|"facts of each call"| audit["audit module (optional)"]
   audit -->|"same transaction, own tables"| pg
 ```
@@ -102,10 +102,9 @@ path then runs the hooks over the rows written ([jobs](architecture/jobs.md)). C
 1. The branch row is locked exclusively, so no write is in flight. The commit is refused while a job that guards the
    Draft runs (`job_pending`), while tables wait for a recompute (`stale`), and when the Draft equals Head
    (`no_changes`): [revisions](architecture/revisions.md#commit).
-2. `beforeCommit`: the files plugin refuses a file not uploaded yet (`upload_pending`).
-3. One statement writes the revision, moves Head to the Draft number, takes a new Draft number and queues the seal:
+2. One statement writes the revision, moves Head to the Draft number, takes a new Draft number and queues the seal:
    [revisions](architecture/revisions.md#commit).
-4. Later, in the background, the seal sets `ended` on the versions the commit superseded, so reads skip them:
+3. Later, in the background, the seal sets `ended` on the versions the commit superseded, so reads skip them:
    [storage](architecture/storage.md#the-seal).
 
 ## The path of one read

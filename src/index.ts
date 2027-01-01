@@ -92,7 +92,7 @@ export type {
 // public contract in 1.0 (no plugins of one's own); a plugin is passed to `create` as it is.
 export { links, tableRefs, fieldRefs, type LinksApi } from './extensions/plugins/links/index.ts';
 export { formulas } from './extensions/plugins/formulas/index.ts';
-export { files, filesPlugin, type FilesAdmin, type FilesApi } from './extensions/plugins/files/index.ts';
+export { files, type FilesAdmin, type FilesApi } from './extensions/plugins/files/index.ts';
 export { system } from './extensions/plugins/system/index.ts';
 export type { Plugin } from './extensions/contract.ts';
 

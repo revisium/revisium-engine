@@ -15,22 +15,20 @@ import type { FilesAdmin } from './files-admin.ts';
 import { FilesProjectApi, type FilesApi } from './files-api.ts';
 import { FilesStorage } from './files-storage.ts';
 import { KnownFiles, type LostFile } from './known-files.ts';
-import { refusePendingUploads } from './pending-uploads.ts';
 import { assetsOf, filesOf, mapFiles, type Row } from './row-files.ts';
 import type { Hold } from './store/holds.ts';
 import { tableNamed } from './table-named.ts';
 
-export class FilesPlugin implements Plugin<FilesApi, FilesAdmin> {
+class FilesPlugin implements Plugin<FilesApi, FilesAdmin> {
   readonly keyword = KEYWORD;
 
   readonly builtins: Record<string, object>;
 
   readonly storage = new FilesStorage();
 
-  private readonly version: FileVersion;
+  private readonly version = new FileVersion();
 
-  constructor(version = 3) {
-    this.version = new FileVersion(version);
+  constructor() {
     this.builtins = { 'builtin:File': this.version.document };
   }
 
@@ -45,10 +43,6 @@ export class FilesPlugin implements Plugin<FilesApi, FilesAdmin> {
     }
 
     e.rows = await this.rowsWithKeptFiles(ctx, e);
-  }
-
-  beforeCommit(ctx: Ctx): Promise<void> {
-    return refusePendingUploads(ctx);
   }
 
   assets(nodes: Node[], data: unknown): Asset[] {
@@ -130,7 +124,7 @@ export class FilesPlugin implements Plugin<FilesApi, FilesAdmin> {
     const stored = known.of(row.id, file.fileId);
 
     if (stored) {
-      return { ...file, ...stored.data };
+      return stored.data;
     }
 
     return this.version.pending(file.fileId).data;
@@ -151,8 +145,4 @@ export class FilesPlugin implements Plugin<FilesApi, FilesAdmin> {
   }
 }
 
-export function filesPlugin(version = 3): Plugin<FilesApi, FilesAdmin> {
-  return new FilesPlugin(version);
-}
-
-export const files = filesPlugin();
+export const files: Plugin<FilesApi, FilesAdmin> = new FilesPlugin();

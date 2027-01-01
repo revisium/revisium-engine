@@ -210,5 +210,5 @@ catch (e) {
 
 Codes: `not_found`, `conflict`, `exists`, `in_use`, `invalid_state`, `too_large`, `invalid_data`, `migration_pending`,
 `upgrade_required`, `cast_failed`, `dangling_ref`, `scan_refused`, `incomplete_selection`, `merge_conflict`,
-`upload_pending`, `job_pending`, `stale`, `cancelled`, `unsupported`, `data_loss`, `forbidden`, `no_changes`. A failed
+`job_pending`, `stale`, `cancelled`, `unsupported`, `data_loss`, `forbidden`, `no_changes`. A failed
 job also reports `internal` for an unexpected error in `job(id).error`.

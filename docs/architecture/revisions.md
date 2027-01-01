@@ -63,7 +63,6 @@ Draft read as before; r3's `parent` is now null, as no kept revision of `main` l
   and owner upkeep do not hold it back.
 - The Draft's changes are net: a row edited and edited back is no change. The check stops at the first real change,
   so it examines every changed candidate only when the edits cancel out.
-- Plugins run `beforeCommit`; the files plugin refuses a file not uploaded (`upload_pending`).
 - One statement inserts the `rev` row with the message, sets `head` to the Draft number and takes a new Draft number.
   It also ends the Draft's change sets and migration, and queues the branch's seal and, with a policy in force, a
   squash run. No version is copied or moved.
@@ -82,7 +81,7 @@ returns a selection to its Head state. The rest of the Draft stays as it was, ve
   seal like any commit.
 - **Revert.** The selected versions are deleted from D. A selected field gets its Head value back in the D version.
 - A row built from fields goes through the plugins' `prepare` and must validate; otherwise the whole row is required
-  (`incomplete_selection`). Plugins check the result with `checkPartial`; a commit also runs `beforeCommit`.
+  (`incomplete_selection`). Plugins check the result with `checkPartial`.
 - **Selection identity.** A table is named by its Draft name, else its Head name; a row by its Draft id, else its Head
   id, so a renamed or removed row is found by its old id. A name or id that is no Draft change is `not_found`.
   A field's `path` is a list of names (`['size', 'width']`); anything else is `invalid_data`, also in a change set and

@@ -105,7 +105,7 @@ const digest = await shop.export(head, '/backups/shop-r12', { filesUrl: 'https:/
 await engine.createProject('shop-copy');                    // import needs a project with no tables, definitions or Draft changes
 const copy = await engine.project('shop-copy');
 await copy.import('main', '/backups/shop-r12', digest);    // into the Draft, all or nothing
-await copy.commit('main');                                  // after the host uploaded pending files
+await copy.commit('main');                                  // a file the host has not fetched yet stays pending
 ```
 
 `apply` brings a release into a project that already has content (schemas migrated, rows replaced or added):

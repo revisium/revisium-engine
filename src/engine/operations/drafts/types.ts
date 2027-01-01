@@ -11,7 +11,6 @@ import type { WritePath } from '../../data/rows/index.ts';
 // The parts a Draft operation uses; `afterCommit`: what a commit's statement also queues; `lease`: the `lease` option.
 export type Uses = {
   db: pg.Pool;
-  plugins: Plugin[];
   hooks: Plugin[];
   schemas: Schemas;
   edges: Edges;

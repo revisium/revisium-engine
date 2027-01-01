@@ -33,10 +33,6 @@ async function commitAll(engine: Uses, q: pg.PoolClient, { s, branch, p }: Locke
     throw new EngineError('no_changes', `the Draft of ${branch} equals its Head`);
   }
 
-  for (const pl of engine.plugins) {
-    await pl.beforeCommit?.(engine.ctxOf(q, p));
-  }
-
   await commitDraft(q, p, engine.afterCommit(p.branch), o.message);
   noted('commit', () => ({ branch: p.branch, rev: p.rev, parent: head.rev }));
   return newest(q, s, branch);

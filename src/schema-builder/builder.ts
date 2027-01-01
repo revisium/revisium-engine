@@ -16,7 +16,7 @@ type Options<V, N extends boolean> = {
 
 type Nullable<V, N extends boolean> = V | (N extends true ? null : never);
 
-// File@3 as read, the files plugin's current release: a write sends `{ fileId }`, the plugin keeps the rest.
+// A file value as read: a write sends `{ fileId }`, the plugin keeps the rest.
 export type File = {
   fileId: string;
   readonly status: 'pending' | 'uploaded';

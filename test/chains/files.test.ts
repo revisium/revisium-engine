@@ -1,5 +1,6 @@
-// Files: a new file is pending until uploaded and holds a commit back (the whole Draft, or a selection that shows it);
-// a write keeps a known file's receipt; a migration carries it; a squash leaves the receipt in the project's hold.
+// Files: a new file is pending until uploaded, and a commit (the whole Draft, or a selection that shows it) publishes it
+// as it is; a write keeps a known file's receipt; a migration carries it; a squash leaves the receipt in the project's
+// hold.
 // Across projects: a key is freed only when its last holder is purged; a freed key refuses a new hold until forgotten;
 // an import shares a file the installation holds with the same description, a failed one holds nothing. Not modelled
 // (the File definition): literals decide.
@@ -40,7 +41,7 @@ const uploaded = (fileId: string, about: object = { hash: `sha1:${fileId}` }) =>
   ...about,
 });
 
-chain('files: pending until uploaded; a commit, whole or selected, waits for the files it shows; receipts are kept', [
+chain('files: pending until uploaded; a commit, whole or selected, publishes a pending file; receipts are kept', [
   table('posts', obj({ title: str, cover: file, gallery: arr(file) })),
   put('posts', 'spring', {
     title: 'Spring',
@@ -49,24 +50,20 @@ chain('files: pending until uploaded; a commit, whole or selected, waits for the
   }),
   see(draft(), 'posts', 'spring', { title: 'Spring', cover: pending('spring-cover'), gallery: [] }),
   put('posts', 'summer', { title: 'Summer', cover: { fileId: 'summer-cover' }, gallery: [{ fileId: 'beach-photo' }] }),
-  refused(
-    'upload_pending',
-    [
-      { table: 'posts', id: 'spring' },
-      { table: 'posts', id: 'summer' },
-    ],
-    commit(),
-  ),
+  commit({ label: 'with-pending' }),
+  see(rev('with-pending'), 'posts', 'summer', {
+    title: 'Summer',
+    cover: pending('summer-cover'),
+    gallery: [pending('beach-photo')],
+  }),
   refused('not_found', undefined, upload('posts', 'spring', 'missing-file')),
   upload('posts', 'spring', 'spring-cover'),
   as({ request: 'summer-cover-upload' }, upload('posts', 'summer', 'summer-cover')),
-  refused('upload_pending', [{ table: 'posts', id: 'summer' }], commit()),
   upload('posts', 'summer', 'beach-photo'),
   commit({ label: 'published' }),
   put('posts', 'spring', { title: 'Spring!', cover: pending('spring-cover'), gallery: [] }),
   see(draft(), 'posts', 'spring', { title: 'Spring!', cover: uploaded('spring-cover'), gallery: [] }),
   put('posts', 'summer', { title: 'Summer!', cover: { fileId: 'autumn-cover' }, gallery: [uploaded('beach-photo')] }),
-  refused('upload_pending', [{ table: 'posts', id: 'summer' }], commit({ select: [{ table: 'posts', id: 'summer' }] })),
   as({ request: 'summer-cover-upload' }, upload('posts', 'summer', 'summer-cover')), // a replay: the cover is gone
   commit({ select: [{ table: 'posts', id: 'spring' }] }),
   commit({ select: [{ table: 'posts', id: 'summer', path: ['title'] }] }),
@@ -75,7 +72,12 @@ chain('files: pending until uploaded; a commit, whole or selected, waits for the
     cover: uploaded('summer-cover'),
     gallery: [uploaded('beach-photo')],
   }),
-  refused('upload_pending', undefined, commit({ select: [{ table: 'posts', id: 'summer', path: ['cover'] }] })),
+  commit({ select: [{ table: 'posts', id: 'summer', path: ['cover'] }] }),
+  see(head(), 'posts', 'summer', {
+    title: 'Summer!',
+    cover: pending('autumn-cover'),
+    gallery: [uploaded('beach-photo')],
+  }),
   upload('posts', 'summer', 'autumn-cover', { size: 1, mimeType: 'image/png', hash: 'autumn' }),
   migrate([{ op: 'move', table: 'posts', path: ['cover'], to: ['image'] }]),
   see(draft(), 'posts', 'summer', {
@@ -142,7 +144,7 @@ chain('files across projects: holds, freed keys, and what an import shares', [
   project('late-copy'),
   importFrom('first-shop-package'),
   see(draft(), 'photos', 'sunset', { title: 'Sunset', photo: pending(sunsetPhoto, sunsetFile) }),
-  refused('upload_pending', undefined, commit()),
+  commit(),
   refused('exists', undefined, upload('photos', 'sunset', sunsetPhoto, sunsetFile)),
   forgetFreed([sunsetPhoto]),
   refused('exists', undefined, upload('photos', 'sunset', sunsetPhoto, { ...sunsetFile, hash: 'sha256:bb' })),
@@ -152,16 +154,50 @@ chain('files across projects: holds, freed keys, and what an import shares', [
 ]);
 
 // Regression and feature tests (counted apart): files of other rows and usage, to the end of the file.
-// Another row's uploaded file does not count: a new row naming it holds it pending, and its commit waits.
-chain('files: a new row naming a file another row uploaded holds it pending; its commit is upload_pending', [
+// Another row's uploaded file does not count: a new row naming it holds it pending, and its commit publishes it pending.
+chain('files: a new row naming a file another row uploaded holds it pending; its commit publishes it pending', [
   table('posts', obj({ title: str, cover: file })),
   put('posts', 'spring', { title: 'Spring', cover: { fileId: 'shared-cover' } }),
   upload('posts', 'spring', 'shared-cover'),
   commit(),
   put('posts', 'summer', { title: 'Summer', cover: { fileId: 'shared-cover' } }),
   see(draft(), 'posts', 'summer', { title: 'Summer', cover: pending('shared-cover') }),
-  refused('upload_pending', [{ table: 'posts', id: 'summer' }], commit()),
+  commit(),
+  see(head(), 'posts', 'summer', { title: 'Summer', cover: pending('shared-cover') }),
 ]);
+
+// An upload names the file and sizes an image from what the host reports; a file that is not an image has width and
+// height 0. What the client sends beside `fileId` is not kept, for a new file or a known one (a known file was the
+// client's value with the stored members over it, so a key outside the document stayed and the write was refused).
+const harbourInfo = { size: 7, mimeType: 'image/png', hash: 'sha256:harbour', fileName: 'harbour.png', width: 640 };
+const notesInfo = { size: 3, mimeType: 'application/pdf', hash: 'sha256:notes', fileName: 'notes.pdf' };
+chain(
+  'files: an upload fills the members from what the host reports; what the client sends beside fileId is not kept',
+  [
+    table('photos', obj({ title: str, photo: file })),
+    put('photos', 'harbour', { title: 'Harbour', photo: { fileId: 'harbour-photo', fileName: 'mine.png', width: 9 } }),
+    see(draft(), 'photos', 'harbour', { title: 'Harbour', photo: pending('harbour-photo') }),
+    upload('photos', 'harbour', 'harbour-photo', { ...harbourInfo, height: 480 }),
+    see(draft(), 'photos', 'harbour', {
+      title: 'Harbour',
+      photo: uploaded('harbour-photo', { ...harbourInfo, height: 480 }),
+    }),
+    put('photos', 'harbour', {
+      title: 'Harbour!',
+      photo: { fileId: 'harbour-photo', fileName: 'mine.png', width: 9, caption: 'mine' },
+    }),
+    see(draft(), 'photos', 'harbour', {
+      title: 'Harbour!',
+      photo: uploaded('harbour-photo', { ...harbourInfo, height: 480 }),
+    }),
+    put('photos', 'notes', { title: 'Notes', photo: { fileId: 'notes-pdf' } }),
+    upload('photos', 'notes', 'notes-pdf', notesInfo),
+    see(draft(), 'photos', 'notes', {
+      title: 'Notes',
+      photo: uploaded('notes-pdf', { ...notesInfo, width: 0, height: 0 }),
+    }),
+  ],
+);
 
 // Usage (the holds are in the files plugin's own tables): usage counts each key a project holds
 // once, with the size its upload was told; a pending file counts nothing; a shared file counts in each project. A

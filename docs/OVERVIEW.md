@@ -131,21 +131,21 @@ actor's id can be erased from every record. Without the module the engine notes 
  │ api        handles, admission hook, request ids (idempotency)    │
  ├──────────────────────────────────────────────────────────────────┤
  │ features   rows (one write path) · schema · migration · draft    │
- │            (commit, revert, change sets) · refs · derive · read   │
+ │            (commit, revert, change sets) · refs · recompute · read│
  │            merge · compare/history · export/import · retention   │──► plugins (keyword hooks)
  ├──────────────────────────────────────────────────────────────────┤
  │ jobs       worker loop, generations, replay, switch, sweep       │
  ├──────────────────────────────────────────────────────────────────┤
  │ store      the only SQL: versions, queries, locks, jobs, history │
  └───▲──────────────────────────────────────────────────────────────┘
-     │  contract (types only) and kit (pure functions): leaves every layer and plugin may import
+     │  contract (types only) and row-data (pure functions): leaves every layer and plugin may import
  PostgreSQL (one schema; no extensions)
 ```
 
 Imports go only downward: `api → features → jobs → store`. `jobs` never imports a feature (features register their
-job kinds). `contract` holds the public types and the plugin contract; `kit` holds pure functions on data and schema
-trees. One plugin-facing facility still lives in the base: the system-field keyword `x-sys`, which reads, queries and
-indexes understand.
+job kinds). `contract` holds the public types and the plugin contract; `row-data` and `schema-model` hold pure functions
+on row data and schema trees. One plugin-facing facility still lives in the base: the system-field keyword `x-sys`,
+which reads, queries and indexes understand.
 
 ## Guarantees in one place
 

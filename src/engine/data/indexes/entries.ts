@@ -7,7 +7,7 @@ import {
   type Node,
   columnOf,
 } from '../../foundation/schema-model/index.ts';
-import { isTime, timeKey, type Key, type KeyType } from '../../versioning/keys/index.ts';
+import { isTime, timeKey, type Key, type KeyType } from '../../versioning/field-sql/index.ts';
 import type { Edges } from '../refs/index.ts';
 
 /**

@@ -4,7 +4,7 @@ import type { Stored } from '../../../foundation/db/index.ts';
 import { EngineError } from '../../../foundation/types/index.ts';
 import { kindOf } from '../../../data/tables/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
-import { row, type Planning, type Steps } from './planning.ts';
+import { row, type Planning, type Steps } from './state.ts';
 
 type Definitions = { steps: [string, Steps][]; refs: Refs };
 

@@ -1,7 +1,7 @@
 import type { ApplyResult } from '../../../foundation/types/index.ts';
 import type { Pass } from '../../../runtime/jobs/index.ts';
 import type { Target } from '../../migrations/index.ts';
-import { pieces } from './package.ts';
+import { pieces } from './read-package.ts';
 import type { Args, Manifest, Matched, TableSets, Written } from './types.ts';
 
 export const NONE = { added: 0, adopted: 0, changed: 0, removed: 0 }; // a table's row counts before any

@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import type { InDraft } from '../../runtime/draft-guard/index.ts';
+import type { InDraft } from '../../runtime/draft-states/index.ts';
 import type { Ctx, Event } from '../../runtime/plugin-host/index.ts';
 import type { Schemas } from './schemas/schemas.ts';
 

@@ -2,7 +2,7 @@ import sql from 'sql-template-tag';
 import { page, walked, type Group } from '../../../runtime/generations/index.ts';
 import { BULK_ON, FOREVER_SQL, headOf } from '../../../versioning/versions/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
-import { noted } from '../../../versioning/calls/index.ts';
+import { noted } from '../../../versioning/call-context/index.ts';
 
 // The deciding step, under the project lock and the branch row: of these revisions, those still unprotected (Head, a pin, a
 // fork or merge point may have come meanwhile) and below the floor are removed; returns them (oldest first) and the groups

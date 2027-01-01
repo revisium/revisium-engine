@@ -1,7 +1,7 @@
 import { EngineError, type NewProject } from '../../foundation/types/index.ts';
 import type { Q, Scope } from '../../foundation/db/index.ts';
 import { identify } from '../../foundation/schema-model/index.ts';
-import { writeTransaction, noted, pending } from '../../versioning/calls/index.ts';
+import { writeTransaction, noted, pending } from '../../versioning/call-context/index.ts';
 import {
   commitDraft,
   insertProject,
@@ -13,7 +13,7 @@ import {
 import { afterCommit, projectRetention } from '../../operations/retention/index.ts';
 import { BUILTIN, addDefinition, addTable, writeCatalog, type Schemas } from '../../data/tables/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
-import type { Core } from '../parts/compose.ts';
+import type { Core } from '../compose/compose.ts';
 import { DEFAULT, scoped } from './project.ts';
 
 // The first revision of a project holds the built-ins of the engine's plugins: a revert never takes them.

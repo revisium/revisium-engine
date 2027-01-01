@@ -1,6 +1,6 @@
 import { EngineError } from '../../../foundation/types/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
-import { valuePath } from '../../../versioning/keys/index.ts';
+import { valuePath } from '../../../versioning/field-sql/index.ts';
 import { FIELDS, TABLES, uidOf } from '../addresses.ts';
 import type { Edge } from '../edges.ts';
 

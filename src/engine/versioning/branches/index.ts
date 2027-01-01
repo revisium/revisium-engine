@@ -1,7 +1,7 @@
 export { alive } from './projects.ts';
 export { branchInfo, branches, projects } from './listing.ts';
 export { revisionOf, revisions } from './revisions.ts';
-export { revisionBefore } from './cursor.ts';
+export { revisionBefore } from './revision-cursor.ts';
 export { isAncestorPoint } from './store/revisions.ts';
 export { lockDraft, sourcePoint } from './locks.ts';
 export { LONG, SHORT, fence, lockBranch } from './store/locks.ts';

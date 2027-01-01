@@ -1,8 +1,8 @@
 import { writeCatalog, type Schemas } from '../../../data/tables/index.ts';
 import type { Node } from '../../../foundation/schema-model/index.ts';
-import type { Write } from '../plan/planning.ts';
+import type { Write } from '../plan/state.ts';
 import { moveRows } from './moves.ts';
-import { persistStep, type Table, type Writing } from './writing.ts';
+import { persistStep, type Table, type Writing } from './state.ts';
 
 // The catalog writes: renames and removals, then the puts (a changed schema of an existing table or definition is the
 // Draft's one migration) and a schema event for each table put. Returns the tables of the Draft after them.

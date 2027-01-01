@@ -1,10 +1,10 @@
 import { EngineError, type Op, type SchemaPatch } from '../../../foundation/types/index.ts';
 import { atNode, ordered } from '../../../foundation/schema-model/index.ts';
-import { noted } from '../../../versioning/calls/index.ts';
+import { noted } from '../../../versioning/call-context/index.ts';
 import type { Ctx, Enqueue } from '../../../runtime/plugin-host/index.ts';
 import { BUILTIN, catalog } from '../../../data/tables/index.ts';
-import { planChange, type Args } from '../front/front.ts';
-import type { RefsOf } from '../front/plan.ts';
+import { planChange, type Args } from '../save-plan/change.ts';
+import type { RefsOf } from '../save-plan/plan.ts';
 
 // Nothing to change: no job.
 export async function migrationToEnqueue(refsOf: RefsOf, ctx: Ctx, args: Args): Promise<Enqueue | undefined> {

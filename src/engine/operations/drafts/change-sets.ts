@@ -1,13 +1,13 @@
-// Change sets (partial changesets.ts): written under the exclusive branch lock (one row, one set), published or dropped
+// Change sets (partial change-sets.ts): written under the exclusive branch lock (one row, one set), published or dropped
 // as a part of the Draft.
 import { EngineError, type Revision, type Select } from '../../foundation/types/index.ts';
 import { snapshot } from '../../foundation/db/index.ts';
-import { admit, admittedExclusively, type Guarded } from '../../runtime/draft-guard/index.ts';
-import { drafted, writeTransaction } from '../../versioning/calls/index.ts';
+import { admit, admittedExclusively, type Guarded } from '../../runtime/draft-states/index.ts';
+import { drafted, writeTransaction } from '../../versioning/call-context/index.ts';
 import { lockDraft } from '../../versioning/branches/index.ts';
 import { tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { changeSets } from '../partial/index.ts';
-import { part, revertPart, type PartRequest } from './part.ts';
+import { part, revertPart, type PartRequest } from './commit-or-revert-part.ts';
 import type { Handle } from './types.ts';
 
 type Sets = Awaited<ReturnType<typeof changeSets>>;

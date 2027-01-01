@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import type { LogEntry, LogOp, Op } from '../../../foundation/types/index.ts';
-import { EMPTY } from '../../../foundation/kit/index.ts';
+import { EMPTY } from '../../../foundation/row-data/index.ts';
 import { ID, nodes, type Node, projected } from '../../../foundation/schema-model/index.ts';
 import type { Point, Q, Stored } from '../../../foundation/db/index.ts';
 import type { Job, Pass, Plan } from '../../../runtime/jobs/index.ts';
@@ -9,8 +9,8 @@ import { catalog, kindOf, writeCatalog, type Schemas } from '../../../data/table
 import { catalogRowWithLog } from '../../../versioning/versions/index.ts';
 import { convert, type Edges } from '../../../data/refs/index.ts';
 import type { WritePath } from '../../../data/rows/index.ts';
-import { planChange } from '../front/front.ts';
-import type { Target } from '../front/plan.ts';
+import { planChange } from '../save-plan/change.ts';
+import type { Target } from '../save-plan/plan.ts';
 import { schemaEvents } from './events.ts';
 import { markers } from './markers.ts';
 import { emptyCounts } from './report.ts';

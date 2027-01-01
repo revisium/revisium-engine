@@ -2,8 +2,8 @@ import { isDeepStrictEqual as same } from 'node:util';
 import { EngineError } from '../../../foundation/types/index.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG, taken, uidsById } from '../../../versioning/versions/index.ts';
-import type { Changed, Write } from '../plan/planning.ts';
-import type { Table, Writing } from './writing.ts';
+import type { Changed, Write } from '../plan/state.ts';
+import type { Table, Writing } from './state.ts';
 
 // An id another row holds here and does not leave in this merge (both sides created a row or table with one name,
 // independently): a conflict, before any write.

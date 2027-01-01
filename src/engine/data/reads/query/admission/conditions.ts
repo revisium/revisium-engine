@@ -1,6 +1,6 @@
 import { parseJsonPath } from '@revisium/prisma-pg-json';
 import { format } from '../../../../foundation/schema-model/index.ts';
-import { TIMES, timeKey } from '../../../../versioning/keys/index.ts';
+import { TIMES, timeKey } from '../../../../versioning/field-sql/index.ts';
 
 export type Cond = Record<string, any> & { path: string };
 

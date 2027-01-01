@@ -6,7 +6,7 @@ import { projectOf } from '../../../versioning/branches/index.ts';
 import { BUILTIN, catalog, kindOf } from '../../../data/tables/index.ts';
 import type { Migrating, Target } from '../../migrations/index.ts';
 import { builtins, checked, match } from './catalog.ts';
-import { complete, manifest, partOf, pieces, read } from './package.ts';
+import { complete, manifest, partOf, pieces, read } from './read-package.ts';
 import { NONE, passesOf, reportPlan } from './plan.ts';
 import { stageCatalog } from './staging.ts';
 import type { Args, Matched, TableSets } from './types.ts';

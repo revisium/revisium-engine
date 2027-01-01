@@ -1,10 +1,10 @@
 import type { Point, Q } from '../../foundation/db/index.ts';
-import type { InDraft } from '../../runtime/draft-guard/index.ts';
+import type { InDraft } from '../../runtime/draft-states/index.ts';
 import type { Work } from '../../runtime/jobs/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Edges } from '../refs/index.ts';
 import type { Schemas } from '../tables/index.ts';
-import type { WritePath } from './path/path.ts';
+import type { WritePath } from './write-path/path.ts';
 
 // The parts of an engine the row writes use.
 export type Uses = {

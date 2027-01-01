@@ -1,6 +1,6 @@
-import { plain } from '../kit/index.ts';
+import { plain } from '../row-data/index.ts';
 import { ORDER, WITH, isRef, listedOrder } from './keywords.ts';
-import { kids } from './kids.ts';
+import { kids } from './children.ts';
 import type { Refs } from './types.ts';
 import { effective, nodes } from './walk.ts';
 

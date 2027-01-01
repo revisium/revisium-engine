@@ -1,9 +1,9 @@
 import type { Path } from '../../foundation/types/index.ts';
 import { EngineError } from '../../foundation/types/index.ts';
-import { graft } from '../../foundation/kit/index.ts';
+import { graft } from '../../foundation/row-data/index.ts';
 import type { Put } from '../../foundation/db/index.ts';
-import type { Change, Drafted, Rows, Run, Uses } from './run.ts';
-import type { Taken } from './taken.ts';
+import type { Change, Drafted, Rows, Run, Uses } from './request.ts';
+import type { Taken } from './take-selection.ts';
 import type { Writes } from './store/partial.ts';
 
 // A row built from fields: `from`'s selected fields grafted onto the `to` row, prepared by its compiled table.

@@ -7,7 +7,7 @@ import { BUILTIN, type Schemas } from '../../../data/tables/index.ts';
 import { UUID } from '../../../data/reads/index.ts';
 import { lineKind } from '../format.ts';
 import { everInLineage } from '../store/load.ts';
-import { invalid } from './package.ts';
+import { invalid } from './read-package.ts';
 import type { Line, Matched } from './types.ts';
 
 // The uid a package's uid takes in project `project`.

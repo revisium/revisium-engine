@@ -14,7 +14,7 @@ What the engine is: [OVERVIEW.md](OVERVIEW.md). Tasks with code: [GUIDE.md](GUID
 flowchart TD
   host["host service"] -->|"create(url, plugins, options)"| api
   api["api: handles, the host's admit hook, request ids"] --> features
-  features["features: rows, schema, migration, draft, refs, derive, read, merge, export, retention"] --> jobs
+  features["features: rows, schema, migration, draft, refs, recompute, read, merge, export, retention"] --> jobs
   features --> store
   jobs["jobs: worker, generations, replay, switch, sweep"] --> store
   store["store: the engine's SQL"] --> pg[("PostgreSQL, schema revisium")]

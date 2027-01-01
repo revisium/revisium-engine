@@ -2,7 +2,7 @@
 // builds, so that a build, which may wait minutes for older snapshots, holds back no other job. All state is in the job
 // row.
 import type pg from 'pg';
-import type { CallRecorder, Upkeep } from '../../versioning/calls/index.ts';
+import type { CallRecorder, Upkeep } from '../../versioning/call-context/index.ts';
 import type { JobHandlers } from './types.ts';
 import { pick, pickBuild } from './store/worker.ts';
 import { attemptJob } from './attempt.ts';

@@ -1,12 +1,12 @@
 import type pg from 'pg';
 import type { Operation, Select, Wait } from '../../foundation/types/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
-import { admittedExclusively } from '../../runtime/draft-guard/index.ts';
-import { noted, writeTransaction } from '../../versioning/calls/index.ts';
+import { admittedExclusively } from '../../runtime/draft-states/index.ts';
+import { noted, writeTransaction } from '../../versioning/call-context/index.ts';
 import { revertJob } from '../../runtime/jobs/index.ts';
 import { tablesWrittenInDraft } from '../../data/indexes/index.ts';
 import { LONG, fence, forgetDraft, revertDraft } from '../../versioning/branches/index.ts';
-import { part, revertPart } from './part.ts';
+import { part, revertPart } from './commit-or-revert-part.ts';
 import type { Handle } from './types.ts';
 
 // Detaches the Draft's versions (rows, schemas, migration, unfinished jobs) at once; a job deletes them, waited for. A

@@ -1,5 +1,5 @@
 import type { Path } from '../../foundation/types/index.ts';
-import { get, map, underPattern } from '../../foundation/kit/index.ts';
+import { get, map, underPattern } from '../../foundation/row-data/index.ts';
 import { fields, type Node } from '../../foundation/schema-model/index.ts';
 import type { Ctx, Plugin } from '../../runtime/plugin-host/index.ts';
 import { FIELDS, TABLES } from './addresses.ts';

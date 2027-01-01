@@ -3,7 +3,7 @@ import type { Q } from '../../../foundation/db/index.ts';
 import { castFailed } from '../../../runtime/generations/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { placeDefinitions } from './definitions.ts';
-import type { Changed, Planning, Rules, Sides, Write } from './planning.ts';
+import type { Changed, Planning, Rules, Sides, Write } from './state.ts';
 import { startPlanning } from './reading.ts';
 import { replaySteps } from './replay.ts';
 import { mergeChange } from './row.ts';

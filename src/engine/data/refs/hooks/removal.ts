@@ -1,10 +1,10 @@
 import type { Backlink } from '../../../foundation/types/index.ts';
-import { seq } from '../../../foundation/kit/index.ts';
+import { seq } from '../lists.ts';
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Edge } from '../edges.ts';
-import { PAGE, REPAIRS } from '../cap.ts';
+import { PAGE, REPAIRS } from '../removal/limits.ts';
 import { linkedRefusal, tooManyRepairs } from '../refusals.ts';
-import { heldIn, writeRepaired } from '../repaired.ts';
+import { heldIn, writeRepaired } from '../removal/write-repaired.ts';
 import type { Hooks, Removal, Removals } from './types.ts';
 
 type Uses = Pick<Hooks, 'edges' | 'write' | 'removals'>;

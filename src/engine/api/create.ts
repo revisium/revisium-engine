@@ -10,10 +10,10 @@ import {
 } from '../runtime/plugin-host/index.ts';
 import { Worker, control } from '../runtime/jobs/index.ts';
 import { generationHandler } from '../runtime/generations/index.ts';
-import { writeTransaction } from '../versioning/calls/index.ts';
-import { jobHandlers, jobKinds } from './jobs.ts';
+import { writeTransaction } from '../versioning/call-context/index.ts';
+import { jobHandlers, jobKinds } from './job-kinds.ts';
 import { lifecycle } from './lifecycle.ts';
-import { compose } from './parts/compose.ts';
+import { compose } from './compose/compose.ts';
 import { admin } from './handles/admin.ts';
 import { DEFAULT, scoped } from './handles/project.ts';
 

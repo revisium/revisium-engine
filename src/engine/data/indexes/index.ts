@@ -15,3 +15,4 @@ export {
 } from './store/registry.ts';
 export { dropOrphanIndex, dropOrphanIndexes, dropOrphanIndexesInCall } from './drops.ts';
 export { tablesWrittenInDraft } from './store/catalog.ts';
+export { tables as indexTables } from './store/tables.ts';

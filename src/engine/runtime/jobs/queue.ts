@@ -1,5 +1,5 @@
 import type { Q } from '../../foundation/db/index.ts';
-import { calls, noted } from '../../versioning/calls/index.ts';
+import { calls, noted } from '../../versioning/call-context/index.ts';
 import type { Enqueue } from './types.ts';
 import { insertJob, pruneFinished, quietKeyed } from './store/queue.ts';
 

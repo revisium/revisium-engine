@@ -1,0 +1,37 @@
+import type { Ctx } from '../../../runtime/plugin-host/index.ts';
+import { REPAIRS } from './limits.ts';
+import type { Edges } from '../edges.ts';
+import type { Write } from '../hooks/types.ts';
+import { linkedRefusal, tooManyRepairs } from '../refusals.ts';
+import { writeHolders, type Gone } from './write-job-holders.ts';
+
+// Rows of table `name` removed by a job (`gone`, a statement of their uids), checked and repaired as one removal:
+// restrict refuses `in_use`, more rows to repair than the cap (`repaired` before, by uid, included) `too_large`; else
+// each referring row is written once, against all of them. Returns the uids of the rows written so far.
+export async function refuseOrRepairRemoved(
+  uses: { edges: Edges; write: Write },
+  ctx: Ctx,
+  removed: { name: string; gone: Gone },
+  repaired: string[],
+): Promise<string[]> {
+  const es = await uses.edges.into(ctx, removed.name);
+  if (!es.length) {
+    return repaired;
+  }
+  const found = await ctx.store.removedReferrers(removed.gone.sql, {
+    repairing: es.filter((f) => f.on !== 'restrict'),
+    restricting: es.filter((f) => f.on === 'restrict'),
+    repaired,
+    cap: REPAIRS,
+  });
+  const removal = { table: removed.name, id: found.first! };
+  if (found.subjects.length) {
+    throw linkedRefusal(removal, found.subjects);
+  }
+  if (found.rows > REPAIRS) {
+    throw tooManyRepairs(removal, found.rows);
+  }
+  const written = await writeHolders(uses.write, ctx, found.holders, { es, gone: removed.gone });
+
+  return [...new Set([...repaired, ...written])];
+}

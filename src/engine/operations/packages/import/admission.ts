@@ -2,7 +2,7 @@ import { EngineError } from '../../../foundation/types/index.ts';
 import type { Ctx, Enqueue } from '../../../runtime/plugin-host/index.ts';
 import { draftEdited } from '../../../versioning/branches/index.ts';
 import { BUILTIN, catalog } from '../../../data/tables/index.ts';
-import { manifest } from './package.ts';
+import { manifest } from './read-package.ts';
 import type { Args } from './types.ts';
 
 // In the enqueue transaction (the branch locked exclusively): the manifest, the target's state, the options.

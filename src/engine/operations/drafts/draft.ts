@@ -1,5 +1,5 @@
 import { point, snapshot } from '../../foundation/db/index.ts';
-import { draftVersion } from '../../versioning/calls/index.ts';
+import { draftVersion } from '../../versioning/call-context/index.ts';
 import { hasChanges } from '../../versioning/versions/index.ts';
 import type { Handle } from './types.ts';
 

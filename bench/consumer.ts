@@ -252,10 +252,10 @@ const SHIPPED = [
   'dist/index.js',
   'dist/index.d.ts',
   'dist/engine/foundation/types/index.d.ts',
-  'dist/engine/foundation/db/store/schema.sql', // the base's DDL, read at run time
+  'dist/engine/data/indexes/store/tables.sql', // the base's DDL, read at run time
   'dist/engine/foundation/db/store/tables.sql',
   'dist/engine/foundation/db/store/schema.js',
-  'dist/engine/versioning/calls/store/tables.sql',
+  'dist/engine/versioning/call-context/store/tables.sql',
   'dist/engine/versioning/versions/store/tables.sql',
   'dist/engine/versioning/branches/store/tables.sql',
   'dist/extensions/contract.js',

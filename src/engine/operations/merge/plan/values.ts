@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
-import { plain } from '../../../foundation/kit/index.ts';
-import type { V } from './planning.ts';
+import { plain } from '../../../foundation/row-data/index.ts';
+import type { V } from './state.ts';
 
 export type Three<T> = { base: T; our: T; their: T };
 

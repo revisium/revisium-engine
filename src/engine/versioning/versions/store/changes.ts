@@ -3,7 +3,7 @@
 import sql, { empty, type Sql } from 'sql-template-tag';
 import { ident, type Point, type Q } from '../../../foundation/db/index.ts';
 import type { Change } from '../../../foundation/types/index.ts';
-import { CATALOG } from '../values.ts';
+import { CATALOG } from '../constants.ts';
 import { CATALOG_SQL, ofTable, visibleAt } from './visibility.ts';
 
 // Two points compared (the diff, the changes of a merge): `from` and `to`.

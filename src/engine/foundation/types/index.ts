@@ -17,6 +17,7 @@ export type {
 export type { Admin, AdminBase, CloseOptions, Engine, EngineBase, Plugin } from './engine.ts';
 export { EngineError, FIRST_N, type ErrorCode } from './errors.ts';
 export type { ApplyOptions, ApplyResult, JobInfo, JobsOptions } from './jobs.ts';
+export { LIMIT, pageOf, readPage } from './page.ts';
 export type { Project, ProjectBase } from './project.ts';
 export type {
   Backlink,

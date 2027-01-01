@@ -1,10 +1,10 @@
 import type { LogOp } from '../../../foundation/types/index.ts';
-import { underPattern } from '../../../foundation/kit/index.ts';
+import { underPattern } from '../../../foundation/row-data/index.ts';
 import type { Node } from '../../../foundation/schema-model/index.ts';
 import type { changedPage } from '../../../versioning/versions/index.ts';
 import { replay } from '../../migrations/index.ts';
-import { logOps } from '../log.ts';
-import { exact } from './exact.ts';
+import { logOps } from '../migration-log.ts';
+import { exact } from './exact-numbers.ts';
 import { stepsOf, type Reading, type Table } from './reading.ts';
 
 export type ChangedRow = Awaited<ReturnType<typeof changedPage>>[number];

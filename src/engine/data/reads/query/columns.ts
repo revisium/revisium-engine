@@ -1,7 +1,7 @@
 import { EngineError } from '../../../foundation/types/index.ts';
-import { plain } from '../../../foundation/kit/index.ts';
+import { plain } from '../../../foundation/row-data/index.ts';
 import { nodes, COLUMN, SYS, columnOf } from '../../../foundation/schema-model/index.ts';
-import { TIMES } from '../../../versioning/keys/index.ts';
+import { TIMES } from '../../../versioning/field-sql/index.ts';
 import { LOGIC, pathSegments } from './language.ts';
 
 const COMPARE = ['equals', 'not', 'gt', 'gte', 'lt', 'lte'];

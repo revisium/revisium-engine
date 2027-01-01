@@ -2,7 +2,7 @@ import { EngineError, type Expect } from '../../foundation/types/index.ts';
 import { identify, issuedIds, nodes } from '../../foundation/schema-model/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
-import { drafted } from '../../versioning/calls/index.ts';
+import { drafted } from '../../versioning/call-context/index.ts';
 import { CATALOG, getRow, moveRow } from '../../versioning/versions/index.ts';
 import { catalog, expectVersion, writeCatalog } from './catalog.ts';
 import { refuseReservedName, tableOnly } from './names.ts';

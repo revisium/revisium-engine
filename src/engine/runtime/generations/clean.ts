@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { noted } from '../../versioning/calls/index.ts';
+import { noted } from '../../versioning/call-context/index.ts';
 import { saveJob, thenTriesCleared, type Job, type Renewal } from '../jobs/index.ts';
 import type { Generation } from './types.ts';
 import { advance } from './groups.ts';

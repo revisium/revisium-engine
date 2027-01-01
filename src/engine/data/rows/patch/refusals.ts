@@ -1,5 +1,5 @@
 import { EngineError, type SchemaPatch } from '../../../foundation/types/index.ts';
-import { OPS, under } from '../../../foundation/kit/index.ts';
+import { OPS, under } from '../../../foundation/row-data/index.ts';
 import { type Node, projected } from '../../../foundation/schema-model/index.ts';
 import type { Plugin, Table } from '../../../runtime/plugin-host/index.ts';
 import type { Edges } from '../../refs/index.ts';

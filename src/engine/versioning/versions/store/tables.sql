@@ -22,7 +22,7 @@ create index on ver (branch, seq, tbl, id);   -- a job's rows at G, by table in 
 -- `ofTable`). The predicate is on `tbl::text`, which no other index serves: the read cannot take (tbl, id, seq) over every
 -- project's catalog.
 create index ver_catalog on ver (branch, id, seq) where tbl::text = '00000000-0000-0000-0000-000000000000';
-create index on ver (branch, seq, uid) where id is null;             -- the squash's tombstone pass (store/retention.ts)
+create index on ver (branch, seq, uid) where id is null;             -- the squash's tombstone pass (operations/retention/store/squash.ts)
 
 -- The one visibility rule. Revision `rev` of branch `branch` sees version (uid, seq) when it is
 -- the newest version of uid written by a branch in the lineage, within that ancestor's cut.
@@ -36,9 +36,9 @@ $$;
 -- that Draft's number in its token (store/tokens.ts `VERSION`), so a version the sweep moves from D to G keeps its token.
 create table continued (seq bigint primary key, branch int not null, draft bigint not null);
 
--- A merge's source point per target (merge.ts): what the target already took is decided from these. Removed only by a purge.
+-- A merge's source point per target (store/merged.ts): what the target already took is decided from these. Removed only by a purge.
 -- at: the target's Draft that merged; whole: a complete merge of a revision, not reverted or split by a partial commit or
--- revert since (jobs.ts, partial.ts): its point is the next merge's base.
+-- revert since (store/merged.ts `unmerged`): its point is the next merge's base.
 create table merged (branch int not null, source int not null, upto bigint not null, at bigint not null default 0, whole boolean not null default false,
   primary key (branch, source, upto));
 create index on merged (source, upto);

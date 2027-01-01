@@ -3,7 +3,7 @@
 // of its own (owner `facts`, one row per fact, a row without a fact for a call that brought none). Its member on a
 // project handle (`audit`): `calls()`. Then the invariants A2 and A7 over what it kept, and the chain steps that read it.
 import { test } from 'vitest';
-import type { CallInfo, Fact, Q, Recorder, Storage } from '../../src/extensions/plugins/authoring.ts';
+import type { CallInfo, Fact, Q, Recorder, Storage } from '../../src/extensions/contract.ts';
 import { engine, q, type EngineOptions, type Eng } from './db.ts';
 import { runChain, type Options } from '../dsl/run.ts';
 import type { Step } from '../dsl/actions.ts';

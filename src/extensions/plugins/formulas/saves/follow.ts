@@ -1,7 +1,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import { rename, type FieldMove } from '@revisium/formula';
 import type { Op, Path } from '../../../../engine/foundation/types/index.ts';
-import { followOps, type Node } from '../../authoring.ts';
+import { followOps, type Node } from '../../../contract.ts';
 import { unsupported } from '../model/errors.ts';
 import { WITH, byId, formulasOf } from '../model/kind.ts';
 import { parsed } from '../model/language.ts';

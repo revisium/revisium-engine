@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Ctx, Event } from '../authoring.ts';
+import type { Ctx, Event } from '../../contract.ts';
 import { ownMembers, type File, type Info } from './releases.ts';
 import { FILES } from './storage.ts';
 import { tableOf } from './tables.ts';

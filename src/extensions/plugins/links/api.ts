@@ -8,7 +8,7 @@ import {
   type Paging,
   type Path,
 } from '../../../engine/foundation/types/index.ts';
-import { LIMIT, pageOf, type Ctx, type Plugin } from '../authoring.ts';
+import { LIMIT, pageOf, type Ctx, type Plugin } from '../../contract.ts';
 
 export type LinksApi = {
   backlinks(at: At, table: string, id: string, opts?: Paging): Promise<Page<Backlink>>;

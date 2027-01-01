@@ -258,8 +258,8 @@ const SHIPPED = [
   'dist/engine/versioning/calls/store/tables.sql',
   'dist/engine/versioning/versions/store/tables.sql',
   'dist/engine/versioning/branches/store/tables.sql',
-  'dist/extensions/plugins/authoring.js',
-  'dist/extensions/plugins/formulas/formulas.js',
+  'dist/extensions/contract.js',
+  'dist/extensions/plugins/formulas/index.js',
   'dist/extensions/plugins/files/store/schema.sql', // the files plugin's DDL, read at run time
   'dist/schema-builder/index.js',
   'dist/extensions/audit/store/schema.sql',
@@ -412,7 +412,7 @@ function deepRefused() {
     'schema-builder',
     'extensions/audit',
     'index.ts',
-    'extensions/plugins/authoring.ts',
+    'extensions/contract.ts',
     'dist/index.js',
     'src/index.ts',
   ]) {

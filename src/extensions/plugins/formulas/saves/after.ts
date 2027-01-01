@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import { EngineError } from '../../../../engine/foundation/types/index.ts';
-import type { Ctx, Event } from '../../authoring.ts';
+import type { Ctx, Event } from '../../../contract.ts';
 import { compile } from '../compile/compile.ts';
 import { graph } from '../compile/graph.ts';
 import { bad } from '../model/errors.ts';

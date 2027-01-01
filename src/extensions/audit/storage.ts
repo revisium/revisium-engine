@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Q, Storage } from '../plugins/authoring.ts';
+import type { Q, Storage } from '../contract.ts';
 import { cutOnce } from './keep.ts';
 import { openAudit, type AuditStore } from './open.ts';
 import type { Keep } from './store/cut.ts';

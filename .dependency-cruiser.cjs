@@ -31,7 +31,7 @@ const retention = '^src/engine/operations/retention/';
 const drafts = '^src/engine/operations/drafts/';
 const packages = '^src/engine/operations/packages/';
 const api = '^src/engine/api/';
-const authoring = '^src/extensions/plugins/authoring\\.ts$';
+const contract = '^src/extensions/contract\\.ts$';
 const pluginLinks = '^src/extensions/plugins/links/';
 const pluginFormulas = '^src/extensions/plugins/formulas/';
 const pluginFiles = '^src/extensions/plugins/files/';
@@ -40,7 +40,7 @@ const schemaBuilder = '^src/schema-builder/';
 const audit = '^src/extensions/audit/';
 const rootFile = '^src/index\\.ts$';
 
-const outside = [authoring, pluginLinks, pluginFormulas, pluginFiles, pluginSystem, schemaBuilder, audit, rootFile];
+const outside = [contract, pluginLinks, pluginFormulas, pluginFiles, pluginSystem, schemaBuilder, audit, rootFile];
 // Every module: a file in none is refused.
 const modules = [
   kit,
@@ -71,7 +71,7 @@ const modules = [
   api,
   ...outside,
 ];
-const entries = [rootFile, authoring]; // the package entries, where every file is reached from
+const entries = [rootFile, contract]; // the package entries, where every file is reached from
 
 const error = (name, from, to) => ({ name, severity: 'error', from, to });
 const only = (name, files, list) =>
@@ -113,12 +113,13 @@ module.exports = {
     error('not-resolved', {}, { couldNotResolve: true }),
     error('no-orphans', { orphan: true, path: '^src/' }, {}),
     error('in-no-module', { path: '^src/', pathNot: modules }, {}),
-    // A unit test beside its module's code is run by the suite, not reached from an entry.
+    // A module's unit tests, in its __tests__/ folder, are run by the suite, not reached from an entry.
     error(
       'not-reachable-from-an-entry',
       { path: entries },
-      { path: '^src/', pathNot: [...entries, '\\.test(-d)?\\.ts$'], reachable: false },
+      { path: '^src/', pathNot: [...entries, '/__tests__/'], reachable: false },
     ),
+    error('no-import-of-tests', { pathNot: '/__tests__/' }, { path: '/__tests__/' }),
     // Anything outside src/ (a suite, a bench, a helper a suite reaches) enters src/ only through the package entries.
     error('suites-use-the-public-entry', { pathNot: '^src/' }, { path: '^src/', pathNot: entries }),
     // The database packages only in a store/ folder; their types anywhere.
@@ -324,17 +325,17 @@ module.exports = {
       drafts,
       packages,
     ]),
-    only('authoring', authoring, [kit, schemaModel, pluginHost, versions, types, calls, db]),
-    only('plugin-links', pluginLinks, [authoring, types]),
-    only('plugin-formulas', pluginFormulas, [authoring, types]),
-    only('plugin-files', pluginFiles, [authoring, types]),
-    only('plugin-system', pluginSystem, [authoring, types]),
+    only('contract', contract, [kit, schemaModel, pluginHost, versions, types, calls, db]),
+    only('plugin-links', pluginLinks, [contract, types]),
+    only('plugin-formulas', pluginFormulas, [contract, types]),
+    only('plugin-files', pluginFiles, [contract, types]),
+    only('plugin-system', pluginSystem, [contract, types]),
     only('schema-builder', schemaBuilder, [types]),
-    only('audit', audit, [authoring, types]),
+    only('audit', audit, [contract, types]),
     only('root', rootFile, [
       types,
       api,
-      authoring,
+      contract,
       pluginLinks,
       pluginFormulas,
       pluginFiles,
@@ -346,8 +347,6 @@ module.exports = {
     // api is a group of one module, src/engine/api/: the root imports only its entry.
     error('only-through-the-entry', { pathNot: api }, { path: `${api}(?!index\\.ts$)` }),
     ...outsideThroughTheEntry,
-    // The formulas plugin's entry is formulas.ts: from outside its folder only it is imported.
-    error('only-through-the-entry', { pathNot: pluginFormulas }, { path: `${pluginFormulas}(?!formulas\\.ts$)` }),
   ],
   options: {
     tsPreCompilationDeps: true,

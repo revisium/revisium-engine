@@ -1,4 +1,4 @@
-import { fields, type Event, type Plugin } from '../authoring.ts';
+import { fields, type Event, type Plugin } from '../../contract.ts';
 import { filesApi, type FilesApi } from './api.ts';
 import { refusePendingUploads } from './commit.ts';
 import { BLANKS, DOCUMENTS, KEYWORD } from './releases.ts';

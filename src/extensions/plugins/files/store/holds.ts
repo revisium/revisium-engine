@@ -1,5 +1,5 @@
 import sql, { type Sql } from 'sql-template-tag';
-import type { Point, Q } from '../../authoring.ts';
+import type { Point, Q } from '../../../contract.ts';
 
 export type Hold = { key: string; mine: boolean; info: any };
 

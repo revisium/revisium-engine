@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { Q } from '../../plugins/authoring.ts';
+import type { Q } from '../../contract.ts';
 
 // How many records one step of the cut deletes at most, of each kind.
 const PAGE = 10_000;

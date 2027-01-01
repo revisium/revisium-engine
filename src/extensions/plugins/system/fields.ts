@@ -1,5 +1,5 @@
 import { EngineError } from '../../../engine/foundation/types/index.ts';
-import { SYS, fields, projected, type Node } from '../authoring.ts';
+import { SYS, fields, projected, type Node } from '../../contract.ts';
 
 export type Kind = 'createdAt' | 'updatedAt' | 'id' | 'version';
 

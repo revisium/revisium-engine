@@ -1,6 +1,6 @@
 import type { PathStep, ScalarKind, ValueType } from '@revisium/formula';
 import type { Path } from '../../../../engine/foundation/types/index.ts';
-import { SYS, type Node } from '../../authoring.ts';
+import { SYS, type Node } from '../../../contract.ts';
 import { pathOf } from '../model/places.ts';
 import { tableOf, type World } from '../model/world.ts';
 

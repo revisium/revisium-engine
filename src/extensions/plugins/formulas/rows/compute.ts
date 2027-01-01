@@ -1,5 +1,5 @@
 import type { RowFailure, RowOutcome } from '@revisium/formula';
-import { plain, type Ctx } from '../../authoring.ts';
+import { plain, type Ctx } from '../../../contract.ts';
 import { compile, type Compiled, type Schema } from '../compile/compile.ts';
 import { bad } from '../model/errors.ts';
 import { KEYWORD } from '../model/kind.ts';

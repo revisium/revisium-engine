@@ -1,4 +1,4 @@
-import type { Point, Q } from '../plugins/authoring.ts';
+import type { Point, Q } from '../contract.ts';
 import { eraseActor } from './store/actors.ts';
 import { cutStep, storedWindows, storeWindows, type Keep } from './store/cut.ts';
 import { editorsAt, writersOf, type Stamped } from './store/edits.ts';

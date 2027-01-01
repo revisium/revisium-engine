@@ -10,7 +10,7 @@ finds the keyword in resolved table schemas and calls the plugin's hooks around 
 transaction. The base does not know what a plugin does.
 
 Back to [How the engine works](../ARCHITECTURE.md). Code: `src/engine/runtime/plugin-host/` (the contract, what `ctx`
-gives, the events), `src/extensions/plugins/authoring.ts` (what a plugin may import). Owned storage and the recorder:
+gives, the events), `src/extensions/contract.ts` (what a plugin may import). Owned storage and the recorder:
 [owned-storage.md](owned-storage.md).
 
 ## Example: a slug plugin
@@ -27,7 +27,7 @@ A string field filled from a sibling field. The plugin owns `x-slug` and ships t
 ```ts
 // inside the engine package (src/extensions/plugins/slug/slug.ts): the authoring surface is internal
 import { EngineError } from '../../../engine/foundation/types/index.ts';
-import { fields, get, set, type Plugin } from '../authoring.ts';
+import { fields, get, set, type Plugin } from '../../contract.ts';
 
 const KEYWORD = 'x-slug';
 const slugify = (x: unknown) => String(x ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

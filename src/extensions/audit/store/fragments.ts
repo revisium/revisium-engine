@@ -1,5 +1,5 @@
 import sql, { type Sql } from 'sql-template-tag';
-import { CATALOG } from '../../plugins/authoring.ts';
+import { CATALOG } from '../../contract.ts';
 
 export type By = { id: string } | 'unknown' | 'system' | 'erased';
 

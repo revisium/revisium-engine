@@ -1,4 +1,4 @@
-import type { Q, Recorder } from '../plugins/authoring.ts';
+import type { Q, Recorder } from '../contract.ts';
 import { adminApi, type AuditAdmin } from './admin.ts';
 import { projectApi, type AuditApi } from './api.ts';
 import { fallbackKeep } from './keep.ts';

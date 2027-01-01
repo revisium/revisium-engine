@@ -1,6 +1,6 @@
 import { compileRow, typesOf, type PlacedProblem, type RowDocument } from '@revisium/formula';
 import { EngineError, type Path } from '../../../../engine/foundation/types/index.ts';
-import { fields, type Node } from '../../authoring.ts';
+import { fields, type Node } from '../../../contract.ts';
 import { bad, unsupported } from '../model/errors.ts';
 import { KEYWORD } from '../model/kind.ts';
 import { placeOf } from '../model/places.ts';

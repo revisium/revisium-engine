@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { Q } from '../../authoring.ts';
+import type { Q } from '../../../contract.ts';
 
 export async function freedAmong(q: Q, keys: string[]): Promise<string[]> {
   const { rows } = await q.query(sql`select key from files_freed where key = any(${keys})`);

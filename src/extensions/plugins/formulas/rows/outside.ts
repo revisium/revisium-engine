@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import { failedRead } from '@revisium/formula';
-import { SYS, plain, type Ctx } from '../../authoring.ts';
+import { SYS, plain, type Ctx } from '../../../contract.ts';
 import type { Mark } from '../compile/types.ts';
 import { KEYWORD } from '../model/kind.ts';
 import { tableOf, type World } from '../model/world.ts';

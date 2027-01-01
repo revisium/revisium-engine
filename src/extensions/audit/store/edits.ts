@@ -1,5 +1,5 @@
 import sql, { type Sql } from 'sql-template-tag';
-import { CATALOG, type Point, type Q } from '../../plugins/authoring.ts';
+import { CATALOG, type Point, type Q } from '../../contract.ts';
 import { byOf, isoOf, type By } from './fragments.ts';
 import type { Dated } from './reads.ts';
 

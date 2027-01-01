@@ -1,7 +1,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import type { RowDocument } from '@revisium/formula';
 import { EngineError, type Select } from '../../../../engine/foundation/types/index.ts';
-import { FIRST_N, type Ctx, type Moved, type Table } from '../../authoring.ts';
+import { FIRST_N, type Ctx, type Moved, type Table } from '../../../contract.ts';
 import { compile } from '../compile/compile.ts';
 import { graph } from '../compile/graph.ts';
 import { tableOf, worldOf, type World } from '../model/world.ts';

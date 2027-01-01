@@ -1,5 +1,5 @@
 import { pathText, rename, type PathStep } from '@revisium/formula';
-import { rewith, type Ctx } from '../../authoring.ts';
+import { rewith, type Ctx } from '../../../contract.ts';
 import { KEYWORD, REF } from '../model/kind.ts';
 import { parsed, readsOf } from '../model/language.ts';
 

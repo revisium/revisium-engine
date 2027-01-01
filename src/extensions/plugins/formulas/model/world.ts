@@ -1,4 +1,4 @@
-import type { Ctx, Table } from '../../authoring.ts';
+import type { Ctx, Table } from '../../../contract.ts';
 
 // The tables at a point: `key` names their versions; `link` is the target of a link field (null: a pair).
 export type World = { ts: Table[]; key: string; link(table: string, path: string): string | null | undefined };

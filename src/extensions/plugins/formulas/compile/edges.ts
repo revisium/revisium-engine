@@ -1,5 +1,5 @@
 import type { Leg } from '@revisium/formula';
-import { SYS, type Ctx, type ReadEdge } from '../../authoring.ts';
+import { SYS, type Ctx, type ReadEdge } from '../../../contract.ts';
 import { nodeAt, pathOf } from '../model/places.ts';
 import { tableOf, worldOf, type World } from '../model/world.ts';
 import { graph } from './graph.ts';

@@ -1,4 +1,4 @@
-import { COLUMN, get, map, plain, set, type Shown } from '../authoring.ts';
+import { COLUMN, get, map, plain, set, type Shown } from '../../contract.ts';
 import type { Kind, SystemField } from './fields.ts';
 
 export function stripSystemFields(data: unknown, sys: SystemField[]): unknown {

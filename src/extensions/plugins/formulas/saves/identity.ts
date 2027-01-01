@@ -1,6 +1,6 @@
 import type { PathStep } from '@revisium/formula';
 import type { Path } from '../../../../engine/foundation/types/index.ts';
-import type { Node } from '../../authoring.ts';
+import type { Node } from '../../../contract.ts';
 import { ID } from '../model/kind.ts';
 import { readsOf } from '../model/language.ts';
 import { stepsAt, stepsOf, within } from '../model/places.ts';

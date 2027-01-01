@@ -1,4 +1,4 @@
-import { SYS, type Plugin } from '../authoring.ts';
+import { SYS, type Plugin } from '../../contract.ts';
 import { BUILTINS } from './builtins.ts';
 import { systemFieldsOf } from './fields.ts';
 import { showSystemFields, stripSystemFields } from './rows.ts';

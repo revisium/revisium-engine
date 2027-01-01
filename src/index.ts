@@ -91,10 +91,10 @@ export type {
 // The shipped plugins and the public methods they add to a handle. `Plugin` is opaque: its members are not part of the
 // public contract in 1.0 (no plugins of one's own); a plugin is passed to `create` as it is.
 export { links, tableRefs, fieldRefs, type LinksApi } from './extensions/plugins/links/index.ts';
-export { formulas } from './extensions/plugins/formulas/formulas.ts';
+export { formulas } from './extensions/plugins/formulas/index.ts';
 export { files, filesPlugin, type FilesAdmin, type FilesApi } from './extensions/plugins/files/index.ts';
 export { system } from './extensions/plugins/system/index.ts';
-export type { Plugin } from './extensions/plugins/authoring.ts';
+export type { Plugin } from './extensions/contract.ts';
 
 // The schema builder: `s` writes the JSON Schema document a table or a definition takes; the types are what its methods
 // return and take.
@@ -109,7 +109,7 @@ export {
 
 // The audit module, `create(url, plugins, { audit: audit({ level }) })`. `Recorder` (what the `audit` option takes) is
 // opaque: its members are not part of the public contract in 1.0.
-export type { Recorder } from './extensions/plugins/authoring.ts';
+export type { Recorder } from './extensions/contract.ts';
 export {
   audit,
   type AuditAdmin,

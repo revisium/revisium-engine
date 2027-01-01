@@ -1,4 +1,4 @@
-import type { Kind } from '../authoring.ts';
+import type { Kind } from '../../contract.ts';
 
 type Args = { nullable?: boolean; onRemove?: string; default?: unknown; to?: unknown; of?: string };
 

@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { Q } from '../../plugins/authoring.ts';
+import type { Q } from '../../contract.ts';
 
 // The actor's id dropped, so every record of it reads `erased`; how many records it has.
 export async function eraseActor(q: Q, id: string): Promise<number> {

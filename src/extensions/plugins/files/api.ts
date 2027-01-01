@@ -1,5 +1,5 @@
 import type { Expect, Written } from '../../../engine/foundation/types/index.ts';
-import type { Plugin } from '../authoring.ts';
+import type { Plugin } from '../../contract.ts';
 import type { Info } from './releases.ts';
 import { FILES } from './storage.ts';
 import { uploadFile } from './upload.ts';

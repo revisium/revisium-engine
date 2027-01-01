@@ -1,4 +1,4 @@
-import type { Plugin } from '../authoring.ts';
+import type { Plugin } from '../../contract.ts';
 import { linksApi, type LinksApi } from './api.ts';
 import { FIELD_REF, LINK, LINK_PAIR, TABLE_REF } from './kinds.ts';
 

@@ -1,5 +1,5 @@
 import { EngineError, type Written } from '../../../engine/foundation/types/index.ts';
-import type { Ctx, Plugin } from '../authoring.ts';
+import type { Ctx, Plugin } from '../../contract.ts';
 import { KEYWORD, ownMembers, type File, type Info } from './releases.ts';
 import { FILES } from './storage.ts';
 import { tableOf } from './tables.ts';

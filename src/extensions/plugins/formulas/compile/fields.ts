@@ -1,5 +1,5 @@
 import type { Path } from '../../../../engine/foundation/types/index.ts';
-import { EMPTY, type Field } from '../../authoring.ts';
+import { EMPTY, type Field } from '../../../contract.ts';
 import { bad, unsupported } from '../model/errors.ts';
 
 export type Formula = { keys: Path; fallback: unknown; nullable: boolean };

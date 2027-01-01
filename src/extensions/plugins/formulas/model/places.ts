@@ -1,7 +1,7 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import { pathText, placeSteps, type PathStep } from '@revisium/formula';
 import type { Path } from '../../../../engine/foundation/types/index.ts';
-import type { Node } from '../../authoring.ts';
+import type { Node } from '../../../contract.ts';
 
 // A field's keys (`*` for every item) as the library's steps and place (`lines[*].amount`), and a place back as keys.
 // An entry (`lines[0]`) is no node's key.

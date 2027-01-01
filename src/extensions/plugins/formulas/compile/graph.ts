@@ -1,5 +1,5 @@
 import { orderOf, type Leg, type PathStep, type Read } from '@revisium/formula';
-import { fields } from '../../authoring.ts';
+import { fields } from '../../../contract.ts';
 import { bad } from '../model/errors.ts';
 import { KEYWORD } from '../model/kind.ts';
 import { overlap, stepsAt, stepsOf } from '../model/places.ts';

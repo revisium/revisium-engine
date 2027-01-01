@@ -1,5 +1,5 @@
 import type { Path } from '../../../../engine/foundation/types/index.ts';
-import type { Kind, Node } from '../../authoring.ts';
+import type { Kind, Node } from '../../../contract.ts';
 
 export const KEYWORD = 'x-formula';
 export const REF = 'builtin:Formula';

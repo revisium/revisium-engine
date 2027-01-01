@@ -1,4 +1,4 @@
-import type { Ctx } from '../../authoring.ts';
+import type { Ctx } from '../../../contract.ts';
 import type { Mark } from '../compile/types.ts';
 import { tableOf, type World } from '../model/world.ts';
 import { CAP, backKey } from './outside.ts';

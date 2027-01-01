@@ -1,4 +1,4 @@
-import { type Plugin } from '../authoring.ts';
+import { type Plugin } from '../../contract.ts';
 import { KEYWORD, REF, formulaKind } from './model/kind.ts';
 import { checkPartial } from './partial/check.ts';
 import { computed } from './rows/compute.ts';

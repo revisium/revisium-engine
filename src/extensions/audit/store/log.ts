@@ -1,5 +1,5 @@
 import sql, { type Sql } from 'sql-template-tag';
-import { CATALOG, type Q } from '../../plugins/authoring.ts';
+import { CATALOG, type Q } from '../../contract.ts';
 import { byOf, isoOf, nameOf } from './fragments.ts';
 
 // `level` as a number; `after`: a record id; `edits`: the edits too.

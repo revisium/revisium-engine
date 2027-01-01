@@ -1,5 +1,5 @@
 import sql from 'sql-template-tag';
-import type { CallInfo, Q } from '../../plugins/authoring.ts';
+import type { CallInfo, Q } from '../../contract.ts';
 
 // `project` (else its branch's), `branch` (else the branch its detail names), `job` (a job phase's, the squash's, the
 // job a cancel names).

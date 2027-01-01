@@ -1,5 +1,5 @@
 import { EngineError } from '../../../engine/foundation/types/index.ts';
-import { fields, type Ctx, type Node } from '../authoring.ts';
+import { fields, type Ctx, type Node } from '../../contract.ts';
 import { KEYWORD } from './releases.ts';
 
 type Subject = { table: string; id: string };

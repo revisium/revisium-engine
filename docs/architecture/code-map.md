@@ -28,7 +28,8 @@ Code map pages: [the base](code-map.md), [how the base works](code-map-rules.md)
 src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folder per group (lowest first), one folder per
                      module in it (.dependency-cruiser.cjs); SQL lives in the store/ folder of its module; a module gets
                      its entry (index.ts, re-exports only, the one file other modules then import) when it is
-                     refactored, until then other modules import its files
+                     refactored, until then other modules import its files; a module's unit tests live in its
+                     __tests__/ folder, in the subfolders of the code they test, and are listed below by that code
   foundation/        what knows nothing about versions
     kit/               pure functions over row data, a leaf; entry index.ts (re-exports only)
       values.ts        row data as object fields: `get`, `set`, `map` ('*' = every array element), `graft`, `changed`

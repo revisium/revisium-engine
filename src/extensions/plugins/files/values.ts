@@ -1,5 +1,5 @@
 import type { Path } from '../../../engine/foundation/types/index.ts';
-import { fields, map, pointer, type Node } from '../authoring.ts';
+import { fields, map, pointer, type Node } from '../../contract.ts';
 import { KEYWORD, type File } from './releases.ts';
 
 export function mapFiles(nodes: Node[], data: unknown, fn: (f: File, at: Path) => File): unknown {

@@ -1,4 +1,4 @@
-import { SYS, type Node } from '../authoring.ts';
+import { SYS, type Node } from '../../contract.ts';
 import { systemFieldsOf, unsupported } from './fields.ts';
 
 export function refuseUnsupportedSchema(nodes: Node[], was: Node[] = []): void {

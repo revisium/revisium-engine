@@ -3,7 +3,7 @@
 // instant its writer's record carries); `branch`: the branch that wrote the version; `rev`: the revision that first shows
 // it on that branch (as `history` labels it), null in a Draft.
 import sql from 'sql-template-tag';
-import type { Point, Q } from '../../plugins/authoring.ts';
+import type { Point, Q } from '../../contract.ts';
 
 export type Dated = { uid: string; id: string; updatedAt: string; branch: number; rev: string | null };
 export type Version = Omit<Dated, 'id'> & { kind: 'added' | 'changed' | 'removed' };

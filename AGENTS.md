@@ -37,9 +37,9 @@ Where things are documented:
 - Modules and the module gate: `.dependency-cruiser.cjs`, a standard dependency-cruiser config, checked by
   `pnpm run check:structure` (a step of `pnpm run check`, in `pnpm test`). It lists the groups, lowest first (the folders of `src/engine/`),
   each module (a folder `src/engine/<group>/<module>/`, `src/engine/api/`, or a folder outside the base) and the modules
-  it may import. Each module has its entry, `index.ts` (the formulas plugin: `formulas.ts`). The gate refuses an import outside the importer's
+  it may import. Each module has its entry, `index.ts`. The gate refuses an import outside the importer's
   list, an import into a higher group, a cycle, an import past the entry of a module folder that has one, anything
-  outside `src/` importing `src/` past the package entries (`src/index.ts`, `src/extensions/plugins/authoring.ts`), `pg` or
+  outside `src/` importing `src/` past the package entries (`src/index.ts`, `src/extensions/contract.ts`), `pg` or
   `sql-template-tag` imported outside a `store/` folder (types excepted), an unresolved import, a file in no module, an
   orphan and a file no entry reaches. A new file joins a module's list in the same change. Use what dependency-cruiser,
   oxlint or TypeScript already do; write own tooling only with a written reason the built-in cannot do it.
@@ -60,6 +60,8 @@ Where things are documented:
 - Every behaviour change has a test that failed before it.
 - Test names say what they prove. One domain per chain; ids by meaning (`missing-<thing>`, `no-such-<thing>`).
 - Regression and feature tests go after the `// Regression and feature tests (counted apart)` marker.
+- A module's unit tests live in its `__tests__/` folder (`<module>/__tests__/<subfolder>/<name>.test.ts`); no code
+  outside `__tests__/` imports them (the gate's `no-import-of-tests`).
 - The suite runs on Vitest (`vitest.config.ts`): tests import `test`, `afterEach` and `afterAll` from `vitest`, and
   assert with `node:assert`. A skipped test names its condition (`{ skip: behindPooler }`).
 - Run the full suite (`pnpm test`: `pnpm run check`, the suite and the consumer check) against a PostgreSQL 17

@@ -1,5 +1,5 @@
 import { EngineError } from '../../../engine/foundation/types/index.ts';
-import type { Ctx, Table } from '../authoring.ts';
+import type { Ctx, Table } from '../../contract.ts';
 
 export async function tableOf(ctx: Ctx, name: string): Promise<Table> {
   const table = (await ctx.tables()).find((t) => t.name === name);

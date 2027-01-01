@@ -1,8 +1,8 @@
 # The required checks: what `pnpm test` runs, split into parallel jobs against PostgreSQL 17 with the settings of
 # docker-compose.yml (.github/actions/postgres). `checks`: `pnpm run check` (tsc, the module gate, the table gate,
-# fmt:check, lint, clean, codemap) and the packed-package consumer check. `suite`: the suite on Vitest with coverage,
-# in two shards. `coverage`: the shards' reports merged, the suite's totals and coverage printed, the coverage sent to
-# SonarCloud (sonar-project.properties).
+# fmt:check, lint, check:names, check:codemap) and the packed-package consumer check. `suite`: the suite on Vitest with
+# coverage, in two shards. `coverage`: the shards' reports merged, the suite's totals and coverage printed, the coverage
+# sent to SonarCloud (sonar-project.properties).
 name: ci
 
 on:

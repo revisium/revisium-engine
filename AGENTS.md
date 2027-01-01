@@ -54,7 +54,7 @@ Where things are documented:
   from its argument, always named `base`, which the rule allows), and an owner's SQL names only its own tables and the storage contract's (the table gate,
   `tools/sql-gate.ts`, `pnpm run check:sql`, every owner of tables: dependency-cruiser and oxlint do not read SQL text).
 - Comments say what the code does and why, in plain words. No research ids, gate names or process words: the
-  `clean` check refuses them.
+  `check:names` check refuses them.
 
 ## Tests
 - Every behaviour change has a test that failed before it.

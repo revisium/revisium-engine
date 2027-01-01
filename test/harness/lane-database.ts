@@ -2,7 +2,10 @@
 // when it is set (PgBouncer, transaction mode); the tests' own side connections (SIDE_URL) and the setup stay direct.
 import { direct, freshDatabase, laneDatabase } from './create-lanes.ts';
 
-if (!process.env.VITEST_POOL_ID) throw new Error('lane.ts runs as a Vitest setup file: VITEST_POOL_ID is not set');
+if (!process.env.VITEST_POOL_ID) {
+  throw new Error('lane-database.ts runs as a Vitest setup file: VITEST_POOL_ID is not set');
+}
+
 const database = laneDatabase(process.env.VITEST_POOL_ID);
 await freshDatabase(database);
 process.env.SIDE_URL = direct(database);

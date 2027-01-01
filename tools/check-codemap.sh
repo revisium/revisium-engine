@@ -20,5 +20,5 @@ hits=$(awk -v names="$names" -v src="$src" '
   }
   function ends(path, name) { return substr(path, length(path) - length(name)) == "/" name }
 ' <<<"$all")
-[ -z "$hits" ] || { echo "$hits"; echo "codemap: $(wc -l <<<"$hits") problems"; exit 1; }
-echo 'codemap: every named file exists, every source file is named'
+[ -z "$hits" ] || { echo "$hits"; echo "check:codemap: $(wc -l <<<"$hits") problems"; exit 1; }
+echo 'check:codemap: every named file exists, every source file is named'

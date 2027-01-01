@@ -18,5 +18,5 @@ configs=(package.json docker-compose.yml pnpm-workspace.yaml tsconfig.json tscon
 tools=(tools/sql-gate.ts tools/{style,check-codemap}.sh tools/copy-sql.mjs)
 docs=$(find . \( -path ./node_modules -o -path ./dist -o -path ./.git \) -prune -o -name '*.md' -print)
 hits=$({ grep -nP "$bad" $files "${configs[@]}" "${tools[@]}"; grep -nP "$poc" $docs; } || true)
-[ -z "$hits" ] || { echo "$hits"; echo "clean: $(wc -l <<<"$hits") research or process references"; exit 1; }
-echo 'clean: no research or process references'
+[ -z "$hits" ] || { echo "$hits"; echo "check:names: $(wc -l <<<"$hits") research or process references"; exit 1; }
+echo 'check:names: no research or process references'

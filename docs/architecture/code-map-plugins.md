@@ -192,7 +192,7 @@ docker compose up -d                       PostgreSQL 17 on localhost:5480 (dock
 pnpm test                                  the static checks, the suite and the consumer check; the random corpus
                                            only with RANDOM_CORPUS=1
 pnpm run check                             the static checks: tsc, the module gate, the table gate, fmt:check, lint,
-                                           clean, codemap
+                                           check:names, check:codemap
 pnpm exec vitest run                       the suite (vitest.config.ts): the unit tests in src/ and test/, 4 lanes
 pnpm exec vitest run --maxWorkers 2        the suite on 2 lanes
 pnpm run test:coverage                     the suite with coverage of src/: coverage/lcov.info, read by SonarCloud

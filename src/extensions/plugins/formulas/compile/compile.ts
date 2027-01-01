@@ -4,7 +4,7 @@ import { fields, type Node } from '../../../contract.ts';
 import { bad, unsupported } from '../model/errors.ts';
 import { KEYWORD } from '../model/kind.ts';
 import { placeOf } from '../model/places.ts';
-import type { World } from '../model/world.ts';
+import type { World } from '../model/tables-at-point.ts';
 import { formulaOf, type Formula } from './fields.ts';
 import { referrersOf, typeAt } from './types.ts';
 

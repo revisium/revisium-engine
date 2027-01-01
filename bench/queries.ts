@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import type { At, Query } from '@revisium/engine';
 import { CATALOG } from '../src/engine/versioning/versions/index.ts';
-import { PUT_MAX, SIDE, make, putAll } from './engine.ts';
+import { PUT_MAX, SIDE, make, putAll } from './shared.ts';
 
 const size = Number(process.argv[2] ?? 100_000);
 const COLORS = ['red', 'green', 'blue', 'black'];

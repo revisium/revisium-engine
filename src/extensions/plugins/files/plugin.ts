@@ -1,7 +1,7 @@
 import { fields, type Event, type Plugin } from '../../contract.ts';
 import { filesApi, type FilesApi } from './api.ts';
 import { refusePendingUploads } from './commit.ts';
-import { BLANKS, DOCUMENTS, KEYWORD } from './releases.ts';
+import { BLANKS, DOCUMENTS, KEYWORD } from './file-versions.ts';
 import { restoreFilesOfRows } from './restore.ts';
 import { FILES, type FilesAdmin } from './storage.ts';
 import { assetsOf } from './values.ts';

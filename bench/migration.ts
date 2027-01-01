@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { Ajv } from 'ajv';
 import type { Engine, Op } from '@revisium/engine';
-import { PUT_MAX, make } from './engine.ts';
+import { PUT_MAX, make } from './shared.ts';
 
 const sizes = (process.argv[2] ?? '1000000').split(',').map(Number);
 

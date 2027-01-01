@@ -17,7 +17,7 @@ Where things are documented:
 - `docs/GUIDE.md`, `docs/GUIDE-schemas.md`, `docs/GUIDE-versions.md`: tasks with code. `docs/OVERVIEW.md`: what the
   engine is. `docs/OPERATIONS.md`: running it.
 - `docs/architecture/code-map.md`, `code-map-rules.md`, `code-map-plugins.md`: the code map. Every source file is named
-  there; `tools/codemap.sh` checks it.
+  there; `tools/check-codemap.sh` checks it.
 - `docs/EXPORT.md` (packages), `docs/RETENTION.md` (retention): two parts listed in the entry page.
   `docs/architecture/plugins.md` and `owned-storage.md`: the plugin contract, internal (not a public API in 1.0).
 

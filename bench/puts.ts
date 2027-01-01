@@ -3,7 +3,7 @@
 // putMany of N orders, and S single puts (median ms per put). Usage: tsx bench/puts.ts [N=10000] [S=300]. Not counted.
 // "putMany N orders" is the total of N orders sent in calls of 2,000 (putMany's cap) one after another; it was one
 // call of N orders before the cap.
-import { make, others, putAll } from './engine.ts';
+import { make, others, putAll } from './shared.ts';
 
 const N = Number(process.argv[2] ?? 10000),
   S = Number(process.argv[3] ?? 300);

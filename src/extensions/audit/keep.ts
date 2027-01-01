@@ -1,5 +1,5 @@
 import { EngineError } from '../../engine/foundation/types/index.ts';
-import type { AuditStore } from './open.ts';
+import type { AuditStore } from './store/open-store.ts';
 import type { Keep } from './store/cut.ts';
 
 const WINDOW = /^\d+[dhms]$/;

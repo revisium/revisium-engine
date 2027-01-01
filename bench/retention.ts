@@ -9,7 +9,7 @@
 // Not counted. The sweep's per-chunk work: operations/retention/store/squash.perf.test.ts.
 import pg from 'pg';
 import type { Engine, Project } from '@revisium/engine';
-import { DB, SIDE, make, putAll } from './engine.ts';
+import { DB, SIDE, make, putAll } from './shared.ts';
 
 const SCALE = Number(process.env.SCALE ?? 1),
   scaled = (x: number) => Math.max(1, Math.round(x * SCALE));

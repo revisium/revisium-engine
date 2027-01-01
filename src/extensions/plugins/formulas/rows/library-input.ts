@@ -3,7 +3,7 @@ import { failedRead } from '@revisium/formula';
 import { SYS, plain, type Ctx } from '../../../contract.ts';
 import type { Mark } from '../compile/types.ts';
 import { KEYWORD } from '../model/kind.ts';
-import { tableOf, type World } from '../model/world.ts';
+import { tableOf, type World } from '../model/tables-at-point.ts';
 import { compareValues } from './order.ts';
 
 export const CAP = 1_000; // at most 1,000 referrers a row; more: the read fails, never a part of them

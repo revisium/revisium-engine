@@ -3,7 +3,7 @@
 // The seed is loaded in putMany calls of 2,000 (putMany's cap; 10,000 before it):
 // `seedMs` is not comparable across the cap.
 import type { Engine } from '@revisium/engine';
-import { PUT_MAX, make, others } from './engine.ts';
+import { PUT_MAX, make, others } from './shared.ts';
 
 const sizes = (process.argv[2] ?? '10000,1000000').split(',').map(Number);
 const SCHEMA = {

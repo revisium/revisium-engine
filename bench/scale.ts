@@ -31,7 +31,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import type { At, Engine, Project } from '@revisium/engine';
-import { PUT_MAX, copyDatabase, databaseExists, make, putAll, settle as settled, urlOf } from './engine.ts';
+import { PUT_MAX, copyDatabase, databaseExists, make, putAll, settle as settled, urlOf } from './shared.ts';
 
 const [mode, a1 = '10000', a2 = '', a3 = ''] = process.argv.slice(2),
   N = Number(a1);

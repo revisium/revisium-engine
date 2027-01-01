@@ -1,5 +1,5 @@
 // The lanes of the suite: one database per Vitest worker (VITEST_POOL_ID), `<TEST_DB_PREFIX>_l<n>`, on PG_URL. Each test
-// file gets it afresh (lane.ts); the run drops every lane's database when it ends (`teardown`, the global setup).
+// file gets it afresh (lane-database.ts); the run drops every lane's database when it ends (`teardown`, the global setup).
 import pg from 'pg';
 
 const PG_URL = process.env.PG_URL ?? 'postgres://postgres:engine@localhost:5480';

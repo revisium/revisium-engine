@@ -1,9 +1,9 @@
 import { failedRead, type RowDocument, type RowOutcome } from '@revisium/formula';
 import type { Ctx } from '../../../contract.ts';
 import type { Mark } from '../compile/types.ts';
-import type { World } from '../model/world.ts';
+import type { World } from '../model/tables-at-point.ts';
 import { fetchInto, type Cache, type Lack } from './fetch.ts';
-import { backKey, referrersData, rowData } from './outside.ts';
+import { backKey, referrersData, rowData } from './library-input.ts';
 
 export type Row = { id: string; uid?: string; data: unknown };
 

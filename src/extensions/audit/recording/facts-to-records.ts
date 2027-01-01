@@ -1,7 +1,7 @@
-import type { CallInfo, Fact } from '../contract.ts';
-import { ADMIN, CHANGES, EDITS } from './levels.ts';
-import { OPS, type Detail } from './ops.ts';
-import type { Edit, Event } from './store/journal.ts';
+import type { CallInfo, Fact } from '../../contract.ts';
+import { ADMIN, CHANGES, EDITS } from '../levels.ts';
+import { OPS, type Detail } from './recorded-ops.ts';
+import type { Edit, Event } from '../store/journal.ts';
 
 type JobFact = Extract<Fact, { kind: 'job' }>;
 

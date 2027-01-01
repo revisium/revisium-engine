@@ -1,5 +1,5 @@
 import type { Ctx, Event } from '../../contract.ts';
-import { ownMembers, type File, type Info } from './releases.ts';
+import { ownMembers, type File, type Info } from './file-versions.ts';
 import type { Hold } from './store/holds.ts';
 import { FILES } from './storage.ts';
 import { filesOf, mapFiles } from './values.ts';

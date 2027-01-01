@@ -1,4 +1,4 @@
-import { ADMIN, CHANGES, type Level } from './levels.ts';
+import { ADMIN, CHANGES, type Level } from '../levels.ts';
 
 // The named arguments an op's event keeps (null: not recorded).
 export type Detail = (a: any[], now: { was: Level; records?: number }) => object | null;

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import pg from 'pg';
 import type { ApplyResult, Project } from '@revisium/engine';
 import { CATALOG } from '../src/engine/versioning/versions/index.ts';
-import { DB, PUT_MAX, SIDE, make, putAll } from './engine.ts';
+import { DB, PUT_MAX, SIDE, make, putAll } from './shared.ts';
 
 const mode = process.argv[2] ?? 'io',
   N = Number(process.argv[3] ?? 100_000),

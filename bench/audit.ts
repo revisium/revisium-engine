@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
 import type { At } from '@revisium/engine';
-import { make, putAll, SIDE } from './engine.ts';
+import { make, putAll, SIDE } from './shared.ts';
 
 process.env.AUDIT = 'edits';
 const N = Number(process.argv[2] ?? 1_000_000);

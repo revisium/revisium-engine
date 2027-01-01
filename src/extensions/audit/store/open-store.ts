@@ -1,9 +1,9 @@
-import type { Point, Q } from '../contract.ts';
-import { eraseActor } from './store/actors.ts';
-import { cutStep, storedWindows, storeWindows, type Keep } from './store/cut.ts';
-import { editorsAt, writersOf, type Stamped } from './store/edits.ts';
-import { digestsOf, logOf, type DigestPage, type Filter } from './store/log.ts';
-import { reads } from './store/reads.ts';
+import type { Point, Q } from '../../contract.ts';
+import { eraseActor } from './actors.ts';
+import { cutStep, storedWindows, storeWindows, type Keep } from './cut.ts';
+import { editorsAt, writersOf, type Stamped } from './edits.ts';
+import { digestsOf, logOf, type DigestPage, type Filter } from './log.ts';
+import { reads } from './reads.ts';
 
 export type AuditStore = ReturnType<typeof openAudit>;
 

@@ -4,12 +4,12 @@
 // (its category's aggregates recomputed over 1,000 referrers), and a plain put for reference; median of RUNS.
 // More than 500 dependants are recomputed by a derive job: the category put returns first, `category fresh`
 // is the time until its jobs are done (the dependants are read after it).
-// Usage: tsx bench/cross.ts [N=100000]. Not counted.
+// Usage: tsx bench/recompute.ts [N=100000]. Not counted.
 // Products are seeded in putMany calls of 2,000 (putMany's cap; 10,000 before it):
 // the seed time is not comparable across the cap.
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { PUT_MAX, SIDE, make } from './engine.ts';
+import { PUT_MAX, SIDE, make } from './shared.ts';
 
 const N = Number(process.argv[2] ?? 100000);
 const PER = 1000,

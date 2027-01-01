@@ -2,7 +2,7 @@ import { SYS, type Plugin } from '../../contract.ts';
 import { BUILTINS } from './builtins.ts';
 import { systemFieldsOf } from './fields.ts';
 import { showSystemFields, stripSystemFields } from './rows.ts';
-import { refuseUnsupportedSchema } from './schema.ts';
+import { refuseUnsupportedSchema } from './schema-checks.ts';
 
 export const system: Plugin = {
   keyword: SYS,

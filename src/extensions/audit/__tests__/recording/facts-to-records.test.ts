@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import type { CallInfo, Fact } from '../../contract.ts';
-import { ADMIN, CHANGES, EDITS } from '../levels.ts';
-import { editsOf, eventsOf } from '../records.ts';
+import type { CallInfo, Fact } from '../../../contract.ts';
+import { ADMIN, CHANGES, EDITS } from '../../levels.ts';
+import { editsOf, eventsOf } from '../../recording/facts-to-records.ts';
 
 const now = { was: 'changes' as const };
 const commit: CallInfo = { op: 'commit', args: ['main', { message: 'm' }], project: 7 };

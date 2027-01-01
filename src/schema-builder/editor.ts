@@ -1,6 +1,6 @@
 import type { Named, SchemaInfo } from '../engine/foundation/types/index.ts';
 import { Field } from './field.ts';
-import { Root } from './root.ts';
+import { Root } from './table.ts';
 import { keysOf } from './shape.ts';
 import type { Json, Keys } from './types.ts';
 import type { Any } from './use.ts';

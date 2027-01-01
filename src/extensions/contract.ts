@@ -15,9 +15,15 @@ export {
 export type {
   PluginCtx as Ctx,
   Event,
+  RowsEvent,
+  RowEvent,
+  TableEvent,
+  SchemaEvent,
   Kind,
   Moved,
   Plugin,
+  PluginBase,
+  Asset,
   ReadEdge,
   Shown,
   Table,
@@ -25,6 +31,7 @@ export type {
   JobRef as Job,
   Own,
   Storage,
+  Outside,
 } from '../engine/runtime/plugin-host/index.ts';
 export { CATALOG } from '../engine/versioning/versions/index.ts';
 export type { Point, Q } from '../engine/foundation/db/index.ts';

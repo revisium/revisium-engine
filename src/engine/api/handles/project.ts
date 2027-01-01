@@ -1,5 +1,5 @@
 import type { At, Project } from '../../foundation/types/index.ts';
-import type { Ctx } from '../../runtime/plugin-host/index.ts';
+import { methodsOf, type Ctx } from '../../runtime/plugin-host/index.ts';
 import { snapshot, type Scope } from '../../foundation/db/index.ts';
 import { guard, pending } from '../../versioning/call-context/index.ts';
 import { retention } from '../../operations/retention/index.ts';
@@ -26,7 +26,7 @@ export function scoped(core: Core, s: Scope, projectName: string, admin = {}) {
     Object.assign(
       methods,
       retention(core.db, core.work, s),
-      ...core.plugins.map((p) => p.api?.(base) ?? {}),
+      ...core.plugins.map((p) => methodsOf(p.api?.(base) ?? {})),
       admin,
       audited,
     ),
@@ -66,5 +66,5 @@ function auditMember(core: Core, base: ReturnType<typeof pluginBase>, admin: obj
   if (!audit) {
     return {};
   }
-  return { audit: 'projects' in admin ? audit.engine : audit.project };
+  return { audit: methodsOf('projects' in admin ? audit.engine : audit.project) };
 }

@@ -189,7 +189,9 @@ reads by value. A value that is no uid is never a row's uid.
   through `ctx.setSchema`. A hook gets no transaction object.
 - **SQL** only in the plugin's own `store/` folder, through `ctx.own`, over its own tables and the core tables the SQL
   gate allows ([owned storage](#owned-storage)).
-- **No state.** One plugin object serves every engine and project; `api` returns closures over one handle.
+- **No state.** One plugin object serves every engine and project; `api` returns the methods of one handle.
+- **A class or an object.** The base calls each hook and storage member on its plugin or storage object, so a class
+  instance's `this` holds.
 - **No locks of its own** except `ctx.lock` in `before`, and **no job branching**: the base runs hooks the same way in
   a job (at its generation, without locks) and outside it.
 - **Refuse by throwing** an `EngineError`: the whole call rolls back.
@@ -209,6 +211,8 @@ A plugin adds methods to handles in two ways:
   storage. Export the methods' type and type the plugin by it (`Plugin<LinksApi>`): `create` is typed by its plugins.
 - `storage.admin(base)` returns methods for the **root handle only**, such as the files plugin's `freed`,
   `forgetFreed` and `usage(projects?)`: [owned-storage.md](owned-storage.md#rules).
+- Either returns an object of functions or a class instance. Of an instance the handle takes its methods, bound to it,
+  and not its fields.
 
 Both are guarded like every method: the host's hook is asked first, and a request id replays a `call`.
 

@@ -23,7 +23,7 @@ export type Kind = {
   node(args: any): object;
 };
 
-type PluginBase = Outside & {
+export type PluginBase = Outside & {
   project: string;
   read<T>(at: At, fn: (ctx: PluginCtx) => Promise<T>): Promise<T>;
   write<T extends object>(
@@ -32,6 +32,8 @@ type PluginBase = Outside & {
     exclusive?: boolean, // no other write of the branch meanwhile: a check of an expected version
   ): Promise<T & Pending>;
 };
+
+export type Asset = { key: string; url?: string; [k: string]: unknown };
 
 export interface Plugin<A extends object = object, R extends object = object> extends ApiPlugin {
   kinds?: Record<string, Kind>;
@@ -43,7 +45,7 @@ export interface Plugin<A extends object = object, R extends object = object> ex
   after?(ctx: PluginCtx, e: Event): Promise<void>;
   checkPartial?(ctx: PluginCtx, moved: Moved[], other: PluginCtx): Promise<void>;
   beforeCommit?(ctx: PluginCtx): Promise<void>;
-  assets?(nodes: Node[], data: unknown): { key: string; url?: string; [k: string]: unknown }[];
+  assets?(nodes: Node[], data: unknown): Asset[];
   project?<R extends Shown>(nodes: Node[], rows: R[]): R[];
   api?(base: PluginBase): A;
   storage?: Storage<unknown, R>;

@@ -1,7 +1,8 @@
 export type { Ctx, CtxOf, PluginCtx, Table } from './context.ts';
-export type { Event, Moved } from './events.ts';
+export type { Event, Moved, RowEvent, RowsEvent, SchemaEvent, TableEvent } from './events.ts';
 export type { Found, Holder, Reads, Ref, Removed, RemovedReferrers } from './reads.ts';
-export type { ApiOf, Kind, Plugin, ReadEdge, RootOf, Shown } from './plugin.ts';
+export type { ApiOf, Asset, Kind, Plugin, PluginBase, ReadEdge, RootOf, Shown } from './plugin.ts';
+export { methodsOf } from './methods.ts';
 export type { AuditOf, Recorder } from './recorder.ts';
 export type { Outside, Own, Storage } from './storage.ts';
 export type { Enqueue, JobRef } from '../jobs/index.ts';

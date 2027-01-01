@@ -222,12 +222,16 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/tables.sql job (its unique and partial indexes), lease
     plugin-host/       the plugin contract and the storage plugins and modules own; entry index.ts (re-exports only,
                        Enqueue and JobRef of jobs among them)
-      plugin.ts        Plugin (its hooks), Kind, ReadEdge, Shown (a stored row a reader gets), ApiOf, RootOf
+      plugin.ts        Plugin (its hooks), PluginBase (what `api` gets), Asset, Kind, ReadEdge, Shown (a stored row a
+                       reader gets), ApiOf, RootOf
       context.ts       PluginCtx (what a hook may use), Ctx (the base's: the transaction too), CtxOf, Table
-      events.ts        Event (one Draft change), Moved (what a partial commit or revert moved)
+      events.ts        Event (one Draft change: RowsEvent, RowEvent, TableEvent, SchemaEvent), Moved (what a partial
+                       commit or revert moved)
       reads.ts         Reads (the typed reads at a point), Found, Ref
       recorder.ts      Recorder (what the `audit` option takes), AuditOf
       storage.ts       Storage (tables a plugin or module owns), Own, Outside (SQL outside any point)
+      methods.ts       `methodsOf`: a class instance's methods bound to it, for a handle built with Object.assign; a
+                       plain object as it is; unit test methods.test.ts
       owners/upgrade.ts what `init` runs for each owner, every owner checked before any runs; owners of one name refused
       owners/first-use.ts the check before an engine's first call and its worker's first job
       owners/upkeep.ts an owner's upkeep step queued as a keyed job, the job kind `owner` that runs it

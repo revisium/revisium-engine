@@ -1,6 +1,6 @@
 import { point, type Point, type Q, type Scope } from '../../foundation/db/index.ts';
 import { EngineError, type At } from '../../foundation/types/index.ts';
-import { checking, locked } from '../calls/index.ts';
+import { checking, locked } from '../call-context/index.ts';
 import { lockedDraft, shareBranch } from './store/locks.ts';
 
 // Locks the branch row `for share` as the first statement of a write transaction: a running migration, commit or

@@ -1,12 +1,12 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import type { Select } from '../../../foundation/types/index.ts';
-import { graft } from '../../../foundation/kit/index.ts';
+import { graft } from '../../../foundation/row-data/index.ts';
 import { CATALOG } from '../../../versioning/versions/index.ts';
 import { stepsAfter } from '../../changes/index.ts';
 import type { Item } from '../../partial/index.ts';
-import { ourRow, row, type Changed, type Planning, type V } from './planning.ts';
+import { ourRow, row, type Changed, type Planning, type V } from './state.ts';
 import { mergeVersions, type Deciding } from './values.ts';
-import { storedView, tookBefore, viewOf } from './views.ts';
+import { storedView, tookBefore, viewOf } from './derived-free.ts';
 
 // The three versions of a changed row as merged (without derived values): the base's (b), the target's (o), the
 // source's (t). `key`: the uid the selection names it by (a table: its own; a row: its table's).

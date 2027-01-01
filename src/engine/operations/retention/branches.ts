@@ -1,8 +1,8 @@
 import { EngineError, type Operation, type Wait } from '../../foundation/types/index.ts';
-import { admit } from '../../runtime/draft-guard/index.ts';
+import { admit } from '../../runtime/draft-states/index.ts';
 import { branchInfo, markDeleted, markRestored } from '../../versioning/branches/index.ts';
-import { locked, type Handle } from './handle.ts';
-import { admitPurge, purging } from './purging.ts';
+import { locked, type Handle } from './locking.ts';
+import { admitPurge, purging } from './purge-request.ts';
 import { deletedAncestors, family } from './store/family.ts';
 
 export type Cascade = { cascade?: boolean };

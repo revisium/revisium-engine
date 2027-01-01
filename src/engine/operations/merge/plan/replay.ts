@@ -1,8 +1,8 @@
 import { EngineError, type LogOp } from '../../../foundation/types/index.ts';
 import { replay } from '../../migrations/index.ts';
 import { logOps } from '../../changes/index.ts';
-import { row, targetChanged, type Changed, type Planning, type Steps } from './planning.ts';
-import { tookBefore } from './views.ts';
+import { row, targetChanged, type Changed, type Planning, type Steps } from './state.ts';
+import { tookBefore } from './derived-free.ts';
 
 const ROW_OPS = ['add', 'remove', 'move', 'cast', 'encode', 'decode'];
 

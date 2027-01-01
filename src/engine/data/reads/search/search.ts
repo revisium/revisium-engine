@@ -1,6 +1,5 @@
-import { EngineError, type At, type Hit, type SearchOptions } from '../../../foundation/types/index.ts';
+import { EngineError, type At, type Hit, type SearchOptions, readPage } from '../../../foundation/types/index.ts';
 import { snapshot, type Point, type Q } from '../../../foundation/db/index.ts';
-import { readPage } from '../../../foundation/kit/index.ts';
 import type { Table } from '../../../runtime/plugin-host/index.ts';
 import { listedByDefault, requireTables } from '../../tables/index.ts';
 import { asRead, shown } from '../shown.ts';

@@ -1,5 +1,5 @@
 import { EngineError, type Op, type Path, type Repeat } from '../types/index.ts';
-import { under } from '../kit/index.ts';
+import { under } from '../row-data/index.ts';
 import { format } from './fields.ts';
 import { isRef } from './keywords.ts';
 import type { Node, Refs } from './types.ts';

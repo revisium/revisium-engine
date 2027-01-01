@@ -3,18 +3,28 @@ import type { CloseOptions } from '../foundation/types/index.ts';
 import { ENGINE, FORMAT, createSchema, dropSchema, setupLock, stamps } from '../foundation/db/index.ts';
 import { upgradeOwners, type firstUse } from '../runtime/plugin-host/index.ts';
 import type { Worker } from '../runtime/jobs/index.ts';
-import { callTables, writeTransaction } from '../versioning/calls/index.ts';
+import { callTables, writeTransaction } from '../versioning/call-context/index.ts';
 import { branchTables } from '../versioning/branches/index.ts';
 import { versionTables } from '../versioning/versions/index.ts';
 import { jobTables } from '../runtime/jobs/index.ts';
 import { generationTables } from '../runtime/generations/index.ts';
 import { partialTables } from '../operations/partial/index.ts';
 import { retentionTables } from '../operations/retention/index.ts';
-import type { Parts } from './parts/compose.ts';
+import { indexTables } from '../data/indexes/index.ts';
+import type { Parts } from './compose/compose.ts';
 import { newProject } from './handles/admin.ts';
 
 // A table after the tables it references.
-const TABLES = [branchTables, versionTables, callTables, jobTables, generationTables, partialTables, retentionTables];
+const TABLES = [
+  branchTables,
+  versionTables,
+  callTables,
+  jobTables,
+  generationTables,
+  partialTables,
+  retentionTables,
+  indexTables,
+];
 
 export type Running = { db: pg.Pool; jobs: pg.Pool; worker: Worker; checked: ReturnType<typeof firstUse> };
 

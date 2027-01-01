@@ -1,7 +1,7 @@
 import sql from 'sql-template-tag';
 import { BULK_ON, NOW } from '../../../versioning/versions/index.ts';
 import type { Q } from '../../../foundation/db/index.ts';
-import { noted } from '../../../versioning/calls/index.ts';
+import { noted } from '../../../versioning/call-context/index.ts';
 import type { Job } from '../../../runtime/jobs/index.ts';
 
 // Of these uids, those a version in the lineage of `branch` ever held.

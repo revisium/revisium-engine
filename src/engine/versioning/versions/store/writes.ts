@@ -2,7 +2,7 @@
 import sql from 'sql-template-tag';
 import { ident, type Point, type Put, type Q } from '../../../foundation/db/index.ts';
 import { CATALOG_SQL, ofTable, visibleAt } from './visibility.ts';
-import { INSERT_VERSION, NOW, ON_VERSION_CONFLICT, keptUpdated } from './writing.ts';
+import { INSERT_VERSION, NOW, ON_VERSION_CONFLICT, keptUpdated } from './write-pieces.ts';
 
 // A row of a table by id.
 export type RowKey = { tbl: string; id: string };

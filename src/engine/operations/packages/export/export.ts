@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EngineError, type At } from '../../../foundation/types/index.ts';
 import { type Point, type Q, freshStatistics, snapshot } from '../../../foundation/db/index.ts';
-import { writeTransaction } from '../../../versioning/calls/index.ts';
+import { writeTransaction } from '../../../versioning/call-context/index.ts';
 import { catalog } from '../../../data/tables/index.ts';
 import { PACKAGE, ambiguous, lineKind, sha } from '../format.ts';
 import { committed } from '../store/export.ts';

@@ -167,9 +167,9 @@ fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/index.ts` only re-exports:
   audit module (`audit`, its types; its `Revision` as `AuditRevision`).
 
 `bench/consumer.ts` asserts the exact list of runtime exports and that an import of each dropped name fails. Importing the root sets nothing up: plugins and the audit module
-stay plain values until `create` takes them; the base and the files plugin read their own `schema.sql` as they load.
+stay plain values until `create` takes them; the base reads its modules' `tables.sql` and the files plugin its own `schema.sql` as they load.
 
-`foundation/db/store/tables.sql` and `schema.sql` ship beside `store/schema.js`, which reads them: the build copies each `.sql` file into `dist/`
+Each `store/tables.sql` of the base ships beside the `store/*.js` that reads it: the build copies each `.sql` file into `dist/`
 (`tools/copy-sql.mjs`). Tests and benches import the root by the package name (a package imports itself) and get the
 sources, with no build, through the export condition `@revisium/source` (`customConditions` in `tsconfig.json`,
 `--conditions=@revisium/source` for node and tsx). Consumers never set it.

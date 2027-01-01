@@ -6,7 +6,7 @@ and the owner's SQL runs in the engine's own transactions, from the owner's `sto
 recorder, the contract the audit module implements.
 
 Back to [Plugins](plugins.md), the contract this extends. Code: `src/engine/runtime/plugin-host/storage.ts` (the
-storage type), `plugin-host/recorder.ts` (the recorder), `plugin-host/owners/` (what the engine does with owners), `calls/facts.ts` (the facts a recorder takes).
+storage type), `plugin-host/recorder.ts` (the recorder), `plugin-host/owners/` (what the engine does with owners), `call-context/facts.ts` (the facts a recorder takes).
 Users of the shipped owners start with [files.md](files.md) and [audit.md](audit.md).
 
 ## Example: the files plugin's storage

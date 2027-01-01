@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { SCHEMA } from '../../foundation/db/index.ts';
 import { FOREVER } from '../../versioning/versions/index.ts';
-import { keyExpression, searchExpression, setExpression } from '../../versioning/keys/index.ts';
+import { keyExpression, searchExpression, setExpression } from '../../versioning/field-sql/index.ts';
 import type { Spec } from './entries.ts';
 
 // DDL takes no parameters, so it is text. Every name carries its schema: a build runs outside a transaction, where

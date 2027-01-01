@@ -42,7 +42,7 @@ selected field gets a merged version at R (the seal ends what they supersede). T
 base refuses what it knows (a new table, part of a migration, a field of a new, removed or renamed row, a path into an
 array); `checkPartial` lets plugins refuse the result. Refusal `incomplete_selection`, `subjects` = selections to add.
 
-**Change sets** (`changesets.ts`). The sets of a Draft are the column `branch.sets` = `{ name: [{ t, u?, path? }] }` by
+**Change sets** (`change-sets.ts`). The sets of a Draft are the column `branch.sets` = `{ name: [{ t, u?, path? }] }` by
 table and row uid. They are not versioned: a full commit or revert clears them, so no revision holds one; only the Draft
 point shows them. Publish and drop pass the set's live items to `partial` as they are; after every partial commit or
 revert and every merge, each set keeps only its live items.

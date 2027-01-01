@@ -8,7 +8,7 @@ import type {
   Select,
   Wait,
 } from '../../../foundation/types/index.ts';
-import { readPage } from '../../../foundation/kit/index.ts';
+import { readPage } from '../../../foundation/types/index.ts';
 import { branches, revisionOf, revisions } from '../../../versioning/branches/index.ts';
 import { merge } from '../../../operations/merge/index.ts';
 import { compare, diff, historyAt } from '../../../operations/changes/index.ts';

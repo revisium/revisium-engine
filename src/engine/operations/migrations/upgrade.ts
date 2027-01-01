@@ -1,9 +1,9 @@
 import type { Operation, Wait } from '../../foundation/types/index.ts';
 import { version, identify } from '../../foundation/schema-model/index.ts';
 import { type Scope, type Stored, snapshot } from '../../foundation/db/index.ts';
-import { writeTransaction } from '../../versioning/calls/index.ts';
+import { writeTransaction } from '../../versioning/call-context/index.ts';
 import { CATALOG, getRow } from '../../versioning/versions/index.ts';
-import { admit } from '../../runtime/draft-guard/index.ts';
+import { admit } from '../../runtime/draft-states/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { writeCatalog } from '../../data/tables/index.ts';
 import { migrating, type Uses } from './save.ts';

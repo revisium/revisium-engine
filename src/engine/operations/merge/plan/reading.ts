@@ -7,7 +7,7 @@ import { changedRows, rowsAt } from '../../../versioning/versions/index.ts';
 import { items } from '../../partial/index.ts';
 import { baseRev } from '../store/history.ts';
 import { sourceHistory } from './history.ts';
-import { targetChanged, type Changed, type Planning, type Rules, type Sides } from './planning.ts';
+import { targetChanged, type Changed, type Planning, type Rules, type Sides } from './state.ts';
 
 // What a plan reads first: the base, the three catalogs, the source's changes since the base with the target's rows,
 // the selections resolved, the source's recorded history and the target's own changes.

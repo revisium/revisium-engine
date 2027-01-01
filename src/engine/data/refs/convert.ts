@@ -1,5 +1,5 @@
 import { EngineError, type LogOp } from '../../foundation/types/index.ts';
-import { followOps, samePath } from '../../foundation/kit/index.ts';
+import { followOps, samePath } from '../../foundation/row-data/index.ts';
 import type { Node } from '../../foundation/schema-model/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { uidOf } from './addresses.ts';

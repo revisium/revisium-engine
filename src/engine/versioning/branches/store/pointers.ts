@@ -1,7 +1,7 @@
 // The Head and Draft pointers of a branch: a commit, a partial commit's revision and Head, a job's switch, a full revert.
 import sql, { type Sql } from 'sql-template-tag';
 import type { Point, Q } from '../../../foundation/db/index.ts';
-import { touchesGone } from '../../calls/index.ts';
+import { touchesGone } from '../../call-context/index.ts';
 import { continues, unmerged } from '../../versions/index.ts';
 
 // A commit's statement: revision `p` written with its message, then `rest` (the caller's CTEs: what the commit also

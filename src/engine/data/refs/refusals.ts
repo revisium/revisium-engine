@@ -1,6 +1,6 @@
 import { EngineError, type ErrorCode, type Select } from '../../foundation/types/index.ts';
-import { uniq } from '../../foundation/kit/index.ts';
-import { REPAIRS } from './cap.ts';
+import { uniq } from './lists.ts';
+import { REPAIRS } from './removal/limits.ts';
 
 // All subjects in the message, the first ones as its subjects (EngineError).
 export const namedRefusal = (code: ErrorCode, reason: string, subjects: Select[]) =>

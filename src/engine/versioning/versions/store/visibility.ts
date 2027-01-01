@@ -2,7 +2,7 @@
 // text comes only from code: an identifier (`ident`) or a named code constant whose text the indexes repeat.
 import sql, { raw } from 'sql-template-tag';
 import { ident, type Point } from '../../../foundation/db/index.ts';
-import { CATALOG, FOREVER } from '../values.ts';
+import { CATALOG, FOREVER } from '../constants.ts';
 
 // Constants as literals: the index expressions (`coalesce(ended, …)`, data/indexes) and the catalog's partial index
 // (tables.sql `ver_catalog`, on `tbl::text`) match only their literal text.

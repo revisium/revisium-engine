@@ -1,6 +1,6 @@
 import type { Retention } from '../../foundation/types/index.ts';
 import { point } from '../../foundation/db/index.ts';
-import { branchId, locked, read, type Handle } from './handle.ts';
+import { branchId, locked, read, type Handle } from './locking.ts';
 import { storedPolicy } from './policy.ts';
 import { pinRev, unpinRev } from './store/pins.ts';
 import { branchPolicy, inForce, projectPolicy } from './store/policy.ts';

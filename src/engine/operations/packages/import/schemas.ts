@@ -2,7 +2,7 @@ import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import type { Job } from '../../../runtime/jobs/index.ts';
 import { schemaEvents, type Migrating } from '../../migrations/index.ts';
 import { ambiguous } from '../format.ts';
-import { invalid, manifest, partOf, read } from './package.ts';
+import { invalid, manifest, partOf, read } from './read-package.ts';
 
 // The schemas staged at `start` verified (their `after` hooks) in the catalog as it now is; the file list counted.
 export async function schemas(engine: Migrating, ctx: Ctx, job: Job) {

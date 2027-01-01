@@ -1,6 +1,6 @@
 import type { MigrateResult } from '../../../foundation/types/index.ts';
 import type { Plan } from '../../../runtime/jobs/index.ts';
-import type { Target } from '../front/plan.ts';
+import type { Target } from '../save-plan/plan.ts';
 
 // `changed` counts, per input op, the rows it changes, then the rows it loses, then the rows the markers lose.
 export function emptyCounts(inputOps: number): number[] {

@@ -3,7 +3,7 @@ import type { Ctx, Event } from '../../../runtime/plugin-host/index.ts';
 import { FIELDS, TABLES, fieldsOf, uidOf } from '../addresses.ts';
 import type { Edges } from '../edges.ts';
 import { checkReferenceNodes } from './nodes.ts';
-import { isDecided } from '../decided.ts';
+import { isDecided } from '../removal/decided-events.ts';
 import { repairReferrers } from './removal.ts';
 import { retargetLinks } from './retarget.ts';
 import { refuseDanglingTargets } from './targets.ts';

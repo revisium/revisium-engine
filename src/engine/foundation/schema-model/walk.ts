@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { EngineError } from '../types/index.ts';
-import { plain } from '../kit/index.ts';
+import { plain } from '../row-data/index.ts';
 import { ID, LOCAL, PARAM, PARAMS, WITH, isRef } from './keywords.ts';
-import { kids } from './kids.ts';
+import { kids } from './children.ts';
 import { invalid } from './refusals.ts';
 import type { Kid, Node, Position, Refs, Target } from './types.ts';
 

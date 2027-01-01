@@ -282,8 +282,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const CORE_TABLES = [
   'src/engine/versioning/branches/store/tables.sql',
   'src/engine/versioning/versions/store/tables.sql',
-  'src/engine/foundation/db/store/schema.sql',
-  'src/engine/versioning/calls/store/tables.sql',
+  'src/engine/data/indexes/store/tables.sql',
+  'src/engine/versioning/call-context/store/tables.sql',
   'src/engine/operations/retention/store/tables.sql',
 ];
 function gatePasses(files: Record<string, string>): boolean {

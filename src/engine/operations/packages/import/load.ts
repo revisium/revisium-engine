@@ -5,7 +5,7 @@ import type { Migrating } from '../../migrations/index.ts';
 import { assetsIn } from '../format.ts';
 import { loadPiece } from '../store/load.ts';
 import { derived } from './catalog.ts';
-import { invalid, read } from './package.ts';
+import { invalid, read } from './read-package.ts';
 import type { Part } from './types.ts';
 
 type Lines = ReturnType<typeof read>;

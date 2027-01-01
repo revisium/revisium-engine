@@ -1,6 +1,6 @@
 import type { Ctx, Event } from '../../../runtime/plugin-host/index.ts';
 import { uidOf } from '../addresses.ts';
-import { isDecided } from '../decided.ts';
+import { isDecided } from '../removal/decided-events.ts';
 import { stageRemoval } from './removal.ts';
 import type { Hooks, Of } from './types.ts';
 

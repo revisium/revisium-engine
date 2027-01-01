@@ -2,10 +2,10 @@
 // shared by its reads until the transaction writes a catalog row.
 import { catalogs, type Point, type Put, type Q, type Stored } from '../../foundation/db/index.ts';
 import { EngineError } from '../../foundation/types/index.ts';
-import { noted } from '../calls/index.ts';
+import { noted } from '../call-context/index.ts';
 import { selectRow, selectRows, type Page } from './store/rows.ts';
 import { insertMove, insertRows, type RowKey } from './store/writes.ts';
-import { CATALOG } from './values.ts';
+import { CATALOG } from './constants.ts';
 
 export const noRow = (id: string) => new EngineError('not_found', `no such row: ${id}`);
 

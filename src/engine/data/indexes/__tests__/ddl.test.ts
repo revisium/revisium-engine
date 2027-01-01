@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import type { Key } from '../../../versioning/keys/index.ts';
+import type { Key } from '../../../versioning/field-sql/index.ts';
 import { createIndexSql, createStatisticsSql, dropIndexSql, indexName } from '../ddl.ts';
 import { SEARCH, type Spec } from '../entries.ts';
 

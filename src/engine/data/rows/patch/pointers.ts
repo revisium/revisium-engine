@@ -1,4 +1,4 @@
-import { map } from '../../../foundation/kit/index.ts';
+import { map } from '../../../foundation/row-data/index.ts';
 
 // A pointer's schema path: an array index or '-' is '*' (an object key that is a number too: a limit, its value is not
 // encoded).

@@ -1,9 +1,9 @@
 import type { At, Project } from '../../foundation/types/index.ts';
 import type { Ctx } from '../../runtime/plugin-host/index.ts';
 import { snapshot, type Scope } from '../../foundation/db/index.ts';
-import { guard, pending } from '../../versioning/calls/index.ts';
+import { guard, pending } from '../../versioning/call-context/index.ts';
 import { retention } from '../../operations/retention/index.ts';
-import type { Core } from '../parts/compose.ts';
+import type { Core } from '../compose/compose.ts';
 import { changeSetMethods } from './methods/change-sets.ts';
 import { indexMethods } from './methods/indexes.ts';
 import { jobMethods } from './methods/jobs.ts';

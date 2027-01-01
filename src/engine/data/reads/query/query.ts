@@ -1,6 +1,5 @@
-import type { At, Query, Row } from '../../../foundation/types/index.ts';
+import { readPage, type At, type Query, type Row } from '../../../foundation/types/index.ts';
 import { snapshot } from '../../../foundation/db/index.ts';
-import { readPage } from '../../../foundation/kit/index.ts';
 import { asRead, shown } from '../shown.ts';
 import { countRows } from '../store/count.ts';
 import { queryRows } from '../store/rows.ts';

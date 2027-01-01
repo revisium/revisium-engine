@@ -1,7 +1,7 @@
 import type { EngineError } from '../../../foundation/types/index.ts';
-import type { Write } from '../plan/planning.ts';
+import type { Write } from '../plan/state.ts';
 import { moveRows } from './moves.ts';
-import type { Table, Writing } from './writing.ts';
+import type { Table, Writing } from './state.ts';
 
 // `tableMissing(table)`: the refusal when rows go into a table the target lacks.
 type TableMissing = (table: string) => EngineError;

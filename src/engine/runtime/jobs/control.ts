@@ -7,8 +7,8 @@ import {
   type Wait,
 } from '../../foundation/types/index.ts';
 import { type Scope, point } from '../../foundation/db/index.ts';
-import { pending } from '../../versioning/calls/index.ts';
-import { readPage } from '../../foundation/kit/index.ts';
+import { pending } from '../../versioning/call-context/index.ts';
+import { readPage } from '../../foundation/types/index.ts';
 import type { JobKind, Plan } from './types.ts';
 import { KINDS } from './kinds.ts';
 import { UNFINISHED } from './states.ts';

@@ -1,12 +1,12 @@
 import type { Expect, Operation, RowSet, SchemaPatch, Wait, Written } from '../../../foundation/types/index.ts';
 import type { Scope } from '../../../foundation/db/index.ts';
-import type { Guarded } from '../../../runtime/draft-guard/index.ts';
+import type { Guarded } from '../../../runtime/draft-states/index.ts';
 import type { Ctx, Found } from '../../../runtime/plugin-host/index.ts';
-import { pending } from '../../../versioning/calls/index.ts';
+import { pending } from '../../../versioning/call-context/index.ts';
 import { versionsOf } from '../../reads/index.ts';
 import type { Compiled } from '../../tables/index.ts';
-import { changeRow } from '../bulk/kind.ts';
-import { BULK } from '../path/lock.ts';
+import { changeRow } from './bulk-job.ts';
+import { BULK } from '../write-path/lock.ts';
 import { plan } from '../patch/plan.ts';
 import type { Uses } from '../types.ts';
 import { selectByFilter, selectByIds } from './select.ts';

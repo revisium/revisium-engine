@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util';
 import type { Path } from '../../../foundation/types/index.ts';
-import { underPattern } from '../../../foundation/kit/index.ts';
+import { underPattern } from '../../../foundation/row-data/index.ts';
 import { fields, type Node } from '../../../foundation/schema-model/index.ts';
 import { rowsAt } from '../../../versioning/versions/index.ts';
 import { repair } from '../../../data/refs/index.ts';

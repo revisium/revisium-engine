@@ -3,11 +3,11 @@
 import type pg from 'pg';
 import type { Retention, SquashOptions, Wait } from '../../foundation/types/index.ts';
 import type { Scope } from '../../foundation/db/index.ts';
-import { forgetRequests } from '../../versioning/calls/index.ts';
+import { forgetRequests } from '../../versioning/call-context/index.ts';
 import { deleteBranch, purgeBranch, restoreBranch, type Cascade } from './branches.ts';
-import { locked, type Handle, type Work } from './handle.ts';
+import { locked, type Handle, type Work } from './locking.ts';
 import { pin, policyOf, setRetention, unpin } from './settings.ts';
-import { squashBranch } from './squashing.ts';
+import { squashBranch } from './squash-request.ts';
 
 export function retention(db: pg.Pool, work: Work, s: Scope) {
   const h: Handle = { db, work, s };

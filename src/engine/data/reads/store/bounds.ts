@@ -1,6 +1,6 @@
 import sql, { join, raw, type Sql } from 'sql-template-tag';
 import { constant } from '../../../foundation/db/index.ts';
-import { TEXT_WIDTH, type Key } from '../../../versioning/keys/index.ts';
+import { TEXT_WIDTH, type Key } from '../../../versioning/field-sql/index.ts';
 import { BOUND, ops, type Cond } from '../query/admission/conditions.ts';
 import { indexKey } from './sort.ts';
 

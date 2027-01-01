@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import type { Sql } from 'sql-template-tag';
 import type { Point, Scope } from '../../foundation/db/index.ts';
-import type { InDraft } from '../../runtime/draft-guard/index.ts';
+import type { InDraft } from '../../runtime/draft-states/index.ts';
 import type { Work } from '../../runtime/jobs/index.ts';
 import type { CtxOf, Plugin } from '../../runtime/plugin-host/index.ts';
 import type { Schemas } from '../../data/tables/index.ts';

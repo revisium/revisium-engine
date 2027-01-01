@@ -2,8 +2,8 @@ import { EngineError, type Expect, type RowSet } from '../../../foundation/types
 import type { Ctx } from '../../../runtime/plugin-host/index.ts';
 import { columned, compileQuery, queryRows, served, whereSql } from '../../reads/index.ts';
 import type { Compiled } from '../../tables/index.ts';
-import { byIds, expect } from '../authored/expect.ts';
-import { BULK } from '../path/lock.ts';
+import { byIds, expect } from '../client-writes/expect.ts';
+import { BULK } from '../write-path/lock.ts';
 import { LIST, type Uses } from '../types.ts';
 
 export type ByFilter = Exclude<RowSet, { ids: string[] }>;

@@ -1,7 +1,7 @@
 // Reads of row versions at a point.
 import sql from 'sql-template-tag';
 import { keyword, type Point, type Q, type Stored } from '../../../foundation/db/index.ts';
-import { CATALOG } from '../values.ts';
+import { CATALOG } from '../constants.ts';
 import { VERSION } from './tokens.ts';
 import { ofTable, uidAmong, visibleAt } from './visibility.ts';
 

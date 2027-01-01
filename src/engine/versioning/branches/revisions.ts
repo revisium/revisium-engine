@@ -1,6 +1,6 @@
 import { EngineError, type Paging, type Revision, type RevisionInfo } from '../../foundation/types/index.ts';
 import { type Q, type Scope, point } from '../../foundation/db/index.ts';
-import { revisionBefore } from './cursor.ts';
+import { revisionBefore } from './revision-cursor.ts';
 import { revisionRow, revisionRows } from './store/revisions.ts';
 
 export async function revisions(q: Q, s: Scope, branch: string, page: Paging & { limit: number }): Promise<Revision[]> {

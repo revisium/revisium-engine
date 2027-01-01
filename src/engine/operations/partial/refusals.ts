@@ -1,9 +1,9 @@
 import { EngineError, type Path, type Select } from '../../foundation/types/index.ts';
-import { get, uniq } from '../../foundation/kit/index.ts';
-import type { Edges } from '../../data/refs/index.ts';
+import { get } from '../../foundation/row-data/index.ts';
+import { uniq, type Edges } from '../../data/refs/index.ts';
 import { CATALOG } from '../../versioning/versions/index.ts';
-import type { Change, Drafted, Run } from './run.ts';
-import type { Taken } from './taken.ts';
+import type { Change, Drafted, Run } from './request.ts';
+import type { Taken } from './take-selection.ts';
 
 // The link pair {table, row} a path of a Draft table lies in, if any: one unit.
 type PairAt = (tbl: string, path: Path) => Path | undefined;

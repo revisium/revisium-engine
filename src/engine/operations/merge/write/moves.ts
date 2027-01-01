@@ -1,7 +1,7 @@
 import type { Event } from '../../../runtime/plugin-host/index.ts';
 import { CATALOG, moveRow } from '../../../versioning/versions/index.ts';
-import type { Write } from '../plan/planning.ts';
-import { persistStep, type Writing } from './writing.ts';
+import type { Write } from '../plan/state.ts';
+import { persistStep, type Writing } from './state.ts';
 
 type Naming = (tbl: string) => string;
 

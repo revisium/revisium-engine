@@ -5,7 +5,7 @@ import type { CtxOf, Plugin } from '../../../runtime/plugin-host/index.ts';
 import { catalog, noTable, type Schemas } from '../../../data/tables/index.ts';
 import type { Edges } from '../../../data/refs/index.ts';
 import { isAncestorPoint } from '../../../versioning/branches/index.ts';
-import { stepsAfter } from '../log.ts';
+import { stepsAfter } from '../migration-log.ts';
 
 export type Uses = { db: pg.Pool; plugins: Plugin[]; schemas: Schemas; edges: Edges; ctxOf: CtxOf };
 

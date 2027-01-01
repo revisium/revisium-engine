@@ -1,6 +1,6 @@
 import { parseJsonPath } from '@revisium/prisma-pg-json';
-import { plain } from '../../../foundation/kit/index.ts';
-import { TIMES } from '../../../versioning/keys/index.ts';
+import { plain } from '../../../foundation/row-data/index.ts';
+import { TIMES } from '../../../versioning/field-sql/index.ts';
 
 // A `find` reads values, which have no times.
 export const VALUE_FIELDS = ['id', 'data'];

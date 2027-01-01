@@ -8,9 +8,10 @@ import pg from 'pg';
 import { createSchema, dropSchema, point, type Q, type Scope } from '../../../../foundation/db/index.ts';
 import { branchTables, commitDraft, insertProject } from '../../../../versioning/branches/index.ts';
 import { versionTables } from '../../../../versioning/versions/index.ts';
-import { callTables } from '../../../../versioning/calls/index.ts';
+import { callTables } from '../../../../versioning/call-context/index.ts';
 import { jobTables } from '../../../../runtime/jobs/index.ts';
 import { generationTables, type Group } from '../../../../runtime/generations/index.ts';
+import { indexTables } from '../../../../data/indexes/index.ts';
 import { tables } from '../../store/tables.ts';
 import { afterCommit } from '../../store/policy.ts';
 import { pinRev } from '../../store/pins.ts';
@@ -46,7 +47,7 @@ test(
 // forgotten before the last. The first is the group's floor, whose own versions the sweep does not walk.
 async function revisions(c: pg.PoolClient) {
   await dropSchema(c);
-  await createSchema(c, [branchTables, versionTables, callTables, jobTables, generationTables, tables]);
+  await createSchema(c, [branchTables, versionTables, callTables, jobTables, generationTables, tables, indexTables]);
   const s = await insertProject(c, 'perf', 'main');
   const b: number = (await c.query('select id from branch where project = $1', [s.project])).rows[0].id;
   await pinRev(c, await committed(c, s, b), 'base');

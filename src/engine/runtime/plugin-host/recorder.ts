@@ -1,4 +1,4 @@
-import type { CallRecorder } from '../../versioning/calls/index.ts';
+import type { CallRecorder } from '../../versioning/call-context/index.ts';
 import type { Plugin } from './plugin.ts';
 import type { Storage } from './storage.ts';
 

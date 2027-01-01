@@ -31,22 +31,20 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                      refactored, until then other modules import its files; a module's unit tests live in its
                      __tests__/ folder, in the subfolders of the code they test, and are listed below by that code
   foundation/        what knows nothing about versions
-    kit/               pure functions over row data, a leaf; entry index.ts (re-exports only)
-      values.ts        row data as object fields: `get`, `set`, `map` ('*' = every array element), `graft`, `changed`
+    row-data/          pure functions over row data, a leaf; entry index.ts (re-exports only)
+      access.ts        row data as object fields: `get`, `set`, `map` ('*' = every array element), `graft`, `changed`
                        (an array, or a place `stop` names, is one value; an absent key is not null), `plain`, `EMPTY`
       paths.ts         path helpers: `under`, `underPattern`, `samePath`, `pointer` (RFC 6901), `pathChecked`, `followOps`
                        (a field path through migration ops)
       patch.ts         `patch`: the one JSON Patch applier (RFC 6902 add, remove, replace, move) on a copy; any other op
                        is unsupported, an op that cannot apply refuses the whole patch
-      refusals.ts      `rowsRefused`: a refusal naming the first rows by id
-      lists.ts         `uniq` (by JSON value, first kept), `seq` (one call after another)
-      page.ts          `pageOf`: one page `{ items, next? }` from limit + 1 rows; `readPage`; the default page size
-      patch.test.ts, values.test.ts, paths.test.ts
+      patch.test.ts, access.test.ts, paths.test.ts
                        unit tests of the applier and the path helpers
     types/             the public types and the one EngineError, no code that runs but the error; entry index.ts
                        (re-exports only; the package root names each public type); one vocabulary under every module,
                        so the types stay here, not with the code that owns them: the handle's interface names them all
       rows.ts          At, Path, Select, Row, ReadRow, Paging, Page, Expect, PutExpect, HostOption
+      page.ts          `pageOf`: one page `{ items, next? }` from limit + 1 rows; `readPage`; the default page size
       errors.ts        ErrorCode, EngineError, FIRST_N (the subjects a refusal names at most; not public)
       reads.ts         Query, the search, find, backlink and index types
       writes.ts        what a write returns (Written, WrittenRows, DraftWritten, Pending), Operation, Wait, Dry, RowSet,
@@ -63,7 +61,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        Refs, Target, Field
       keywords.ts      the dialect's keywords (`x-id`, `x-order`, `x-with`, `x-params`, ...), `isRef`, a built-in's
                        `version`
-      kids.ts          the one child rule (`kids`), `each`, `atNode` (a pointer that names a node)
+      children.ts      the one child rule (`kids`), `each`, `atNode` (a pointer that names a node)
       walk.ts          `nodes`: every node in document order, refs followed with `target` (scopes local `#/$defs/`,
                        `project:`, `builtin:`; kinds resolved from the plugins' code; `x-with` binds `x-param` slots),
                        the recursion guard; one file, as the walk and the resolver call each other; `effective`
@@ -76,7 +74,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       inline.ts        `resolve`: the inline view
       bundle.ts        `bundle`: the document with every catalog target it reaches in `$defs`
       places.ts        where a document uses a ref (`refsIn`, `places`, `refPaths`), a definition op placed (`placed`)
-      stored.ts        x-sys projection (`projected`), the stored view, columns
+      stored-view.ts   x-sys projection (`projected`), the stored view, columns
       refusals.ts      `invalid`: the `invalid_data` refusal of a document
       identity.test.ts, walk.test.ts, chains.test.ts
                        unit tests of the identity rule, the walk over definitions, long chains of refs
@@ -86,15 +84,14 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       transaction.ts   the plain transaction (begin, the body, commit or a dry rollback, fresh statistics after a big
                        write, the refusal of a database error), `snapshot` (a read at a point in one snapshot); the
                        catalog of a point read once per transaction (`catalogs`, dropped at a catalog write)
-      refusal.ts       a database error as a refusal: a name taken (`exists`), two writers of one key (`conflict`), a long
+      pg-errors.ts     a database error as a refusal: a name taken (`exists`), two writers of one key (`conflict`), a long
                        commit message (`invalid_data`)
       format.ts        FORMAT, the format stamps checked (`stamps`), the schema made and stamped (`createSchema`)
-      refusal.test.ts  unit test of the refusals
+      pg-errors.test.ts unit test of the refusals
       store/
         tables.sql     format: the stamp of each owner of tables
-        schema.sql     idx: the tables of modules that have no tables.sql of their own yet
-        schema.ts      the schema: `format`, the owners' DDL in the order api/create.ts gives it (a table after the
-                       tables it references), then schema.sql; made by `init`, dropped by `reset`
+        schema.ts      the schema: `format`, then the owners' DDL in the order api/create.ts gives it (a table after the
+                       tables it references); made by `init`, dropped by `reset`
         stamps.ts      the statements on `format` and an owner's DDL step
         statements.ts  begin with the written-versions count and the settings (`set local`), plain begin, commit,
                        rollback, work on a client in a transaction of its own (`alone`), the replay savepoint
@@ -111,18 +108,18 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         fragments.ts   SQL pieces chosen by code, never values (`ident`, `keyword`, `constant`, `revNumber`), and the schema
                        the tables live in (`SCHEMA`)
   versioning/        the versioned store
-    calls/             the call in progress: its context, request id, stored result, the Draft's version and the facts a
+    call-context/      the call in progress: its context, request id, stored result, the Draft's version and the facts a
                        recorder takes; entry index.ts (re-exports only)
       context.ts       Running (the call's context), Upkeep (what the composition root hands every call: the work after
                        a Draft's touch, the queueing of an owner's upkeep step), `noted`, `pending`
-      guard.ts         `guard`: every method of a handle asks the host's hook, then runs in its call's context
+      host-admission.ts `guard`: every method of a handle asks the host's hook, then runs in its call's context
       identity.ts      a call's identity: the method and a digest of its arguments, `wait` left out
-      taken.ts         `takenAtCall`: an argument as the call takes it when made: a plain object copied one level
+      copy-arguments.ts `takenAtCall`: an argument as the call takes it when made: a plain object copied one level
       transaction.ts   `writeTransaction`: the write transaction of a call: claim, the body, touches, record (a read
                        takes db's plain `transaction`)
       claim.ts         the request-id claim: the deciding transaction, a replay of the stored result, its refusals
-      drafts.ts        the Draft version check (`locked`, `expectDraft`), the version a write returns, the touches
-      record.ts        the facts to the recorder before a commit, with the queue of its upkeep steps; the replay
+      draft-version.ts the Draft version check (`locked`, `expectDraft`), the version a write returns, the touches
+      flush-facts.ts   the facts to the recorder before a commit, with the queue of its upkeep steps; the replay
                        savepoint's facts
       facts.ts         the facts the base notes for the audit recorder, the recorder as a call sees it (`CallRecorder`;
                        the plugin host's `Recorder` extends it)
@@ -132,15 +129,15 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/tables.sql request (a call's request id and its stored result, `at` for forgetRequests), touch (a Draft's
                        version = sum of `k`: a row per writer; every 1,024th folds the rows it sees into one)
       identity.test.ts unit test of call identities
-      taken.test.ts    unit test of the arguments a call takes
-    keys/              the SQL expression of a field of row data, one source for an index and the reader it serves;
+      copy-arguments.test.ts unit test of the arguments a call takes
+    field-sql/         the SQL expression of a field of row data, one source for an index and the reader it serves;
                        pure, entry index.ts: expressions.ts (Key; `keyExpression`, `setExpression`, `searchExpression`,
                        the text width); paths.ts (the row times and their keys; `keyAt`: the key of a query path typed by
                        the schema; `valuePath`: the plugin path form); unit tests expressions.test.ts, paths.test.ts
     versions/          row versions and what a reader sees: the DDL of `ver`, its statements and the fragments the bulk
                        writes of other modules use (partial commits, generations, imports); entry index.ts (re-exports
                        only)
-      values.ts        FOREVER, CATALOG (the table whose rows are tables), MAX_UID
+      constants.ts     FOREVER, CATALOG (the table whose rows are tables), MAX_UID
       rows.ts          rows of a table at a point: `getRow`, `listRows`, the catalog of a point read once per
                        transaction (`catalogRows`, `wrote`), `catalogRowWithLog`; `putRows`, `moveRow` with their facts
                        and refusals (`noRow`, `exists`); unit test rows.test.ts
@@ -149,23 +146,24 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/visibility.ts the reader predicates: `liveAt`, `visibleAt`, `inCut`, `lineageJoin`, `uidAmong`, `headOf`,
                        `UP_TO_DRAFT`, `ofTable`, `pointSeen`; the constants as literals the indexes repeat (`FOREVER_SQL`, `CATALOG_SQL`)
       store/tokens.ts  a version's token (`WRITTEN`, `VERSION`) and `continues` (a generation keeps a Draft's tokens)
-      store/writing.ts the pieces of every version write: `NOW`, `keptUpdated`, `INSERT_VERSION`, `ON_VERSION_CONFLICT`,
+      store/write-pieces.ts the pieces of every version write: `NOW`, `keptUpdated`, `INSERT_VERSION`, `ON_VERSION_CONFLICT`,
                        `BULK_ON`/`BULK_OFF`
       store/rows.ts    reads of row versions: one row, a page, rows by uid, uids by id, ids taken twice, a lossy number
       store/writes.ts  writes into a Draft: rows put, a row moved or removed, the consented loss of a step (`logLoss`)
       store/changes.ts what differs between two points: the ranges, the comparison of candidates from both sides, the
                        diff, its counts, `hasChanges`, `changedRows`
-      store/walk.ts    the compare walk in pages: the ranges, the one-sided tables, candidates in index order, a page
+      store/compare-walk.ts the compare walk in pages: the ranges, the one-sided tables, candidates in index order, a page
       store/merged.ts  the statements on `merged`, as fragments its users run: `unmerged` (the merges of a Draft stop
                        being whole), `wholeMergePoints` and `mergedSourcePoints` (a merge's base and credit),
                        `recordMerge`
-      store/text.ts    `seen`: visibility as SQL text for SQL composed as text; unit test text.test.ts
+      store/visibility-text.ts `seen`: visibility as SQL text for SQL composed as text; unit test
+                       visibility-text.test.ts
     branches/          projects, branches, Head and Draft, lineage, revisions; entry index.ts (re-exports only)
       projects.ts      `alive`: a live project, else not_found
       listing.ts       the branch list (`branches`, `branchInfo`), the project list (`projects`); deletedAt once deleted
-      locks.ts         `lockDraft` (the `expectDraft` check through calls), `sourcePoint` (a merge's source held)
+      locks.ts         `lockDraft` (the `expectDraft` check through call-context), `sourcePoint` (a merge's source held)
       revisions.ts     `revisions` (a branch's revisions, newest first), `revisionOf` (one revision with its next and forks)
-      cursor.ts        `revisionBefore`: the revision a history or revisions page continues before
+      revision-cursor.ts `revisionBefore`: the revision a history or revisions page continues before
       store/tables.ts  the module's DDL, read once (`branchTables`)
       store/tables.sql seq (steps by 2^32), project, branch (+ migrated, migrated_tables, sets; deleted, retention), stale,
                        rev (+ pin), lineage
@@ -232,10 +230,10 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       owners/upgrade.ts what `init` runs for each owner, every owner checked before any runs; owners of one name refused
       owners/first-use.ts the check before an engine's first call and its worker's first job
       owners/upkeep.ts an owner's upkeep step queued as a keyed job, the job kind `owner` that runs it
-    draft-guard/       which operation a Draft state admits; entry index.ts (re-exports only)
-      guards.ts        the guard table: one row per public operation → the Draft states that refuse it; Guarded
-      rules.ts         the Draft states that refuse: an unfinished job, a migration, a change of many rows, stale tables
-      admit.ts         `admit`, evaluated inside the transaction after the branch lock; `admitted`: lock, then admit;
+    draft-states/      which operation a Draft state admits; entry index.ts (re-exports only)
+      operation-table.ts the guard table: one row per public operation → the Draft states that refuse it; Guarded
+      states.ts        the Draft states that refuse: an unfinished job, a migration, a change of many rows, stale tables
+      check.ts         `admit`, evaluated inside the transaction after the branch lock; `admitted`: lock, then admit;
                        `admittedExclusively`: the same under the exclusive lock
       types.ts         InDraft: a Draft change in a transaction of its own, implemented by the composition root
     generations/       generation G above the Draft while users write; entry index.ts (re-exports only)
@@ -252,7 +250,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       switch.ts        replays until few rows are left, stalls counted; the switch under the fence, or a fold down
       sweep.ts         the rows left at D folded into G, then the kind's DDL and done
       clean.ts         a failed, cancelled or dry job's rows deleted, a revert's orphan indexes dropped, its end
-      failing.ts       `castFailed`, the rows that refuse a job (a preview lists them)
+      cast-failures.ts `castFailed`, the rows that refuse a job (a preview lists them)
       groups.ts        a walked group's next position (`advance`); unit test groups.test.ts
       store/points.ts  a job's Draft D and its generation G as points
       store/copy.ts    a page of Draft rows, or rows written meanwhile, copied into G through a kind's transform (SQL text)
@@ -293,13 +291,15 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       repair.ts        `repair`: a row as clear or remove-item leaves it; unit test repair.test.ts
       refusals.ts      `namedRefusal`: a refusal naming tables, rows or fields; a removal's `linkedRefusal` (`in_use`)
                        and `tooManyRepairs` (`too_large`)
-      cap.ts           `REPAIRS`, the repair cap; `PAGE`, referrers read at once
-      repaired.ts      `writeRepaired`: each referring row of a removal written once, per table; `heldIn`
-      removed.ts       `refuseOrRepairRemoved`: a job's removed rows checked and repaired as one removal; unit test
-                       removed.test.ts
-      holders.ts       `writeHolders`: the rows a job repairs, each table's read by uid before its write; the uids
-                       storage wrote
-      decided.ts       `decide`, `isDecided`: the removal events a job decided, engine state
+      lists.ts         `uniq` (by JSON value, first kept), `seq` (one call after another)
+      removal/         the write steps of a removal
+        limits.ts      `REPAIRS`, the repair cap; `PAGE`, referrers read at once
+        write-repaired.ts `writeRepaired`: each referring row of a removal written once, per table; `heldIn`
+        job-removals.ts `refuseOrRepairRemoved`: a job's removed rows checked and repaired as one removal; unit test
+                       removal/job-removals.test.ts
+        write-job-holders.ts `writeHolders`: the rows a job repairs, each table's read by uid before its write; the
+                       uids storage wrote
+        decided-events.ts `decide`, `isDecided`: the removal events a job decided, engine state
       hooks/integrity.ts the hooks of references in the write path: `before`, `after`, `prepare` (a moved `of`) and
                        `checkPartial`
       hooks/before.ts  the locks of a change, the rows and the table kept for its `after`
@@ -331,6 +331,8 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/physical.ts the physical index: the build (over any index of its name), the orphan drop (the entry unmarked first, removed last),
                        the entry marked ready or removed only while the lease holds the name
       store/catalog.ts the catalog reads of `ensureIndex` and of a revert
+      store/tables.ts  the module's DDL, read once (`indexTables`)
+      store/tables.sql idx (a declared index's spec of table `tbl`, ready once built; `job` builds it)
       ddl.test.ts, entries.test.ts unit tests of the pure parts
     reads/             the query surface: get, list, query, count, search, find, the typed reads plugins get; entry
                        index.ts (re-exports only)
@@ -371,17 +373,18 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/search.ts  a search's statements: versions per unindexed table, one union over a values tsvector
       store/fill.ts    a page filled by reads in turn
       store/run.ts     a statement's rows
-      store/plugin/reads.ts `reads`: the typed reads at a point (ctx.store), composed of rows.ts (by id, by uid, by
+      store/plugin-reads/reads.ts `reads`: the typed reads at a point (ctx.store), composed of rows.ts (by id, by uid, by
                        value, referring), names.ts (absent, names, lastNames, UUID), referrers.ts (counts, the
                        referrers page), removed.ts (the referrers of removed rows, one statement), history.ts
                        (everHeld, writtenMatching); holds.ts: a field holds a value, as its index matches
     rows/              row writes: the one write path, the rows a client writes, a patch, many rows, the bulk job
                        kinds; entry index.ts (re-exports only)
       types.ts         Uses (the parts a row write takes), Tables (a table by name, as a pass needs it), `LIST`
-      path/path.ts     `writePath`: the one write path of a Draft's changes over the hooks in their order; WritePath
+      refusals.ts      `rowsRefused`: a refusal naming the first rows by id
+      write-path/path.ts `writePath`: the one write path of a Draft's changes over the hooks in their order; WritePath
                        (`prepare`, `prepareRows`, `persist`, `verify`, `around`, `stage`, `write`, `replace`, `lock`). A
                        logical row goes prepare → validate → before → persist → after, here only; rows reach it as
-                       stored (names encoded before: authored/authored.ts). Callers choose only when they verify: a
+                       stored (names encoded before: client-writes/authored.ts). Callers choose only when they verify: a
                        batch after all its tables, a merge after its catalog, rows and removals, `replace` its removals
                        before its rows, a bulk removal in a later pass. One-event changes (a rename, a table, a schema)
                        go `persist` → `verify`, or `around`. In a job (`ctx.job`, its mode, never a plugin's concern)
@@ -389,27 +392,27 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        the path: a migration's copy and an import's load, encode and unstage write rows at G in SQL
                        and a pass through the path follows each; a partial commit or revert moves versions; catalog
                        rows go through `writeCatalog` (data/tables) with the hooks of their caller
-      path/types.ts    Table, Writer (the hooks and a table by name), Part (one table's part of a change), TableRows,
+      write-path/types.ts Table, Writer (the hooks and a table by name), Part (one table's part of a change), TableRows,
                        Replaced, WriteOpts, ReplaceOpts
-      path/hooks.ts    the hooks of one event: `prepare`, `persist` (`before`, then the write), `verify` (`after`),
+      write-path/hooks.ts the hooks of one event: `prepare`, `persist` (`before`, then the write), `verify` (`after`),
                        `around`
-      path/prepared.ts `prepareRows`: rows prepared by the plugins, then validated (`invalid_data`, or listed in `bad`)
-      path/stage.ts    `stage`: every removal (one event per row, or one per table), then every table's rows (a row
+      write-path/prepared.ts `prepareRows`: rows prepared by the plugins, then validated (`invalid_data`, or listed in `bad`)
+      write-path/stage.ts `stage`: every removal (one event per row, or one per table), then every table's rows (a row
                        equal to its stored form is not written again); `write` = `stage`, then `verify`
-      path/replace.ts  `replace`: the one place many rows are removed: all staged, then verified together (one event,
+      write-path/replace.ts `replace`: the one place many rows are removed: all staged, then verified together (one event,
                        `before`), then the other rows through `write`
-      path/removed.ts  `removedTogether`: the removals of a table as one event
-      path/lock.ts     `lock`: the branch's advisory lock, then each key in hash order (`BULK`: more keys take one
+      write-path/removed.ts `removedTogether`: the removals of a table as one event
+      write-path/lock.ts `lock`: the branch's advisory lock, then each key in hash order (`BULK`: more keys take one
                        branch-wide lock); none in a job
-      authored/authored.ts `writeAuthored`: rows a client writes, names encoded against the batch and the store, then
+      client-writes/authored.ts `writeAuthored`: rows a client writes, names encoded against the batch and the store, then
                        written as one unit (the batch's unwritten rows read by uid while plugins prepare)
-      authored/expect.ts `expect`: the expected versions in the Draft as read (`conflict`), then create-only rows
+      client-writes/expect.ts `expect`: the expected versions in the Draft as read (`conflict`), then create-only rows
                        (`exists`); `byIds`: rows by id (`not_found`)
-      authored/put.ts  `writeRows`: put, putMany
-      authored/move.ts `moveIn`: rename, remove; `copyRow`: copy
-      authored/batch.ts `batch`: its refusals in order, the puts, then the removals through `replace`
-      authored/written.ts `written`: the versions a row write returns; `one`
-      authored/transaction.ts `draftWrite`: a change that checks a version (a string `expect`) takes the Draft
+      client-writes/put.ts  `writeRows`: put, putMany
+      client-writes/move.ts `moveIn`: rename, remove; `copyRow`: copy
+      client-writes/batch.ts `batch`: its refusals in order, the puts, then the removals through `replace`
+      client-writes/written.ts `written`: the versions a row write returns; `one`
+      client-writes/transaction.ts `draftWrite`: a change that checks a version (a string `expect`) takes the Draft
                        exclusively; a create-only check (`expect: null`) stays under the shared lock
       patch/plan.ts    `plan`: a JSON Patch planned once against a table, values encoded as a put encodes them
       patch/refusals.ts the ops a patch refuses (`unsupported`): the op, a computed field, below a pair, a moved
@@ -419,32 +422,32 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       patch/types.ts   Planned
       many/many.ts     `many`: patch, patchMany, removeMany (inline up to `BULK` rows, else a job of that kind)
       many/select.ts   the rows of an id list or a filter, and the job's selection
-      bulk/kind.ts     the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a
+      many/bulk-job.ts the bulk job kinds `patchMany` / `removeMany` (patch or remove; rows by filter or uids; a
                        removal: staged chunks, a removal pass, then a verify pass; replayed removals checked after each
                        drain); `changeRow`; `derivePass`: a pass that reads a table once through the write path
-      bulk/removals.ts `repairRemoved`, `repairReplayed`: a job's removed rows through refs, its repaired uids kept;
+      many/removals.ts `repairRemoved`, `repairReplayed`: a job's removed rows through refs, its repaired uids kept;
                        `checkRemovalPlan`: a plan of an earlier build refused
-      store/bulk.ts    the rows a bulk job changes, as the SQL its generation reads them by; the rows it removed
-    derive/            dependants recomputed through the write path; entry index.ts (re-exports only)
+      many/store/job.ts the rows a bulk job changes, as the SQL its generation reads them by; the rows it removed
+    recompute/         dependants recomputed through the write path; entry index.ts (re-exports only)
       types.ts         Changed, Source, Probe, Due, Deriving
       derivation.ts    `derivation`: `readEdges`, `dependants`, `propagate` bound to the plugins, the write and the tables
       edges.ts         `readEdges` (a plugin's `reads`, cross-row formulas), a table's uid by name
       dependants.ts    `dependants`: the rows whose computed fields read changed rows, back along the hops; with a cap,
                        a table over it is many
-      recompute.ts     `propagate`: dependants recomputed in the writing transaction up to `PROBE`, more by a
+      propagate.ts     `propagate`: dependants recomputed in the writing transaction up to `PROBE`, more by a
                        `recompute` job (a rename: name reads only); in a job, before its switch
       readers.ts       `readers`: a table and every table reading it, the tables a pending recompute leaves stale;
                        unit test readers.test.ts
-      kind.ts          the `recompute` job kind: a table through the write path; failed: its tables owed (`stale`),
+      job.ts           the `recompute` job kind: a table through the write path; failed: its tables owed (`stale`),
                        switched: settled
   operations/        operations over a whole Draft or branch
     migrations/        schema change: the fronts, the migration job, the jsonb transform; entry index.ts
       save.ts          `migrating`: a migration or document save (also dry) as a waited job
       upgrade.ts       `upgrade`: the built-ins of a Draft to the code's versions
       draft-job.ts     `runDraftJob`: the one waited job of a Draft as an operation (a save, an import or apply)
-      claim.ts         `claimMigration`: a merge takes the Draft's one migration
-      front/           what a save changes, refused before any job
-        front.ts       the job's input (`Args`) and `planChange`: ops, one document (whole or a patch) or several, checked
+      claim-migration.ts `claimMigration`: a merge takes the Draft's one migration
+      save-plan/       what a save changes, refused before any job
+        change.ts      the job's input (`Args`) and `planChange`: ops, one document (whole or a patch) or several, checked
                        when the save is enqueued and again when its job starts
         plan.ts        `plan`: per table or definition the target schema and the ops on its rows (a definition's ops placed
                        at every use)
@@ -454,7 +457,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         document.ts    `planDocuments`, `planDocument`
       job/             the `migrate` and `upgrade` job kinds
         enqueue.ts     the job to enqueue, refused now by the front; none when nothing changes
-        kind.ts        `migrate`: copy, loss consent, cast refusal, the switch, the declare, the report
+        migrate.ts     `migrate`: copy, loss consent, cast refusal, the switch, the declare, the report
         start.ts       the start at G: schemas prepared and compiled, unstored adds dropped, conversions and markers,
                        lenient `else` resolved, the step appended to each target's log, the schema events
         markers.ts     the `derived` markers of a step
@@ -467,7 +470,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
         jsonb.ts, steps.ts, recursion.ts, transform.ts (the lateral steps, uncastable and lost conditions, a
                        migration copy's change and loss counts)
       store/replay.ts  the steps replayed over stored or in-memory rows (a merge, a compare; `text`: data as JSON text)
-      front/added-value.test.ts unit tests of the pure part
+      save-plan/added-value.test.ts unit tests of the pure part
     changes/           what differs between two points; entry index.ts
       diff.ts          `diff` and its summary
       compare/         `compare`: field-level points of the diff, paged in write order with at most 20 × limit candidates
@@ -479,12 +482,12 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        each side's readers see it
         aligned.ts     rows of `from` brought into the `to` shape by the log's shape steps
         origins.ts     origins derived at read (formula, migration, removal, authored; unknown off a forward read)
-        points.ts, exact.ts (lossless JSON numbers)
+        points.ts, exact-numbers.ts (lossless JSON numbers)
       history.ts       `historyAt`: the history of a row or table along the lineage
-      log.ts           `stepsAfter`, `logOps`: a migration log after another (merge replays them too)
-      units.ts         `unitIn`: a field compared and merged as one value
+      migration-log.ts `stepsAfter`, `logOps`: a migration log after another (merge replays them too)
+      field-units.ts   `unitIn`: a field compared and merged as one value
       store/history.ts the versions of a uid along the lineage, changed fields
-      log.test.ts, compare/walk.test.ts, compare/exact.test.ts, compare/points.test.ts unit tests of the pure parts
+      migration-log.test.ts, compare/walk.test.ts, compare/exact-numbers.test.ts, compare/points.test.ts unit tests of the pure parts
     packages/          export and import of a package; entry index.ts
       format.ts        the package format: its version, piece paths, a part's checksum, a catalog line's kind, the
                        assets the plugins find in a row, an ambiguous field path refused; unit test format.test.ts
@@ -495,11 +498,11 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        Output (the folder and the options)
         part.ts        a part written in batches with its size, line count and checksum
       import/          import and apply: the `import` and `apply` job kinds
-        packaged.ts    `packaged`: a package into a Draft as a waited job
+        run-import.ts  `packaged`: a package into a Draft as a waited job
         admission.ts   `admitImport`: the manifest, the target's state and the options, refused when the job is enqueued
-        importer.ts    `importer`: the kind and the handler of each pass
+        job.ts         `importer`: the kind and the handler of each pass
         start.ts       the start at G: the package checked, the catalog matched and staged, the migration, the plan
-        package.ts     the package read from its folder: the manifest by its checksum, a part's lines, its completeness
+        read-package.ts the package read from its folder: the manifest by its checksum, a part's lines, its completeness
         catalog.ts     catalog lines checked, built-ins compared, entries matched (uid, then name), x-ids aligned
         staging.ts     the catalog at G: renames first, new entries written, a table's moves through the write path
         plan.ts        the report's catalog part, the passes in order; unit test plan.test.ts
@@ -516,36 +519,36 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/staged.ts  encode pages, rows equal to the Draft's unstaged, the report's counts, the derive pass
     partial/           partial commit and revert of a selection; change sets; entry index.ts
       partial.ts       `partial`: commit or revert of a selection as a sequence of the parts below
-      run.ts           the request (`Part`) and what it reads under the branch lock: the Draft's changes, table names
+      request.ts       the request (`Part`) and what it reads under the branch lock: the Draft's changes, table names
                        at Head and Draft; the Draft's compiled tables, read once the selection is resolved
       selection.ts     `items`, `Item`: the one selection resolver for partial, change sets and merge
-      taken.ts         what a selection takes: whole versions, fields, tables, what goes along, the versions read
+      take-selection.ts what a selection takes: whole versions, fields, tables, what goes along, the versions read
       refusals.ts      what the base knows a selection needs before a write (`incomplete_selection`)
       fields.ts        rows built from selected fields, prepared and validated
-      landing.ts       the checks where the change lands: ids held twice, unresolved `$ref`, `checkPartial`,
+      landing-checks.ts the checks where the change lands: ids held twice, unresolved `$ref`, `checkPartial`,
                        `beforeCommit`
-      changesets.ts    change sets: `branch.sets` (name -> items by uid) while the Draft lives
+      change-sets.ts   change sets: `branch.sets` (name -> items by uid) while the Draft lives
       store/partial.ts partial commit and revert: the versions written at D, the next free revision number,
                        publish/unpublish
-      store/changesets.ts the sets of a Draft on its branch row; `leaveSets`
+      store/change-sets.ts the sets of a Draft on its branch row; `leaveSets`
       store/tables.ts  the module's DDL, read once (`partialTables`)
       store/tables.sql set_left (rows that left a change set)
     merge/             merge and cherry-pick; entry index.ts
       merge.ts         `merge`: the request (a copy of `from`) and the source's admission under the target lock; the
                        plan, then the executor's steps
-      rules.ts         what the plan asks of the schemas (derived paths, units, frozen markers), from the trees
+      schema-rules.ts  what the plan asks of the schemas (derived paths, units, frozen markers), from the trees
       plan/            the writes that bring the source into the target's Draft
         plan.ts        `plan`: catalog rows, then the steps (placed, replayed), then rows; its refusals
-        planning.ts    the plan's state and types (`Write`, `Rules`, `Steps`), the target's row
+        state.ts       the plan's state and types (`Write`, `Rules`, `Steps`), the target's row
         reading.ts     what a plan reads first: base, catalogs, changes, selections, history
         history.ts     the source's rows at the recorded merge points (credit)
         row.ts         one changed row: its three versions, the selection, the decision, the write
         values.ts      the three-way merge of a row, its id and its fields; unit test values.test.ts
-        views.ts       a row without derived values; whether the target took the row before
+        derived-free.ts a row without derived values; whether the target took the row before
         definitions.ts a definition's steps placed on the target's own use sites
         replay.ts      the steps replayed on base and target rows; unreproducible formulas refused
       write/           the plan as ordinary Draft writes
-        writing.ts     the writers' state: the write path, the context, the events so far
+        state.ts       the writers' state: the write path, the context, the events so far
         moves.ts       removals and renames in an order that frees ids
         tables.ts      catalog writes and schema events
         rows.ts        row writes per table through the write path
@@ -553,13 +556,13 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       store/history.ts a merge's base revision and recorded points, through the fragments of `versions`
     retention/         seal, sweep, purge, project and branch deletion; entry index.ts
       retention.ts     `retention`: the methods of a project handle, one line each
-      handle.ts        what they share: the project lock in a live project, a read snapshot
+      locking.ts       what they share: the project lock in a live project, a read snapshot
       branches.ts      a branch deleted, restored or purged, with a cascade
       projects.ts      `projectRetention`: a project deleted, restored or purged
-      purging.ts       a purge admitted (no unfinished job, no stored request naming one), waited for as an operation
+      purge-request.ts a purge admitted (no unfinished job, no stored request naming one), waited for as an operation
       settings.ts      pins, the policy of a project or a branch
       policy.ts        a policy checked, as stored; unit test policy.test.ts
-      squashing.ts     a squash on demand: the policy and floor, a dry run, the run queued
+      squash-request.ts a squash on demand: the policy and floor, a dry run, the run queued
       jobs/            the job kinds, each step its own transaction, never failed
         purge.ts       `purge`: versions in chunks, orphan indexes, the owners' records, the rest
         squash.ts      `squash`: the keep rule, the deciding step under the project lock, the sweep by groups
@@ -580,7 +583,7 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
       fork.ts          `fork`: a branch at a revision
       commit.ts        `commit`: whole, or a selection
       revert.ts        `revert`: whole by detach (a job, refused while a job runs), or a selection in the call
-      part.ts          a part of the Draft committed or reverted, change sets pruned after it; a revert's orphan indexes
+      commit-or-revert-part.ts a part of the Draft committed or reverted, change sets pruned after it; a revert's orphan indexes
                        dropped in the call
       draft.ts         `draft`: the Draft's version and whether it differs from Head
       change-sets.ts   change sets written, listed, published or dropped as a part
@@ -588,15 +591,15 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                      it); entry index.ts (re-exports only)
     create.ts          `create`: the pools, the parts, one worker, the root handle; the host's hook asked after the
                        stamps are checked
-    jobs.ts            the job kinds and the handler of each
+    job-kinds.ts       the job kinds and the handler of each
     lifecycle.ts       init (the owners' DDL in order, project `default`), reset, close
-    parts/
+    compose/
       compose.ts       `compose`: the parts of an engine (classes Schemas and Edges, the hooks in order built-ins →
                        references → indexes → plugins, the write path); Parts, Core
-      hooks.ts         the built-ins check (`upgrade_required`), the declared-indexes hook
-      contexts.ts      a context at a point (`ctxOf`)
-      drafts.ts        a Draft change after the guard admits it (`draftContext`, `inDraft`, `inDraftExclusively`)
-      outside.ts       an owner's SQL outside any point, for a live project
+      engine-hooks.ts  the built-ins check (`upgrade_required`), the declared-indexes hook
+      point-context.ts a context at a point (`ctxOf`)
+      draft-context.ts a Draft change after the guard admits it (`draftContext`, `inDraft`, `inDraftExclusively`)
+      owner-sql.ts     an owner's SQL outside any point, for a live project
     handles/
       project.ts       the handle of a project: the method groups, retention, the plugins' `api`, the recorder's
                        `audit`, guarded
@@ -607,9 +610,9 @@ src/engine/          the base: create(databaseUrl, plugins) -> Engine; one folde
                        jobs.ts, change-sets.ts, rows.ts, reads.ts, packages.ts, indexes.ts
 ```
 
-Only `data/refs/` and `data/derive/` know that references exist, through the `edge` and `reads` a plugin declares.
+Only `data/refs/` and `data/recompute/` know that references exist, through the `edge` and `reads` a plugin declares.
 One keyword of a plugin is named in `src/engine`: `x-sys` (system fields), which the stored view and the query columns
-read (`schema-model/stored.ts`).
+read (`schema-model/stored-view.ts`).
 
 ## Limits
 

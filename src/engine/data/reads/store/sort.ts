@@ -1,5 +1,5 @@
 import { raw } from 'sql-template-tag';
-import { keyExpression, type Key } from '../../../versioning/keys/index.ts';
+import { keyExpression, type Key } from '../../../versioning/field-sql/index.ts';
 import { keyedSort } from '../query/sorts.ts';
 import { librarySort, type SortPart } from './library.ts';
 

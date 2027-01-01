@@ -1,5 +1,5 @@
 import { LOCAL, WITH, isRef } from './keywords.ts';
-import { kids } from './kids.ts';
+import { kids } from './children.ts';
 import type { Refs, Target } from './types.ts';
 import { target } from './walk.ts';
 

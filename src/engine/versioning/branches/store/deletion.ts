@@ -1,6 +1,6 @@
 import sql from 'sql-template-tag';
 import type { Q } from '../../../foundation/db/index.ts';
-import { noted } from '../../calls/index.ts';
+import { noted } from '../../call-context/index.ts';
 
 // A branch deleted or restored with the branches below it (a cascade): one scope fact names them all.
 const setDeleted = (q: Q, branches: number[], deleted: boolean) => {

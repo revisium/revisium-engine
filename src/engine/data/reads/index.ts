@@ -11,5 +11,5 @@ export { columned } from './query/columns.ts';
 export { served } from './query/admission/served.ts';
 export { queryRows } from './store/rows.ts';
 export { whereSql } from './store/library.ts';
-export { reads } from './store/plugin/reads.ts';
-export { UUID } from './store/plugin/names.ts';
+export { reads } from './store/plugin-reads/reads.ts';
+export { UUID } from './store/plugin-reads/names.ts';

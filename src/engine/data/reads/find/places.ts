@@ -1,5 +1,5 @@
 import type { Path } from '../../../foundation/types/index.ts';
-import { plain } from '../../../foundation/kit/index.ts';
+import { plain } from '../../../foundation/row-data/index.ts';
 import type { Place } from '../../../foundation/schema-model/index.ts';
 
 // The values at a place of a row, with their paths: '*' takes every array item or dictionary value; a place under a

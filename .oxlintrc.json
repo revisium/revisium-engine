@@ -38,7 +38,7 @@
       "rules": { "max-params": ["error", { "max": 5 }] }
     },
     {
-      "files": ["src/extensions/plugins/files/files-api.ts"],
+      "files": ["src/extensions/plugins/files/project-files.ts"],
       "rules": { "max-params": ["error", { "max": 6 }] }
     },
     {

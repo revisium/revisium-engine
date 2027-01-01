@@ -35,6 +35,7 @@ const contract = '^src/extensions/contract\\.ts$';
 const pluginLinks = '^src/extensions/plugins/links/';
 const pluginFormulas = '^src/extensions/plugins/formulas/';
 const pluginFiles = '^src/extensions/plugins/files/';
+const pluginFilesDomain = '^src/extensions/plugins/files/file/';
 const pluginSystem = '^src/extensions/plugins/system/';
 const schemaBuilder = '^src/schema-builder/';
 const audit = '^src/extensions/audit/';
@@ -340,7 +341,9 @@ module.exports = {
     only('contract', contract, [rowData, schemaModel, pluginHost, versions, types, callContext, db]),
     only('plugin-links', pluginLinks, [contract, types]),
     only('plugin-formulas', pluginFormulas, [contract, types]),
-    only('plugin-files', pluginFiles, [contract, types]),
+    only('plugin-files', pluginFiles, [contract]),
+    // What a file is knows neither the contract nor SQL.
+    only('plugin-files-domain', pluginFilesDomain, []),
     only('plugin-system', pluginSystem, [contract, types]),
     only('schema-builder', schemaBuilder, [types]),
     only('audit', audit, [contract, types]),

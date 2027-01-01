@@ -1,4 +1,5 @@
 import type { Op } from '../../foundation/types/index.ts';
+import type { Put } from '../../foundation/db/index.ts';
 import type { Node } from '../../foundation/schema-model/index.ts';
 
 type Before = { uid: string; id: string; data: unknown }[];
@@ -8,7 +9,7 @@ export type RowsEvent = {
   table: string;
   schema: object;
   nodes: Node[];
-  rows: { id: string; data: unknown }[];
+  rows: Put[];
   by?: string;
   restore?: boolean;
   before?: Before;

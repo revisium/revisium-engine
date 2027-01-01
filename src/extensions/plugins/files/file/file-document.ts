@@ -1,10 +1,23 @@
-import type { Info } from './file-value.ts';
-
 export const KEYWORD = 'x-file';
+
+export type FileMembers = {
+  size: number;
+  mimeType: string;
+  hash: string;
+  fileName: string;
+  width: number;
+  height: number;
+};
+
+export type FileInfo = Partial<FileMembers>;
+
+export type FileData = FileMembers & { fileId: string; status: 'pending' | 'uploaded'; url: string };
+
+export const BLANK_MEMBERS: FileMembers = { size: 0, mimeType: '', hash: '', fileName: '', width: 0, height: 0 };
 
 const member = (id: string) => ({ type: 'string', 'x-id': id });
 
-export const DOCUMENT = {
+export const FILE_DOCUMENT = {
   'x-definition': { version: 1 },
   [KEYWORD]: true,
   'x-id': 'file',
@@ -23,5 +36,3 @@ export const DOCUMENT = {
     height: { type: 'integer', default: 0, 'x-id': 'file.height' },
   },
 };
-
-export const BLANK_MEMBERS: Info = { size: 0, mimeType: '', hash: '', fileName: '', width: 0, height: 0 };

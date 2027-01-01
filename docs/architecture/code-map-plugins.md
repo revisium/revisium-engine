@@ -42,26 +42,24 @@ src/extensions/plugins/formulas/
   partial/             check.ts (a partial commit or revert: rows whose stored values no longer match, the rows to
                        select too), differ.ts (the rows a moved row reads that differ between the sides)
 src/extensions/plugins/files/
-                       x-file ([files.md](files.md)); entry index.ts (re-exports only)
-  files-plugin.ts      FilesPlugin and `files`: prepare (the rows with kept files on a write, with restored files on an
-                       import), assets, api, storage
-  file-version.ts      FileVersion: builtin:File, its document and its members; a file value, a new pending file
-  file-documents.ts    the document of builtin:File and its blank members
-  file-value.ts        FileValue: one file in a row, its states (pending, uploaded, held), its url; Info, FileData
-  known-files.ts       KnownFiles: the files a row's stored versions or the project's holds know, uploaded wins; the
-                       files no stored version shows
-  file-upload.ts       FileUpload: one `upload`, the file marked uploaded through the row write, its refusals, its hold
-  row-files.ts         the file values of a row at every x-file path; an asset (export's files.ndjson entry) per file
-  table-named.ts       a table of the point by name (not_found)
-  files-api.ts         FilesApi and FilesProjectApi: `upload`, `usage` on each handle
-  files-admin.ts       FilesAdmin and FilesAdminApi (root only): `freed`, `forgetFreed`, `usage`
-  files-storage.ts     FilesStorage, the owned storage `files`: its tables, staged holds promoted at a package job's
-                       switch, released at its cleanup, a purged project's released
-  file-holds.ts        FileHolds, the store a hook opens (`own(storage)`): holds, freed keys, usage; a freed key takes
-                       no hold
-  store/               holds.ts (file-key holds by project, staged by a job, locked in key order; their release into
-                       `freed`; usage), freed.ts (freed keys and forgetting them), schema.sql (its tables)
-  row-files.test.ts    unit tests of row-files.ts
+                       x-file ([files.md](files.md)); entry index.ts (re-exports only); its tree: its README.md
+  files-plugin.ts      the plugin `files`: prepare (kept files on a write, restored files on an import), assets, api
+  files-storage.ts     FilesStorage, the owned storage `files`: staged holds promoted at a job's switch, released at its
+                       cleanup, a purged project's released; the root's methods
+  project-files.ts     FilesApi and ProjectFiles: `upload`, `usage` on each handle
+  root-files.ts        FilesAdmin and RootFiles (root only): `freed`, `forgetFreed`, `usage`
+  file/                what a file is, with neither the contract nor SQL: file-document.ts (builtin:File, its members,
+                       their blanks), file-value.ts (FileValue: pending, uploaded, described), receipt.ts (Receipt: what
+                       the host reported, the same bytes)
+  rows/                file-fields.ts (FileFields: the files of a row at every x-file path), earlier-files.ts
+                       (EarlierFiles: what the row's stored versions knew, uploaded wins), kept-files.ts (the write
+                       rule), table-named.ts (a table by name, not_found)
+  upload/              file-upload.ts (FileUpload: one `upload`), taken-key.ts (refuseTakenKey: `exists`)
+  packages/            file-assets.ts (files.ndjson entries), restore-files.ts (an import: shared or pending)
+  store/               files-store.ts (what `own(storage)` gives), held-keys.ts (HeldKeys: holds by project, staged by
+                       a job, locked in key order, released into `freed`, usage), freed-keys.ts (FreedKeys), schema.sql
+  __tests__/           receipt.test.ts, file-value.test.ts, file-fields.test.ts, earlier-files.test.ts,
+                       taken-key.test.ts, file-assets.test.ts: unit tests of those files
 src/extensions/plugins/system/
                        x-sys (API.md §14): shown on read, never stored; entry index.ts (re-exports only)
   plugin.ts            the plugin: strips the fields in prepare, checks a saved schema in after, shows them in project

@@ -3,13 +3,12 @@
 The plugin `files`: the keyword `x-file` and the kind `builtin:File`. A file value stays pending until its upload;
 the plugin owns tables of its own for the holds on file keys and the keys no project holds.
 
-- `files-plugin.ts`: `FilesPlugin` and `files`: the hooks, the assets of an export, the api, the storage.
-- `file-version.ts`, `file-documents.ts`: `builtin:File`, its document and its blank members.
-- `file-value.ts`, `known-files.ts`: one file in a row, and the files a row's stored versions or holds already know.
-- `file-upload.ts`: one upload.
-- `row-files.ts`, `table-named.ts`: the file values of a row, a table by name.
-- `files-api.ts`, `files-admin.ts`: `FilesApi` on each handle, `FilesAdmin` on the root.
-- `files-storage.ts`, `file-holds.ts`: the owned storage `files`, and the store a hook opens.
+- `files-plugin.ts`, `files-storage.ts`: the plugin `files` and its owned storage.
+- `project-files.ts`, `root-files.ts`: `FilesApi` on each handle, `FilesAdmin` on the root.
+- `file/`: what a file is: the `builtin:File` document, a file value, a receipt; neither the contract nor SQL.
+- `rows/`: the files in a row's data: the file fields, the files a row had before, the rule of a write.
+- `upload/`: one upload and the one owner of a taken key, `exists`.
+- `packages/`: the files of an export and of an import.
 - `store/`: the SQL of its own tables and their DDL, `schema.sql`.
 
 Rules: [files.md](../../../../docs/architecture/files.md),

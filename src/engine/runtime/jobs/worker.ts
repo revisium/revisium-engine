@@ -7,7 +7,7 @@ import type { JobHandlers } from './types.ts';
 import { pick, pickBuild } from './store/worker.ts';
 import { attemptJob } from './attempt.ts';
 import { IDLE, Lane } from './lane.ts';
-import type { Steps } from './step.ts';
+import type { Steps } from './run-step.ts';
 
 // `ready`: refused until the database is in this engine's formats.
 export type WorkerOptions = { on: boolean; lease: number; ready(): Promise<void> };

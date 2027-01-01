@@ -8,7 +8,8 @@ const POLICY = sql`coalesce(b.retention, p.retention)`;
 // In a commit's statement: the seal of what it committed and, with a policy in force, a run of it queued:
 // one insert, seal first (a squash runs behind it), no pruning, nothing evaluated. Both
 // coalesce while new, so a branch has at most one waiting seal; a run is taken after a quiet spell, a seal at once (it
-// reads Head when it runs; its take-out waits for the writers in flight, jobs.ts `stepped`).
+// reads Head when it runs; its take-out waits for the writers in flight, `stepHandler` of
+// runtime/jobs/step-kind-handler.ts).
 export const afterCommit = (branch: number) => sql`j as (
     insert into job (branch, kind, key, retry_at)
     select b.id, k.kind, k.kind, now() + k.quiet

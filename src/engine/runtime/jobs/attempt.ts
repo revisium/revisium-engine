@@ -7,7 +7,7 @@ import { jobLease, release, type Lease } from './store/leases.ts';
 import { writeHoldingJob } from './fence.ts';
 import { whileHeld, type Renewal } from './renewal.ts';
 import { NEVER, Stopped, stoppable } from './stop.ts';
-import { LAPSED, stepJob, type Steps } from './step.ts';
+import { LAPSED, stepJob, type Steps } from './run-step.ts';
 
 const LOCK_TIMEOUT = '55P03';
 

@@ -15,7 +15,7 @@ export { UNFINISHED } from './states.ts';
 export { Worker } from './worker.ts';
 export { control, type Work } from './control.ts';
 export { enqueue } from './queue.ts';
-export { stepHandler } from './stepped.ts';
+export { stepHandler } from './step-kind-handler.ts';
 export { insertJob, dropJob, revertJob } from './store/queue.ts';
 export { indexDone, lockJob, saveJob, sweptDone } from './store/worker.ts';
 export { firstJobIn, firstUnfinishedNonUpkeepJob, migrationHeld } from './store/guards.ts';
